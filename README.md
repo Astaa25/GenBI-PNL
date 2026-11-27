@@ -1,36 +1,45 @@
-This is a [Next.js](https://nextjs.org) project bootstrapped with [`create-next-app`](https://nextjs.org/docs/app/api-reference/cli/create-next-app).
+# Website Resmi GenBI Komisariat Politeknik Negeri Lhokseumawe
 
-## Getting Started
+Portal digital resmi Generasi Baru Indonesia (GenBI) Komisariat Politeknik Negeri Lhokseumawe (PNL) yang dibangun dengan Next.js App Router, TypeScript, Tailwind CSS, Framer Motion, Tiptap, dan dukungan backend Supabase (dengan mode fallback lokal otomatis).
 
-First, run the development server:
+## Fitur Utama
+
+### Halaman Publik
+- **Beranda (`/`)**: Hero futuristik biru-putih dengan partikel kanvas & maskot melayang, hitung mundur agenda terdekat, statistik dampak beranimasi, program unggulan, berita terbaru, Pojok Literasi, prestasi & testimoni, sorotan Instagram, serta slot mitra PNL & Bank Indonesia.
+- **Tentang (`/tentang`)**: Sejarah komisariat, visi, misi, filosofi elemen logo GenBI PNL, dan mitra resmi.
+- **Struktur Pengurus (`/pengurus`)**: Filter periode kepengurusan & divisi (BPH, Pendidikan, Pengabdian Masyarakat, Lingkungan Hidup, Kewirausahaan, Publikasi dan Sosialisasi).
+- **Program & Kegiatan (`/program`, `/program/[slug]`)**: Filter kategori, detail program, metrik dampak, serta tombol berbagi.
+- **Agenda (`/agenda`)**: Kalender bulanan interaktif dan daftar kegiatan mendatang maupun lampau.
+- **Berita & Artikel (`/berita`, `/berita/[slug]`)**: Pencarian kata kunci, filter kategori/tag, tampilan artikel kaya teks, dan berbagi ke WhatsApp.
+- **Pojok Literasi Keuangan (`/literasi`)**: Materi edukasi QRIS, Cinta Bangga Paham Rupiah (3D), Rupiah Digital, Inflasi, dan Ekonomi Syariah.
+- **Rekrutmen & Beasiswa (`/rekrutmen`)**: Status pembukaan, manfaat, syarat pendaftaran, timeline seleksi, FAQ, dan tombol eksternal **Gabung GenBI**.
+- **Galeri (`/galeri`)**: Dokumentasi dengan filter kegiatan dan pratinjau lightbox.
+- **Maskot (`/maskot`)**: Eksplorasi 3 pose maskot resmi dengan efek 3D tilt dan unduhan PNG.
+- **Kontak & Aspirasi (`/kontak`)**: Formulir aspirasi & buku tamu bervalidasi Zod, anti-spam honeypot, serta rate limiting.
+
+### Panel Admin (`/admin`)
+- Tersembunyi dari navigasi publik (`/admin/login`).
+- Hanya memiliki 2 akun peran pengurus: **BPH (`super_admin`)** dan **Pubsos (`editor`)**.
+- Editor berita berbasis **Tiptap**, pratinjau sebelum terbit, penjadwalan terbit, manajemen program/agenda/pengurus/galeri/literasi, pengaturan info Beasiswa BI (mengarah ke IG KPwBI Lhokseumawe) & hero, kotak masuk aspirasi + ekspor CSV, pustaka media, serta audit log.
+
+## Menjalankan Secara Lokal (Mode Demo Tanpa Setup Supabase)
 
 ```bash
-npm run dev
-# or
-yarn dev
-# or
+pnpm install
 pnpm dev
-# or
-bun dev
 ```
 
-Open [http://localhost:3000](http://localhost:3000) with your browser to see the result.
+Buka `http://localhost:3000`. Saat variabel `.env.local` belum diisi, aplikasi otomatis berjalan menggunakan `data/local-cms.json` dan akun pengujian lokal tersedia langsung di halaman `/admin/login`.
 
-You can start editing the page by modifying `app/page.tsx`. The page auto-updates as you edit the file.
+## Menghubungkan ke Supabase (Produksi)
 
-This project uses [`next/font`](https://nextjs.org/docs/app/building-your-application/optimizing/fonts) to automatically optimize and load [Geist](https://vercel.com/font), a new font family for Vercel.
+1. Buat project baru di Supabase.
+2. Jalankan isi [`supabase/schema.sql`](./supabase/schema.sql) diikuti [`supabase/seed.sql`](./supabase/seed.sql) di SQL Editor Supabase.
+3. Salin `.env.example` menjadi `.env.local` lalu isi:
+   - `NEXT_PUBLIC_SUPABASE_URL`
+   - `NEXT_PUBLIC_SUPABASE_ANON_KEY`
+   - `SUPABASE_SERVICE_ROLE_KEY`
+4. Buat user admin di Supabase Auth dan daftarkan UUID-nya ke tabel `public.profiles` dengan peran `super_admin` (BPH) atau `editor` (Pubsos).
 
-## Learn More
-
-To learn more about Next.js, take a look at the following resources:
-
-- [Next.js Documentation](https://nextjs.org/docs) - learn about Next.js features and API.
-- [Learn Next.js](https://nextjs.org/learn) - an interactive Next.js tutorial.
-
-You can check out [the Next.js GitHub repository](https://github.com/vercel/next.js) - your feedback and contributions are welcome!
-
-## Deploy on Vercel
-
-The easiest way to deploy your Next.js app is to use the [Vercel Platform](https://vercel.com/new?utm_medium=default-template&filter=next.js&utm_source=create-next-app&utm_campaign=create-next-app-readme) from the creators of Next.js.
-
-Check out our [Next.js deployment documentation](https://nextjs.org/docs/app/building-your-application/deploying) for more details.
+## Catatan Aset Resmi
+- Logo resmi Politeknik Negeri Lhokseumawe dan Bank Indonesia saat ini ditampilkan sebagai placeholder terstruktur (`isPlaceholder: true`). Unggah file resmi (PNG transparan atau SVG) melalui **Panel Admin → Pustaka Media → Pengaturan Situs → Logo Mitra PNL & BI**.

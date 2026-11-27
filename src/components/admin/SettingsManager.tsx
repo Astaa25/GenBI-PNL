@@ -1,0 +1,205 @@
+"use client";
+
+import { useState } from "react";
+import { useRouter } from "next/navigation";
+import { CheckCircle2, AlertCircle } from "lucide-react";
+import type { Division, SiteSettings } from "@/lib/types";
+import { BrandPartnersTab } from "@/components/admin/settings/BrandPartnersTab";
+import { HomeStatsTab } from "@/components/admin/settings/HomeStatsTab";
+import { RecruitmentTab } from "@/components/admin/settings/RecruitmentTab";
+import { AboutDivisionsTab } from "@/components/admin/settings/AboutDivisionsTab";
+import { PagesShellTab } from "@/components/admin/settings/PagesShellTab";
+import { MascotTab } from "@/components/admin/settings/MascotTab";
+
+type TabId = "logos" | "home" | "recruitment" | "about" | "pages" | "mascot";
+
+const TABS: Array<{ id: TabId; label: string }> = [
+  { id: "logos", label: "Logo Brand, PNL & BI" },
+  { id: "home", label: "Hero, Statistik & Beranda" },
+  { id: "recruitment", label: "Info Beasiswa BI" },
+  { id: "about", label: "Tentang, Visi Misi & Divisi" },
+  { id: "pages", label: "Teks Semua Halaman & Navbar/Footer" },
+  { id: "mascot", label: "Maskot & Pemandu" },
+];
+
+export function SettingsManager({
+  initialSettings,
+  initialDivisions,
+}: {
+  initialSettings: SiteSettings;
+  initialDivisions: Division[];
+}) {
+  const router = useRouter();
+  const [settings, setSettings] = useState(initialSettings);
+  const [divisions, setDivisions] = useState(initialDivisions);
+  const [tab, setTab] = useState<TabId>("logos");
+  const [saving, setSaving] = useState(false);
+  const [status, setStatus] = useState<{ type: "ok" | "err"; text: string } | null>(null);
+
+  const saveSections = async (
+    updates: Array<{ section: keyof SiteSettings; value: SiteSettings[keyof SiteSettings] }>,
+    label: string
+  ) => {
+    setSaving(true);
+    setStatus(null);
+    try {
+      for (const item of updates) {
+        const res = await fetch("/api/admin/settings", {
+          method: "PUT",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify(item),
+        });
+        const json = await res.json();
+        if (!res.ok) {
+          setStatus({ type: "err", text: json.error || "Gagal menyimpan pengaturan." });
+          return;
+        }
+      }
+      setStatus({ type: "ok", text: `Pengaturan "${label}" berhasil disimpan dan langsung aktif!` });
+      router.refresh();
+    } finally {
+      setSaving(false);
+    }
+  };
+
+  const saveDivision = async (div: Omit<Division, "id"> & { id?: string }): Promise<Division | null> => {
+    setStatus(null);
+    const res = await fetch("/api/admin/divisions", {
+      method: div.id ? "PUT" : "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify(div),
+    });
+    const json = await res.json();
+    if (!res.ok) {
+      setStatus({ type: "err", text: json.error || "Gagal menyimpan divisi." });
+      return null;
+    }
+    const saved = json.data as Division;
+    setDivisions((prev) =>
+      prev.some((d) => d.id === saved.id)
+        ? prev.map((d) => (d.id === saved.id ? saved : d))
+        : [...prev, saved]
+    );
+    setStatus({
+      type: "ok",
+      text: `Divisi "${saved.name}" berhasil ${div.id ? "diperbarui" : "ditambahkan"}.`,
+    });
+    router.refresh();
+    return saved;
+  };
+
+  const deleteDivision = async (id: string, name: string): Promise<boolean> => {
+    setStatus(null);
+    const res = await fetch(`/api/admin/divisions?id=${encodeURIComponent(id)}`, {
+      method: "DELETE",
+    });
+    const json = await res.json().catch(() => ({}));
+    if (!res.ok) {
+      setStatus({ type: "err", text: json.error || "Gagal menghapus divisi." });
+      return false;
+    }
+    setDivisions((prev) => prev.filter((d) => d.id !== id));
+    setStatus({ type: "ok", text: `Divisi "${name}" berhasil dihapus.` });
+    router.refresh();
+    return true;
+  };
+
+  return (
+    <div className="space-y-6">
+      <div className="flex flex-wrap gap-2">
+        {TABS.map((t) => (
+          <button
+            key={t.id}
+            type="button"
+            onClick={() => {
+              setTab(t.id);
+              setStatus(null);
+            }}
+            className={`rounded-full px-4 py-2 text-xs sm:text-sm font-semibold transition-all ${
+              tab === t.id
+                ? "bg-[#0B4FA3] text-white shadow"
+                : "bg-white text-slate-700 border border-slate-200 hover:bg-blue-50"
+            }`}
+          >
+            {t.label}
+          </button>
+        ))}
+      </div>
+
+      {status && (
+        <div
+          className={`flex items-center gap-2 rounded-2xl px-4 py-3 text-xs font-semibold border ${
+            status.type === "ok"
+              ? "bg-emerald-50 border-emerald-200 text-emerald-800"
+              : "bg-rose-50 border-rose-200 text-rose-700"
+          }`}
+        >
+          {status.type === "ok" ? (
+            <CheckCircle2 className="h-4 w-4 text-emerald-600 shrink-0" />
+          ) : (
+            <AlertCircle className="h-4 w-4 text-rose-600 shrink-0" />
+          )}
+          {status.text}
+        </div>
+      )}
+
+      {tab === "logos" && (
+        <BrandPartnersTab
+          settings={settings}
+          setSettings={setSettings}
+          saving={saving}
+          onSaveSections={saveSections}
+        />
+      )}
+
+      {tab === "home" && (
+        <HomeStatsTab
+          settings={settings}
+          setSettings={setSettings}
+          saving={saving}
+          onSaveSections={saveSections}
+        />
+      )}
+
+      {tab === "recruitment" && (
+        <RecruitmentTab
+          settings={settings}
+          setSettings={setSettings}
+          saving={saving}
+          onSaveSections={saveSections}
+        />
+      )}
+
+      {tab === "about" && (
+        <AboutDivisionsTab
+          settings={settings}
+          setSettings={setSettings}
+          divisions={divisions}
+          setDivisions={setDivisions}
+          saving={saving}
+          onSaveSections={saveSections}
+          onSaveDivision={saveDivision}
+          onDeleteDivision={deleteDivision}
+        />
+      )}
+
+      {tab === "pages" && (
+        <PagesShellTab
+          settings={settings}
+          setSettings={setSettings}
+          saving={saving}
+          onSaveSections={saveSections}
+        />
+      )}
+
+      {tab === "mascot" && (
+        <MascotTab
+          settings={settings}
+          setSettings={setSettings}
+          saving={saving}
+          onSaveSections={saveSections}
+        />
+      )}
+    </div>
+  );
+}

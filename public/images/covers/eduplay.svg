@@ -1,0 +1,17 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1200 675" fill="none">
+  <defs>
+    <linearGradient id="bg" x1="0" y1="0" x2="1200" y2="675" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#0B4FA3"/>
+      <stop offset="60%" stop-color="#2563EB"/>
+      <stop offset="100%" stop-color="#38BDF8"/>
+    </linearGradient>
+  </defs>
+  <rect width="1200" height="675" fill="url(#bg)"/>
+  <circle cx="240" cy="180" r="160" fill="#FFFFFF" fill-opacity="0.12"/>
+  <circle cx="960" cy="500" r="200" fill="#0A1F4D" fill-opacity="0.25"/>
+  <rect x="130" y="165" width="940" height="345" rx="34" fill="#0A1F4D" fill-opacity="0.45" stroke="#FFFFFF" stroke-opacity="0.28" stroke-width="2"/>
+  <text x="190" y="275" fill="#FDE68A" font-family="sans-serif" font-size="22" font-weight="700">EDUPLAY &amp; PENGABDIAN MASYARAKAT</text>
+  <text x="190" y="345" fill="#FFFFFF" font-family="sans-serif" font-size="46" font-weight="800">Belajar Menabung Sejak Dini</text>
+  <text x="190" y="405" fill="#DBEAFE" font-family="sans-serif" font-size="24">Permainan Interaktif, Dongeng Finansial &amp; Cinta Rupiah</text>
+</svg>
+

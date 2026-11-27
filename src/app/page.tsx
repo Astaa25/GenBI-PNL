@@ -1,69 +1,571 @@
 import Image from "next/image";
+import {
+  ArrowRight,
+  Award,
+  BookOpen,
+  Calendar,
+  GraduationCap,
+  MapPin,
+  Quote,
+  Users,
+  Wallet,
+} from "lucide-react";
+import { InstagramIcon } from "@/components/ui/BrandIcons";
+import { getPublicCmsData } from "@/lib/cms/store";
+import { formatDateId } from "@/lib/utils";
+import { PublicShell } from "@/components/public/PublicShell";
+import { FuturisticBackdrop } from "@/components/ui/FuturisticBackdrop";
+import { SlideLink } from "@/components/ui/PageTransition";
+import {
+  AnimatedCounter,
+  Reveal,
+  Starburst,
+  TapBox,
+  TiltCard,
+} from "@/components/ui/MotionPrimitives";
+import { CountdownTimer } from "@/components/ui/CountdownTimer";
+import { PartnerLogoSlot } from "@/components/ui/PartnerLogoSlot";
 
-export default function Home() {
+export const dynamic = "force-dynamic";
+
+export default async function HomePage() {
+  const data = await getPublicCmsData();
+  const { settings, programs, events, posts, literacyArticles, achievements, testimonials } = data;
+  const { hero, stats, recruitment, partners, general, pages } = settings;
+  const homeText = pages.home;
+
+  const upcomingEvents = events.filter((e) => e.status === "upcoming");
+  const nextEvent =
+    upcomingEvents.find((e) => e.isHighlight) ?? upcomingEvents[0];
+  const featuredPrograms = programs.filter((p) => p.isFeatured).slice(0, 3);
+  const latestPosts = posts.slice(0, 3);
+  const literacyPreview = literacyArticles.slice(0, 4);
+
   return (
-    <div className="flex flex-col flex-1 items-center justify-center bg-zinc-50 font-sans dark:bg-black">
-      <main className="flex flex-1 w-full max-w-3xl flex-col items-center justify-between py-32 px-16 bg-white dark:bg-black sm:items-start">
-        <Image
-          className="dark:invert h-5 w-[100px]"
-          src="/next.svg"
-          alt="Next.js logo"
-          width={100}
-          height={20}
-          priority
-        />
-        <div className="flex flex-col items-center gap-6 text-center sm:items-start sm:text-left">
-          <h1 className="max-w-xs text-3xl font-semibold leading-10 tracking-tight text-black dark:text-zinc-50">
-            To get started, edit the{" "}
-            <code className="rounded bg-black/[.06] px-1.5 py-0.5 font-mono text-[0.9em] dark:bg-white/[.08]">
-              page.tsx
-            </code>{" "}
-            file.
-          </h1>
-          <p className="max-w-md text-lg leading-8 text-zinc-600 dark:text-zinc-400">
-            Looking for a starting point or more instructions? Head over to{" "}
-            <a
-              href="https://vercel.com/templates?framework=next.js&utm_source=create-next-app&utm_medium=appdir-template-tw&utm_campaign=create-next-app"
-              className="font-medium text-zinc-950 dark:text-zinc-50"
-            >
-              Templates
-            </a>{" "}
-            or the{" "}
-            <a
-              href="https://nextjs.org/learn?utm_source=create-next-app&utm_medium=appdir-template-tw&utm_campaign=create-next-app"
-              className="font-medium text-zinc-950 dark:text-zinc-50"
-            >
-              Learning
-            </a>{" "}
-            center.
-          </p>
+    <PublicShell settings={settings}>
+      {/* 1. HERO SECTION */}
+      <section className="relative min-h-[88vh] flex items-center overflow-hidden bg-hero-gradient pt-24 pb-16 sm:pt-28 sm:pb-24 text-white">
+        <FuturisticBackdrop />
+
+        <div className="relative mx-auto max-w-7xl px-4 sm:px-6 lg:px-8 w-full">
+          <div className="grid items-center gap-10 lg:gap-12 lg:grid-cols-12">
+            <div className="lg:col-span-7 space-y-5 sm:space-y-6">
+              <Reveal delay={0.08} y={18}>
+                <h1 className="font-heading text-3xl sm:text-5xl lg:text-6xl font-extrabold tracking-tight leading-[1.12]">
+                  {hero.headline}{" "}
+                  <span className="text-gradient-cyan">{hero.highlightText}</span>
+                </h1>
+              </Reveal>
+
+              <Reveal delay={0.14} y={18}>
+                <p className="max-w-2xl text-sm sm:text-lg leading-relaxed text-blue-100/90">
+                  {hero.subheadline}
+                </p>
+              </Reveal>
+
+              <Reveal delay={0.2} y={16}>
+                <div className="flex flex-col sm:flex-row sm:flex-wrap items-stretch sm:items-center gap-3 sm:gap-4 pt-2">
+                  <SlideLink
+                    href={hero.primaryCtaHref}
+                    className="tap-scale inline-flex items-center justify-center gap-2 rounded-full bg-white text-[#0A1F4D] font-bold px-7 py-3.5 text-sm sm:text-base shadow-xl hover:bg-[#BAE6FD] transition-all hover:-translate-y-0.5"
+                  >
+                    <GraduationCap className="h-4 w-4 text-[#0B4FA3]" />
+                    {hero.primaryCtaLabel}
+                  </SlideLink>
+                  <SlideLink
+                    href={hero.secondaryCtaHref}
+                    className="tap-scale inline-flex items-center justify-center gap-2 rounded-full glass-dark px-7 py-3.5 text-sm sm:text-base font-semibold text-white hover:bg-white/20 transition-all"
+                  >
+                    {hero.secondaryCtaLabel}
+                    <ArrowRight className="h-4 w-4" />
+                  </SlideLink>
+                </div>
+              </Reveal>
+
+              <Reveal delay={0.3} y={12}>
+                <div className="pt-2 sm:pt-4 flex flex-wrap items-center gap-x-6 gap-y-2 text-xs sm:text-sm text-blue-100/85">
+                  <div className="flex items-center gap-2">
+                    <span className="h-2.5 w-2.5 rounded-full bg-emerald-400 animate-pulse" />
+                    <span>{recruitment.statusLabel}</span>
+                  </div>
+                  <SlideLink
+                    href="/tentang"
+                    className="tap-scale inline-block underline decoration-[#38BDF8]/60 underline-offset-4 hover:text-white"
+                  >
+                    {hero.visionLinkLabel}
+                  </SlideLink>
+                </div>
+              </Reveal>
+            </div>
+
+            {/* Mascot Visual Showcase */}
+            <div className="lg:col-span-5 relative flex items-center justify-center pt-2 lg:pt-0">
+              <Reveal delay={0.15} y={20} className="w-full flex justify-center">
+                <div className="relative flex items-center justify-center w-full max-w-[280px] sm:max-w-[350px] lg:max-w-[380px] aspect-square">
+                  <div className="absolute inset-4 rounded-full bg-gradient-to-tr from-[#38BDF8]/40 via-[#3B82F6]/30 to-white/25 blur-2xl" />
+                  <div className="absolute inset-6 rounded-full border border-white/25 bg-white/10 backdrop-blur-md shadow-2xl" />
+                  <div className="absolute inset-0 rounded-full border border-dashed border-[#7DD3FC]/35 animate-[spin_28s_linear_infinite]" />
+
+                  <Starburst
+                    className="absolute -top-1 right-4 sm:right-8 h-7 w-7 sm:h-9 sm:w-9 text-[#F5A800] opacity-90"
+                    color="#F5A800"
+                  />
+                  <Starburst
+                    className="absolute bottom-6 left-0 sm:-left-2 h-6 w-6 sm:h-7 sm:w-7 text-[#38BDF8] opacity-90"
+                    color="#38BDF8"
+                  />
+
+                  <div className="relative z-10 animate-float-slow px-6 pt-2">
+                    <Image
+                      src={hero.mascotImageUrl || "/images/mascot-front.png"}
+                      alt={hero.mascotBadgeTitle}
+                      width={360}
+                      height={360}
+                      priority
+                      unoptimized
+                      className="h-auto w-full max-w-[230px] sm:max-w-[300px] object-contain drop-shadow-[0_24px_38px_rgba(10,31,77,0.55)]"
+                    />
+                  </div>
+
+                  <div className="absolute -bottom-1 left-2 sm:left-4 z-20 rounded-2xl glass-dark px-3 sm:px-3.5 py-1.5 sm:py-2 text-xs shadow-lg">
+                    <span className="font-script-accent text-sm text-[#7DD3FC] block leading-none">
+                      {hero.mascotBadgeTag}
+                    </span>
+                    <span className="font-heading font-bold text-white text-xs sm:text-sm">
+                      {hero.mascotBadgeTitle}
+                    </span>
+                  </div>
+
+                  <SlideLink
+                    href="/maskot"
+                    className="tap-scale absolute top-4 left-0 sm:top-8 sm:-left-2 z-20 rounded-full bg-white/95 px-3 sm:px-3.5 py-1.5 text-[11px] sm:text-xs font-bold text-[#0A1F4D] shadow-lg hover:bg-[#BAE6FD] transition-colors"
+                  >
+                    {hero.mascotPoseBtnLabel}
+                  </SlideLink>
+                </div>
+              </Reveal>
+            </div>
+          </div>
         </div>
-        <div className="flex flex-col gap-4 text-base font-medium sm:flex-row">
-          <a
-            className="flex h-12 w-full items-center justify-center gap-2 rounded-full bg-foreground px-5 text-background transition-colors hover:bg-[#383838] dark:hover:bg-[#ccc] md:w-[158px]"
-            href="https://vercel.com/new?utm_source=create-next-app&utm_medium=appdir-template-tw&utm_campaign=create-next-app"
-            target="_blank"
-            rel="noopener noreferrer"
-          >
-            <Image
-              className="dark:invert h-[14px] w-4"
-              src="/vercel.svg"
-              alt="Vercel logomark"
-              width={16}
-              height={14}
+      </section>
+
+      {/* 2. COUNTDOWN AGENDA TERDEKAT */}
+      {nextEvent && (
+        <section className="relative z-10 -mt-8 sm:-mt-10 mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
+          <Reveal>
+            <CountdownTimer
+              event={nextEvent}
+              badgeLabel={homeText.countdownBadge}
+              buttonLabel={homeText.countdownBtnLabel}
             />
-            Deploy Now
-          </a>
-          <a
-            className="flex h-12 w-full items-center justify-center rounded-full border border-solid border-black/[.08] px-5 transition-colors hover:border-transparent hover:bg-black/[.04] dark:border-white/[.145] dark:hover:bg-[#1a1a1a] md:w-[158px]"
-            href="https://nextjs.org/docs?utm_source=create-next-app&utm_medium=appdir-template-tw&utm_campaign=create-next-app"
-            target="_blank"
-            rel="noopener noreferrer"
-          >
-            Documentation
-          </a>
+          </Reveal>
+        </section>
+      )}
+
+      {/* 3. STATISTIK DAMPAK */}
+      <section className="py-14 sm:py-20 bg-white">
+        <div className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
+          <div className="grid grid-cols-2 lg:grid-cols-4 gap-3.5 sm:gap-6">
+            {[
+              {
+                label: stats.activeMembersLabel,
+                value: stats.activeMembers,
+                suffix: "+",
+                sub: stats.activeMembersSub,
+              },
+              {
+                label: stats.totalProgramsLabel,
+                value: stats.totalPrograms,
+                suffix: "+",
+                sub: stats.totalProgramsSub,
+              },
+              {
+                label: stats.partnerSchoolsLabel,
+                value: stats.partnerSchools,
+                suffix: "+",
+                sub: stats.partnerSchoolsSub,
+              },
+              {
+                label: stats.beneficiariesLabel,
+                value: stats.beneficiariesCount,
+                suffix: "+",
+                sub: stats.beneficiariesSub,
+              },
+            ].map((item, idx) => (
+              <Reveal key={item.label} delay={idx * 0.06}>
+                <TapBox className="h-full">
+                  <div className="h-full rounded-3xl border border-[#0B4FA3]/10 bg-[#F1F5FB] p-4 sm:p-6 text-center hover:border-[#3B82F6]/40 hover:shadow-lg transition-all">
+                    <div className="font-heading text-2xl sm:text-4xl font-extrabold text-gradient-blue">
+                      <AnimatedCounter value={item.value} suffix={item.suffix} />
+                    </div>
+                    <p className="mt-1.5 sm:mt-2 font-heading text-xs sm:text-base font-bold text-[#0A1F4D]">
+                      {item.label}
+                    </p>
+                    <p className="mt-1 text-[11px] sm:text-xs text-slate-600">{item.sub}</p>
+                  </div>
+                </TapBox>
+              </Reveal>
+            ))}
+          </div>
         </div>
-      </main>
-    </div>
+      </section>
+
+      {/* 4. PROGRAM UNGGULAN */}
+      <section className="py-16 sm:py-24 bg-[#F1F5FB] bg-tech-grid-light">
+        <div className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
+          <div className="flex flex-col md:flex-row md:items-end justify-between gap-4 mb-10">
+            <Reveal>
+              <span className="font-script-accent text-xl text-[#0B4FA3] font-bold">
+                {homeText.programsBadge}
+              </span>
+              <h2 className="mt-1 font-heading text-2xl sm:text-4xl font-extrabold text-[#0A1F4D]">
+                {homeText.programsTitle}{" "}
+                <span className="text-gradient-blue">{homeText.programsHighlight}</span>
+              </h2>
+              <p className="mt-2 max-w-2xl text-sm sm:text-base text-slate-600">
+                {homeText.programsSubtitle}
+              </p>
+            </Reveal>
+            <SlideLink
+              href="/program"
+              className="tap-scale inline-flex items-center gap-2 rounded-full border border-[#0B4FA3]/25 bg-white px-5 py-2.5 text-sm font-semibold text-[#0B4FA3] hover:bg-[#0B4FA3] hover:text-white transition-colors self-start md:self-auto"
+            >
+              {homeText.programsCtaLabel}
+              <ArrowRight className="h-4 w-4" />
+            </SlideLink>
+          </div>
+
+          <div className="grid gap-6 md:grid-cols-2 lg:grid-cols-3">
+            {featuredPrograms.map((program, idx) => (
+              <Reveal key={program.id} delay={idx * 0.08}>
+                <TiltCard className="h-full">
+                  <SlideLink
+                    href={`/program/${program.slug}`}
+                    className="group flex h-full flex-col overflow-hidden rounded-3xl bg-white border border-slate-200/80 shadow-sm hover:shadow-xl hover:border-[#3B82F6]/40 transition-all"
+                  >
+                    <div className="relative aspect-[16/10] w-full overflow-hidden bg-[#0A1F4D]">
+                      <Image
+                        src={program.coverImage}
+                        alt={program.title}
+                        fill
+                        unoptimized
+                        className="object-cover group-hover:scale-105 transition-transform duration-500"
+                      />
+                      <span className="absolute top-3 left-3 rounded-full bg-white/95 px-3 py-1 text-xs font-bold text-[#0B4FA3] shadow">
+                        {program.category}
+                      </span>
+                    </div>
+                    <div className="flex flex-1 flex-col p-5 sm:p-6">
+                      <span className="text-xs font-semibold text-[#3B82F6]">
+                        {program.divisionName}
+                      </span>
+                      <h3 className="mt-1.5 font-heading text-lg sm:text-xl font-bold text-[#0A1F4D] group-hover:text-[#0B4FA3] transition-colors">
+                        {program.title}
+                      </h3>
+                      <p className="mt-2 text-sm text-slate-600 line-clamp-3 flex-1">
+                        {program.summary}
+                      </p>
+                      <div className="mt-5 pt-4 border-t border-slate-100 flex items-center justify-between text-xs font-semibold text-[#0A1F4D]">
+                        <span className="inline-flex items-center gap-1.5 text-[#0B4FA3]">
+                          <Users className="h-4 w-4 shrink-0" />
+                          {program.impactMetric}
+                        </span>
+                        <ArrowRight className="h-4 w-4 text-slate-400 group-hover:translate-x-1 group-hover:text-[#0B4FA3] transition-all" />
+                      </div>
+                    </div>
+                  </SlideLink>
+                </TiltCard>
+              </Reveal>
+            ))}
+          </div>
+        </div>
+      </section>
+
+      {/* 5. BERITA TERBARU */}
+      <section className="py-16 sm:py-24 bg-white">
+        <div className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
+          <div className="flex flex-col md:flex-row md:items-end justify-between gap-4 mb-10">
+            <Reveal>
+              <span className="text-xs font-bold uppercase tracking-widest text-[#3B82F6]">
+                {homeText.newsBadge}
+              </span>
+              <h2 className="mt-1 font-heading text-2xl sm:text-4xl font-extrabold text-[#0A1F4D]">
+                {homeText.newsTitle}{" "}
+                <span className="text-gradient-blue">{homeText.newsHighlight}</span>
+              </h2>
+            </Reveal>
+            <SlideLink
+              href="/berita"
+              className="tap-scale inline-flex items-center gap-2 rounded-full border border-slate-200 px-5 py-2.5 text-sm font-semibold text-[#0A1F4D] hover:bg-[#F1F5FB] transition-colors self-start md:self-auto"
+            >
+              {homeText.newsCtaLabel}
+              <ArrowRight className="h-4 w-4" />
+            </SlideLink>
+          </div>
+
+          <div className="grid gap-6 md:grid-cols-3">
+            {latestPosts.map((post, idx) => (
+              <Reveal key={post.id} delay={idx * 0.08}>
+                <TapBox className="h-full">
+                  <SlideLink
+                    href={`/berita/${post.slug}`}
+                    className="group flex h-full flex-col overflow-hidden rounded-3xl border border-slate-200/90 bg-white shadow-sm hover:shadow-xl hover:border-[#3B82F6]/40 transition-all"
+                  >
+                    <div className="relative aspect-[16/9] overflow-hidden bg-[#0A1F4D]">
+                      <Image
+                        src={post.coverImage}
+                        alt={post.title}
+                        fill
+                        unoptimized
+                        className="object-cover group-hover:scale-105 transition-transform duration-500"
+                      />
+                    </div>
+                    <div className="flex flex-1 flex-col p-5 sm:p-6">
+                      <div className="flex items-center justify-between gap-2 text-xs text-slate-500">
+                        <span className="rounded-full bg-[#F1F5FB] px-2.5 py-1 font-semibold text-[#0B4FA3]">
+                          {post.category}
+                        </span>
+                        <span className="inline-flex items-center gap-1">
+                          <Calendar className="h-3.5 w-3.5" />
+                          {formatDateId(post.publishedAt ?? post.createdAt)}
+                        </span>
+                      </div>
+                      <h3 className="mt-3 font-heading text-lg font-bold text-[#0A1F4D] group-hover:text-[#0B4FA3] transition-colors line-clamp-2">
+                        {post.title}
+                      </h3>
+                      <p className="mt-2 text-sm text-slate-600 line-clamp-3 flex-1">
+                        {post.excerpt}
+                      </p>
+                      <span className="mt-4 inline-flex items-center gap-1.5 text-xs font-bold text-[#0B4FA3]">
+                        Baca Selengkapnya
+                        <ArrowRight className="h-3.5 w-3.5 group-hover:translate-x-1 transition-transform" />
+                      </span>
+                    </div>
+                  </SlideLink>
+                </TapBox>
+              </Reveal>
+            ))}
+          </div>
+        </div>
+      </section>
+
+      {/* 6. POJOK LITERASI KEUANGAN */}
+      <section className="relative py-16 sm:py-24 bg-night-gradient text-white overflow-hidden">
+        <div className="pointer-events-none absolute inset-0 bg-tech-grid opacity-35" />
+        <div className="relative mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
+          <div className="flex flex-col md:flex-row md:items-end justify-between gap-4 mb-10">
+            <Reveal>
+              <div className="inline-flex items-center gap-2 rounded-full glass-dark px-3.5 py-1 text-xs font-semibold uppercase tracking-wider text-[#7DD3FC]">
+                <Wallet className="h-3.5 w-3.5" />
+                {homeText.literacyBadge}
+              </div>
+              <h2 className="mt-3 font-heading text-2xl sm:text-4xl font-extrabold">
+                {homeText.literacyTitle}{" "}
+                <span className="text-gradient-cyan">{homeText.literacyHighlight}</span>
+              </h2>
+              <p className="mt-2 max-w-2xl text-sm sm:text-base text-blue-100/85">
+                {homeText.literacySubtitle}
+              </p>
+            </Reveal>
+            <SlideLink
+              href="/literasi"
+              className="tap-scale inline-flex items-center gap-2 rounded-full bg-white text-[#0A1F4D] px-5 py-2.5 text-sm font-bold hover:bg-[#BAE6FD] transition-colors self-start md:self-auto"
+            >
+              {homeText.literacyCtaLabel}
+              <ArrowRight className="h-4 w-4" />
+            </SlideLink>
+          </div>
+
+          <div className="grid gap-5 sm:grid-cols-2 lg:grid-cols-4">
+            {literacyPreview.map((item, idx) => (
+              <Reveal key={item.id} delay={idx * 0.06}>
+                <TapBox className="h-full">
+                  <SlideLink
+                    href={`/literasi#${item.slug}`}
+                    className="group flex h-full flex-col rounded-3xl glass-dark p-6 hover:bg-white/15 hover:border-[#38BDF8]/50 transition-all"
+                  >
+                    <span className="inline-flex w-fit items-center gap-1.5 rounded-full bg-[#38BDF8]/20 px-3 py-1 text-xs font-bold text-[#7DD3FC]">
+                      <BookOpen className="h-3.5 w-3.5" />
+                      {item.topic}
+                    </span>
+                    <h3 className="mt-4 font-heading text-lg font-bold leading-snug text-white group-hover:text-[#BAE6FD] transition-colors">
+                      {item.title}
+                    </h3>
+                    <p className="mt-2 text-sm text-blue-100/80 line-clamp-3 flex-1">
+                      {item.summary}
+                    </p>
+                    <div className="mt-4 text-xs font-semibold text-[#38BDF8]">
+                      {item.readTimeMinutes} menit baca →
+                    </div>
+                  </SlideLink>
+                </TapBox>
+              </Reveal>
+            ))}
+          </div>
+        </div>
+      </section>
+
+      {/* 7. PRESTASI, TESTIMONI & SOROTAN INSTAGRAM */}
+      <section className="py-16 sm:py-24 bg-[#F1F5FB]">
+        <div className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8 space-y-16">
+          <div className="grid gap-8 lg:grid-cols-12 items-start">
+            <div className="lg:col-span-5 space-y-4">
+              <Reveal>
+                <span className="text-xs font-bold uppercase tracking-widest text-[#0B4FA3]">
+                  {homeText.showcaseBadge}
+                </span>
+                <h2 className="font-heading text-2xl sm:text-3xl font-extrabold text-[#0A1F4D]">
+                  {homeText.showcaseTitle}
+                </h2>
+              </Reveal>
+              <div className="space-y-4 pt-2">
+                {achievements.map((ach, idx) => (
+                  <Reveal key={ach.id} delay={idx * 0.06}>
+                    <TapBox>
+                      <div className="rounded-2xl bg-white p-5 border border-slate-200/80 shadow-sm">
+                        <div className="flex items-center justify-between gap-2 text-xs font-bold text-[#0B4FA3]">
+                          <span className="inline-flex items-center gap-1.5">
+                            <Award className="h-4 w-4 text-[#F5A800]" />
+                            {ach.level}
+                          </span>
+                          <span className="rounded-full bg-[#F1F5FB] px-2.5 py-0.5">
+                            {ach.year}
+                          </span>
+                        </div>
+                        <h3 className="mt-2 font-heading text-base font-bold text-[#0A1F4D]">
+                          {ach.title}
+                        </h3>
+                        <p className="mt-1 text-sm text-slate-600">{ach.description}</p>
+                      </div>
+                    </TapBox>
+                  </Reveal>
+                ))}
+              </div>
+              <div className="pt-2">
+                <SlideLink
+                  href="/prestasi"
+                  className="tap-scale inline-flex items-center gap-2 rounded-full bg-white px-5 py-2.5 text-sm font-bold text-[#0B4FA3] border border-[#0B4FA3]/15 shadow-xs hover:bg-[#0B4FA3] hover:text-white transition-colors"
+                >
+                  {homeText.showcaseCtaLabel}
+                  <ArrowRight className="h-4 w-4" />
+                </SlideLink>
+              </div>
+            </div>
+
+            <div className="lg:col-span-7 space-y-6">
+              <div className="grid gap-5 sm:grid-cols-2">
+                {testimonials.map((t, idx) => (
+                  <Reveal key={t.id} delay={idx * 0.08}>
+                    <TapBox className="h-full">
+                      <div className="h-full rounded-3xl bg-white p-6 border border-[#0B4FA3]/10 shadow-sm flex flex-col justify-between">
+                        <div>
+                          <Quote className="h-6 w-6 text-[#38BDF8]" />
+                          <p className="mt-3 text-sm leading-relaxed text-slate-700 italic">
+                            &ldquo;{t.quote}&rdquo;
+                          </p>
+                        </div>
+                        <div className="mt-5 pt-4 border-t border-slate-100">
+                          <p className="font-heading text-sm font-bold text-[#0A1F4D]">
+                            {t.personName}
+                          </p>
+                          <p className="text-xs text-[#0B4FA3]">{t.roleLabel}</p>
+                          <p className="text-[11px] text-slate-500">{t.cohort}</p>
+                        </div>
+                      </div>
+                    </TapBox>
+                  </Reveal>
+                ))}
+              </div>
+
+              <Reveal delay={0.12}>
+                <div className="rounded-3xl bg-gradient-to-r from-[#0A1F4D] via-[#0B4FA3] to-[#2563EB] p-6 sm:p-7 text-white shadow-lg flex flex-col sm:flex-row sm:items-center justify-between gap-5">
+                  <div className="space-y-1.5">
+                    <div className="inline-flex items-center gap-2 text-xs font-bold uppercase tracking-wider text-[#BAE6FD]">
+                      <InstagramIcon className="h-4 w-4" />
+                      {homeText.instagramBannerBadge} {general.instagramHandle}
+                    </div>
+                    <h3 className="font-heading text-lg sm:text-xl font-bold">
+                      {homeText.instagramBannerTitle}
+                    </h3>
+                    <p className="text-xs sm:text-sm text-blue-100/85">
+                      {homeText.instagramBannerSubtitle}
+                    </p>
+                  </div>
+                  <a
+                    href={general.instagramUrl}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    className="tap-scale inline-flex items-center justify-center gap-2 rounded-full bg-white px-5 py-3 text-sm font-bold text-[#0A1F4D] hover:bg-[#BAE6FD] transition-colors shrink-0"
+                  >
+                    <InstagramIcon className="h-4 w-4" />
+                    {homeText.instagramBannerCta}
+                  </a>
+                </div>
+              </Reveal>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      {/* 8. MITRA & CTA REKRUTMEN */}
+      <section className="py-16 sm:py-24 bg-white">
+        <div className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8 space-y-14">
+          <div>
+            <Reveal className="text-center max-w-2xl mx-auto mb-8">
+              <span className="text-xs font-bold uppercase tracking-widest text-[#0B4FA3]">
+                {homeText.partnersBadge}
+              </span>
+              <h2 className="mt-1 font-heading text-2xl sm:text-3xl font-extrabold text-[#0A1F4D]">
+                {homeText.partnersTitle}
+              </h2>
+            </Reveal>
+            <div className="grid gap-5 md:grid-cols-2">
+              {partners.map((partner) => (
+                <TapBox key={partner.id}>
+                  <PartnerLogoSlot partner={partner} />
+                </TapBox>
+              ))}
+            </div>
+          </div>
+
+          <Reveal>
+            <div className="relative overflow-hidden rounded-3xl bg-hero-gradient p-6 sm:p-12 text-white shadow-2xl">
+              <div className="pointer-events-none absolute -right-12 -bottom-12 h-64 w-64 rounded-full bg-[#38BDF8]/30 blur-3xl" />
+              <div className="relative flex flex-col lg:flex-row lg:items-center justify-between gap-6 sm:gap-8">
+                <div className="max-w-2xl space-y-3">
+                  <span className="inline-flex items-center gap-2 rounded-full glass-dark px-3.5 py-1 text-xs font-bold text-[#BAE6FD]">
+                    <MapPin className="h-3.5 w-3.5 text-[#38BDF8]" />
+                    {recruitment.periodLabel}
+                  </span>
+                  <h2 className="font-heading text-2xl sm:text-4xl font-extrabold leading-tight">
+                    {recruitment.headline}
+                  </h2>
+                  <p className="text-sm sm:text-base text-blue-100/90 leading-relaxed">
+                    {recruitment.description}
+                  </p>
+                </div>
+                <div className="flex flex-col sm:flex-row flex-wrap gap-3 shrink-0">
+                  <a
+                    href={recruitment.formUrl}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    className="tap-scale inline-flex items-center justify-center gap-2 rounded-full bg-white px-7 py-3.5 text-sm sm:text-base font-bold text-[#0A1F4D] shadow-lg hover:bg-[#BAE6FD] transition-colors"
+                  >
+                    {homeText.recruitmentPrimaryBtnLabel}
+                    <ArrowRight className="h-4 w-4" />
+                  </a>
+                  <SlideLink
+                    href="/rekrutmen"
+                    className="tap-scale inline-flex items-center justify-center gap-2 rounded-full glass-dark px-6 py-3.5 text-sm sm:text-base font-semibold text-white hover:bg-white/20 transition-colors"
+                  >
+                    {homeText.recruitmentSecondaryBtnLabel}
+                  </SlideLink>
+                </div>
+              </div>
+            </div>
+          </Reveal>
+        </div>
+      </section>
+    </PublicShell>
   );
 }

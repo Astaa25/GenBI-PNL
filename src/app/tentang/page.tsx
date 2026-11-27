@@ -1,0 +1,205 @@
+import Image from "next/image";
+import type { Metadata } from "next";
+import { CheckCircle2, Compass, Sparkles, Target } from "lucide-react";
+import { getPublicCmsData } from "@/lib/cms/store";
+import { PublicShell } from "@/components/public/PublicShell";
+import { PageHeroHeader } from "@/components/public/PageHeroHeader";
+import { PartnerLogoSlot } from "@/components/ui/PartnerLogoSlot";
+import { Reveal, TapBox } from "@/components/ui/MotionPrimitives";
+import { SlideLink } from "@/components/ui/PageTransition";
+
+export const dynamic = "force-dynamic";
+
+export const metadata: Metadata = {
+  title: "Tentang GenBI PNL",
+  description:
+    "Sejarah, visi, misi, serta makna filosofis logo Generasi Baru Indonesia Komisariat Politeknik Negeri Lhokseumawe.",
+};
+
+export default async function TentangPage() {
+  const { settings } = await getPublicCmsData();
+  const { about, partners, general, pages } = settings;
+  const pageText = pages.tentang;
+
+  return (
+    <PublicShell settings={settings}>
+      <PageHeroHeader
+        badge={pageText.badge}
+        title={pageText.title}
+        highlight={pageText.highlight}
+        subtitle={pageText.subtitle}
+        breadcrumbLabel={pageText.breadcrumbLabel}
+      />
+
+      {/* Sejarah & Identitas */}
+      <section className="py-14 sm:py-20 bg-white">
+        <div className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
+          <div className="grid gap-10 lg:gap-12 lg:grid-cols-12 items-center">
+            <Reveal className="lg:col-span-7 space-y-5">
+              <span className="inline-flex items-center gap-2 rounded-full bg-[#F1F5FB] px-3.5 py-1 text-xs font-bold uppercase tracking-wider text-[#0B4FA3]">
+                <Compass className="h-3.5 w-3.5" />
+                {pageText.historyBadge}
+              </span>
+              <h2 className="font-heading text-2xl sm:text-4xl font-extrabold text-[#0A1F4D]">
+                {about.historyTitle}
+              </h2>
+              <div className="space-y-4 text-slate-700 leading-relaxed text-sm sm:text-base">
+                {about.historyParagraphs.map((paragraph, idx) => (
+                  <p key={idx}>{paragraph}</p>
+                ))}
+              </div>
+            </Reveal>
+
+            <div className="lg:col-span-5">
+              <Reveal delay={0.08}>
+                <TapBox>
+                  <div className="relative rounded-3xl border border-[#0B4FA3]/15 bg-[#F1F5FB] p-6 sm:p-8 text-center shadow-lg">
+                    <div className="mx-auto flex h-52 w-52 sm:h-64 sm:w-64 items-center justify-center rounded-3xl bg-white p-5 sm:p-6 shadow-md">
+                      <Image
+                        src={general.logoFullUrl || "/images/logo-genbi-pnl.png"}
+                        alt={pageText.logoCardTitle}
+                        width={240}
+                        height={240}
+                        unoptimized
+                        className="h-full w-full object-contain"
+                      />
+                    </div>
+                    <p className="mt-5 font-heading text-base font-bold text-[#0A1F4D]">
+                      {pageText.logoCardTitle}
+                    </p>
+                    <p className="mt-1 text-xs text-slate-600">
+                      {pageText.logoCardCaption}
+                    </p>
+                  </div>
+                </TapBox>
+              </Reveal>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      {/* Visi & Misi */}
+      <section className="py-14 sm:py-20 bg-[#F1F5FB]">
+        <div className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8 grid gap-8 lg:grid-cols-12">
+          <Reveal className="lg:col-span-5">
+            <TapBox className="h-full">
+              <div className="h-full rounded-3xl bg-night-gradient p-6 sm:p-8 text-white shadow-xl flex flex-col justify-between">
+                <div>
+                  <div className="inline-flex items-center gap-2 rounded-full bg-white/10 px-3.5 py-1 text-xs font-bold uppercase tracking-wider text-[#7DD3FC]">
+                    <Target className="h-4 w-4" />
+                    {pageText.visionBadge}
+                  </div>
+                  <p className="mt-5 font-heading text-lg sm:text-2xl font-bold leading-relaxed text-white">
+                    &ldquo;{about.vision}&rdquo;
+                  </p>
+                </div>
+                <div className="mt-8 pt-6 border-t border-white/15 flex items-center justify-between text-xs text-blue-100">
+                  <span>{pageText.visionFooterTag}</span>
+                  <SlideLink
+                    href="/pengurus"
+                    className="tap-scale font-bold text-[#38BDF8] hover:text-white"
+                  >
+                    {pageText.visionFooterLinkLabel}
+                  </SlideLink>
+                </div>
+              </div>
+            </TapBox>
+          </Reveal>
+
+          <Reveal delay={0.08} className="lg:col-span-7">
+            <div className="h-full rounded-3xl bg-white p-6 sm:p-8 border border-slate-200/80 shadow-sm">
+              <div className="inline-flex items-center gap-2 rounded-full bg-[#F1F5FB] px-3.5 py-1 text-xs font-bold uppercase tracking-wider text-[#0B4FA3]">
+                <Sparkles className="h-4 w-4" />
+                {pageText.missionBadge}
+              </div>
+              <h3 className="mt-3 font-heading text-xl sm:text-2xl font-extrabold text-[#0A1F4D]">
+                {pageText.missionHeading}
+              </h3>
+              <ul className="mt-6 space-y-4">
+                {about.missions.map((mission, idx) => (
+                  <li key={idx} className="flex items-start gap-3.5">
+                    <span className="flex h-7 w-7 shrink-0 items-center justify-center rounded-full bg-[#0B4FA3] text-xs font-bold text-white mt-0.5">
+                      {idx + 1}
+                    </span>
+                    <p className="text-sm sm:text-base text-slate-700 leading-relaxed">{mission}</p>
+                  </li>
+                ))}
+              </ul>
+            </div>
+          </Reveal>
+        </div>
+      </section>
+
+      {/* Makna Logo */}
+      <section className="py-14 sm:py-20 bg-white">
+        <div className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
+          <Reveal className="max-w-2xl mb-10">
+            <span className="text-xs font-bold uppercase tracking-widest text-[#0B4FA3]">
+              {pageText.logoMeaningsBadge}
+            </span>
+            <h2 className="mt-1 font-heading text-2xl sm:text-3xl font-extrabold text-[#0A1F4D]">
+              {pageText.logoMeaningsTitle}{" "}
+              <span className="text-gradient-blue">{pageText.logoMeaningsHighlight}</span>
+            </h2>
+          </Reveal>
+
+          <div className="grid gap-5 sm:grid-cols-2 lg:grid-cols-3">
+            {about.logoMeanings.map((item, idx) => (
+              <Reveal key={item.id} delay={idx * 0.06}>
+                <TapBox className="h-full">
+                  <div className="h-full rounded-3xl border border-slate-200/80 bg-[#F1F5FB]/60 p-6 hover:bg-white hover:shadow-lg transition-all">
+                    <div className="flex items-center gap-3">
+                      <span
+                        className="h-3.5 w-3.5 rounded-full shrink-0"
+                        style={{ backgroundColor: item.accentColor }}
+                      />
+                      <span className="text-xs font-bold uppercase tracking-wider text-[#0B4FA3]">
+                        {item.symbol}
+                      </span>
+                    </div>
+                    <h3 className="mt-3 font-heading text-lg font-bold text-[#0A1F4D]">
+                      {item.title}
+                    </h3>
+                    <p className="mt-2 text-sm leading-relaxed text-slate-600">
+                      {item.description}
+                    </p>
+                  </div>
+                </TapBox>
+              </Reveal>
+            ))}
+          </div>
+        </div>
+      </section>
+
+      {/* Mitra PNL & BI */}
+      <section className="py-14 sm:py-20 bg-[#F1F5FB]">
+        <div className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
+          <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-4 mb-8">
+            <div>
+              <h2 className="font-heading text-2xl sm:text-3xl font-extrabold text-[#0A1F4D]">
+                {pageText.partnersTitle}
+              </h2>
+              <p className="mt-1 text-sm sm:text-base text-slate-600">
+                {pageText.partnersSubtitle}
+              </p>
+            </div>
+            <SlideLink
+              href="/rekrutmen"
+              className="tap-scale inline-flex items-center gap-2 text-sm font-bold text-[#0B4FA3] hover:underline"
+            >
+              <CheckCircle2 className="h-4 w-4" />
+              {pageText.partnersCtaLabel}
+            </SlideLink>
+          </div>
+          <div className="grid gap-5 md:grid-cols-2">
+            {partners.map((partner) => (
+              <TapBox key={partner.id}>
+                <PartnerLogoSlot partner={partner} />
+              </TapBox>
+            ))}
+          </div>
+        </div>
+      </section>
+    </PublicShell>
+  );
+}

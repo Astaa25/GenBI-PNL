@@ -1,0 +1,18 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1200 675" fill="none">
+  <defs>
+    <linearGradient id="bg" x1="0" y1="0" x2="1200" y2="675" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#0A1F4D"/>
+      <stop offset="55%" stop-color="#0E5A8A"/>
+      <stop offset="100%" stop-color="#10B981"/>
+    </linearGradient>
+  </defs>
+  <rect width="1200" height="675" fill="url(#bg)"/>
+  <path d="M0 500C240 430 420 560 660 490C900 420 1060 520 1200 470V675H0V500Z" fill="#FFFFFF" fill-opacity="0.14"/>
+  <path d="M0 560C280 500 520 610 820 535C1010 490 1120 550 1200 530V675H0V560Z" fill="#38BDF8" fill-opacity="0.18"/>
+  <circle cx="880" cy="240" r="130" fill="#FFFFFF" fill-opacity="0.12" stroke="#6EE7B7" stroke-width="2"/>
+  <path d="M880 175C835 215 835 280 880 315C925 280 925 215 880 175Z" fill="#6EE7B7" fill-opacity="0.8"/>
+  <text x="110" y="260" fill="#A7F3D0" font-family="sans-serif" font-size="20" font-weight="700">GENBI HIJAU • LHOKSEUMAWE</text>
+  <text x="110" y="330" fill="#FFFFFF" font-family="sans-serif" font-size="48" font-weight="800">Aksi Lingkungan Pesisir</text>
+  <text x="110" y="385" fill="#E0F2FE" font-family="sans-serif" font-size="24">Konservasi Mangrove &amp; Edukasi Ekosistem Berkelanjutan</text>
+</svg>
+
