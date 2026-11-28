@@ -9,28 +9,6 @@ export const LOCAL_SESSION_COOKIE = "genbi_local_session";
 const IDLE_TIMEOUT_MS = 30 * 60 * 1000; // 30 minutes
 const MAX_SESSION_MS = 8 * 60 * 60 * 1000; // 8 hours
 
-export interface DemoAccountCredential {
-  email: string;
-  password: string;
-  role: AdminRole;
-  label: string;
-}
-
-export const LOCAL_DEMO_CREDENTIALS: DemoAccountCredential[] = [
-  {
-    email: "bph@genbi-pnl.org",
-    password: "BphPNL#2026",
-    role: "super_admin",
-    label: "BPH — Badan Pengurus Harian (Super Admin)",
-  },
-  {
-    email: "pubsos@genbi-pnl.org",
-    password: "PubsosPNL#2026",
-    role: "editor",
-    label: "Pubsos — Publikasi & Sosialisasi (Editor)",
-  },
-];
-
 interface LocalSessionPayload {
   userId: string;
   email: string;
@@ -120,22 +98,7 @@ export async function authenticateLocalAccount(
     return profile;
   }
 
-  const matchedCred = LOCAL_DEMO_CREDENTIALS.find(
-    (c) => c.email.toLowerCase() === normalized && c.password === password
-  );
-  if (!matchedCred) return null;
-
-  if (profile) return profile;
-
-  return {
-    id: `local-${matchedCred.role}`,
-    email: matchedCred.email,
-    fullName: matchedCred.label,
-    role: matchedCred.role,
-    isActive: true,
-    createdAt: new Date().toISOString(),
-    updatedAt: new Date().toISOString(),
-  };
+  return null;
 }
 
 export async function getCurrentAdmin(): Promise<AdminProfile | null> {

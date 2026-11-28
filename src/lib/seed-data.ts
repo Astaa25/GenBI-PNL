@@ -540,28 +540,7 @@ export const INITIAL_CMS_DATA: CmsDatabase = {
       },
     },
   },
-  profiles: [
-    {
-      id: "00000000-0000-0000-0000-000000000001",
-      email: "bph@genbi-pnl.org",
-      fullName: "Pengurus BPH GenBI PNL",
-      role: "super_admin",
-      divisionLabel: "BPH",
-      isActive: true,
-      createdAt: "2026-10-01T08:00:00Z",
-      updatedAt: "2026-11-20T08:00:00Z",
-    },
-    {
-      id: "00000000-0000-0000-0000-000000000002",
-      email: "pubsos@genbi-pnl.org",
-      fullName: "Tim Pubsos GenBI PNL",
-      role: "editor",
-      divisionLabel: "Publikasi dan Sosialisasi",
-      isActive: true,
-      createdAt: "2026-10-01T08:00:00Z",
-      updatedAt: "2026-11-20T08:00:00Z",
-    },
-  ],
+  profiles: [],
   divisions: [
     {
       id: "div-bph",

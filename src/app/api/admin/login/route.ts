@@ -76,7 +76,7 @@ export async function POST(request: Request) {
     );
     if (!localAdmin) {
       return NextResponse.json(
-        { error: "Email atau kata sandi demo tidak cocok." },
+        { error: "Email atau kata sandi tidak cocok." },
         { status: 401 }
       );
     }

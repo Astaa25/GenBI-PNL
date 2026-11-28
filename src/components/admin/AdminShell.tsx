@@ -139,7 +139,7 @@ export function AdminShell({
           <div>
             <p className="font-heading text-sm font-bold leading-tight">CMS GenBI PNL</p>
             <p className="text-[11px] text-[#7DD3FC]">
-              {isSupabase ? "Supabase Cloud" : "Mode Lokal (Demo)"}
+              {isSupabase ? "Supabase Cloud" : "Mode Lokal"}
             </p>
           </div>
         </div>

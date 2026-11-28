@@ -1,5 +1,5 @@
 import { redirect } from "next/navigation";
-import { getCurrentAdmin, LOCAL_DEMO_CREDENTIALS } from "@/lib/cms/auth";
+import { getCurrentAdmin } from "@/lib/cms/auth";
 import { isSupabaseConfigured } from "@/lib/supabase/config";
 import { isSupabaseSchemaReady } from "@/lib/supabase/health";
 import { LoginForm } from "@/components/admin/LoginForm";
@@ -20,7 +20,6 @@ export default async function AdminLoginPage() {
       <LoginForm
         isSupabase={isSupabase}
         supabasePendingSetup={supabaseConfigured && !isSupabase}
-        demoAccounts={isSupabase ? [] : LOCAL_DEMO_CREDENTIALS}
       />
     </div>
   );

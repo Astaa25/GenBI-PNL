@@ -4,18 +4,15 @@ import { useState } from "react";
 import { useRouter } from "next/navigation";
 import Image from "next/image";
 import Link from "next/link";
-import { KeyRound, Loader2, ShieldCheck } from "lucide-react";
+import { KeyRound, Loader2 } from "lucide-react";
 import { createSupabaseBrowserClient } from "@/lib/supabase/client";
-import type { DemoAccountCredential } from "@/lib/cms/auth";
 
 export function LoginForm({
   isSupabase,
   supabasePendingSetup = false,
-  demoAccounts,
 }: {
   isSupabase: boolean;
   supabasePendingSetup?: boolean;
-  demoAccounts: DemoAccountCredential[];
 }) {
   const router = useRouter();
   const [email, setEmail] = useState("");
@@ -162,33 +159,6 @@ export function LoginForm({
           </Link>
         </div>
       </div>
-
-      {!isSupabase && demoAccounts.length > 0 && (
-        <div className="rounded-3xl glass-dark p-5 text-white text-xs space-y-3">
-          <div className="flex items-center gap-2 font-bold text-[#7DD3FC]">
-            <ShieldCheck className="h-4 w-4" />
-            Akun Pengujian Lokal (Klik untuk isi cepat)
-          </div>
-          <div className="space-y-2">
-            {demoAccounts.map((acc) => (
-              <button
-                key={acc.email}
-                type="button"
-                onClick={() => {
-                  setEmail(acc.email);
-                  setPassword(acc.password);
-                }}
-                className="w-full text-left rounded-xl bg-white/10 hover:bg-white/20 p-2.5 transition-colors"
-              >
-                <div className="font-bold text-white">{acc.label}</div>
-                <div className="text-blue-100/80 font-mono text-[11px] mt-0.5">
-                  {acc.email} / {acc.password}
-                </div>
-              </button>
-            ))}
-          </div>
-        </div>
-      )}
     </div>
   );
 }
