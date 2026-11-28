@@ -40,7 +40,7 @@ export function AlbumPhotoGrid({
 
   return (
     <>
-      <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
+      <div className="grid grid-cols-4 gap-2 sm:gap-4">
         {photos.map((photo, idx) => (
           <motion.button
             key={photo.id}
@@ -51,24 +51,24 @@ export function AlbumPhotoGrid({
             whileHover={{ y: -4 }}
             whileTap={{ scale: 0.97 }}
             onClick={() => setActiveIndex(idx)}
-            className="group overflow-hidden rounded-2xl border border-slate-200/90 bg-white text-left shadow-sm hover:shadow-lg transition-shadow"
+            className="group overflow-hidden rounded-xl sm:rounded-2xl border border-slate-200/90 bg-white text-left shadow-sm hover:shadow-lg transition-shadow"
           >
-            <div className="relative aspect-[16/10] bg-[#0A1F4D] overflow-hidden">
+            <div className="relative aspect-[4/3] sm:aspect-[16/10] bg-[#0A1F4D] overflow-hidden">
               <Image
                 src={photo.url}
                 alt={photo.caption || `${albumTitle} #${idx + 1}`}
                 fill
                 className="object-cover group-hover:scale-105 transition-transform duration-500"
               />
-              <span className="absolute top-2.5 left-2.5 rounded-full bg-[#0A1F4D]/80 px-2.5 py-0.5 text-[11px] font-bold text-white backdrop-blur">
+              <span className="absolute top-1.5 left-1.5 sm:top-2.5 sm:left-2.5 rounded-full bg-[#0A1F4D]/80 px-1.5 sm:px-2.5 py-0.5 text-[9px] sm:text-[11px] font-bold text-white backdrop-blur">
                 #{idx + 1}
               </span>
-              <span className="absolute bottom-2.5 right-2.5 rounded-full bg-white/90 p-1.5 text-[#0A1F4D] opacity-0 group-hover:opacity-100 transition-opacity">
+              <span className="hidden sm:inline-flex absolute bottom-2.5 right-2.5 rounded-full bg-white/90 p-1.5 text-[#0A1F4D] opacity-0 group-hover:opacity-100 transition-opacity">
                 <Expand className="h-3.5 w-3.5" />
               </span>
             </div>
             {photo.caption && (
-              <p className="p-3.5 text-xs sm:text-sm text-slate-700 leading-relaxed">
+              <p className="hidden sm:block p-3 text-xs sm:text-sm text-slate-700 leading-relaxed line-clamp-2">
                 {photo.caption}
               </p>
             )}

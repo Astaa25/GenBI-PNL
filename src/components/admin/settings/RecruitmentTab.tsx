@@ -307,19 +307,40 @@ export function RecruitmentTab({
       {/* Timeline & FAQ */}
       <div className="rounded-3xl bg-white p-6 sm:p-8 border border-slate-200/80 shadow-sm space-y-5">
         <div className="flex items-center justify-between gap-2">
-          <div className="grid sm:grid-cols-2 gap-3 flex-1">
-            <input
-              type="text"
-              value={r.timelineBadge}
-              onChange={(e) => updateRecruitment({ timelineBadge: e.target.value })}
-              className="rounded-xl border border-slate-200 px-3 py-1.5 text-xs font-bold text-[#0B4FA3]"
-            />
-            <input
-              type="text"
-              value={r.timelineTitle}
-              onChange={(e) => updateRecruitment({ timelineTitle: e.target.value })}
-              className="rounded-xl border border-slate-200 px-3 py-1.5 text-sm font-bold"
-            />
+          <div className="grid sm:grid-cols-3 gap-3 flex-1">
+            <div>
+              <label className="block text-[10px] font-bold uppercase text-[#0A1F4D] mb-1">
+                Badge Alur Seleksi
+              </label>
+              <input
+                type="text"
+                value={r.timelineBadge}
+                onChange={(e) => updateRecruitment({ timelineBadge: e.target.value })}
+                className="w-full rounded-xl border border-slate-200 px-3 py-1.5 text-xs font-bold text-[#0B4FA3]"
+              />
+            </div>
+            <div>
+              <label className="block text-[10px] font-bold uppercase text-[#0A1F4D] mb-1">
+                Judul Alur Seleksi
+              </label>
+              <input
+                type="text"
+                value={r.timelineTitle}
+                onChange={(e) => updateRecruitment({ timelineTitle: e.target.value })}
+                className="w-full rounded-xl border border-slate-200 px-3 py-1.5 text-sm font-bold"
+              />
+            </div>
+            <div>
+              <label className="block text-[10px] font-bold uppercase text-[#0A1F4D] mb-1">
+                Label Tahap Aktif
+              </label>
+              <input
+                type="text"
+                value={r.timelineActiveBadge ?? "Tahap Aktif"}
+                onChange={(e) => updateRecruitment({ timelineActiveBadge: e.target.value })}
+                className="w-full rounded-xl border border-slate-200 px-3 py-1.5 text-xs font-semibold"
+              />
+            </div>
           </div>
           <button
             type="button"

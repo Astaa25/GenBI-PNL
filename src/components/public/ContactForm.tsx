@@ -12,9 +12,15 @@ type ContactFormValues = z.input<typeof contactMessageSchema>;
 export function ContactForm({
   formTitle = "Kirim Aspirasi, Pertanyaan, atau Buku Tamu",
   formSubtitle = "Pesan Anda langsung masuk ke kotak masuk pengurus GenBI Komisariat PNL.",
+  successTitle = "Terima kasih! Pesan Anda telah kami terima.",
+  successMessage = "Tim Publikasi & BPH GenBI PNL akan meninjau dan merespons melalui email Anda.",
+  submitLabel = "Kirim Pesan",
 }: {
   formTitle?: string;
   formSubtitle?: string;
+  successTitle?: string;
+  successMessage?: string;
+  submitLabel?: string;
 }) {
   const [submitted, setSubmitted] = useState(false);
   const [serverError, setServerError] = useState<string | null>(null);
@@ -56,10 +62,10 @@ export function ContactForm({
   return (
     <form
       onSubmit={handleSubmit(onSubmit)}
-      className="rounded-3xl border border-slate-200/90 bg-white p-6 sm:p-8 shadow-sm space-y-5"
+      className="rounded-3xl border border-slate-200/90 bg-white p-5 sm:p-8 shadow-sm space-y-5"
     >
       <div>
-        <h2 className="font-heading text-2xl font-extrabold text-[#0A1F4D]">
+        <h2 className="font-heading text-xl sm:text-2xl font-extrabold text-[#0A1F4D]">
           {formTitle}
         </h2>
         <p className="mt-1 text-sm text-slate-600">{formSubtitle}</p>
@@ -69,10 +75,8 @@ export function ContactForm({
         <div className="flex items-start gap-3 rounded-2xl bg-emerald-50 border border-emerald-200 p-4 text-sm text-emerald-800">
           <CheckCircle2 className="h-5 w-5 shrink-0 text-emerald-600 mt-0.5" />
           <div>
-            <p className="font-bold">Terima kasih! Pesan Anda telah kami terima.</p>
-            <p className="text-xs mt-0.5">
-              Tim Publikasi & BPH GenBI PNL akan meninjau dan merespons melalui email Anda.
-            </p>
+            <p className="font-bold">{successTitle}</p>
+            <p className="text-xs mt-0.5">{successMessage}</p>
           </div>
         </div>
       )}
@@ -193,7 +197,7 @@ export function ContactForm({
         ) : (
           <>
             <Send className="h-4 w-4" />
-            Kirim Pesan
+            {submitLabel}
           </>
         )}
       </button>

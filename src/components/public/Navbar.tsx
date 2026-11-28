@@ -4,7 +4,7 @@ import { useEffect, useState } from "react";
 import Link from "next/link";
 import Image from "next/image";
 import { usePathname } from "next/navigation";
-import { Menu, X, Sparkles, Loader2 } from "lucide-react";
+import { Menu, X, Sparkles, Loader2, GraduationCap } from "lucide-react";
 import { AnimatePresence, motion } from "framer-motion";
 import type { GeneralSettings } from "@/lib/types";
 import { cn } from "@/lib/utils";
@@ -61,20 +61,20 @@ export function Navbar({ general }: { general: GeneralSettings }) {
           <motion.div
             whileHover={{ rotate: 6, scale: 1.05 }}
             whileTap={{ scale: 0.92 }}
-            className="flex h-10 w-10 sm:h-11 sm:w-11 shrink-0 items-center justify-center rounded-xl bg-white p-1 shadow-md ring-1 ring-[#0B4FA3]/15"
+            className="flex h-10 w-10 sm:h-11 sm:w-11 shrink-0 items-center justify-center overflow-hidden rounded-full bg-white p-1.5 shadow-md ring-1 ring-[#0B4FA3]/15"
           >
             <Image
               src={general.logoEmblemUrl || "/images/logo-emblem.png"}
               alt={`Logo ${general.shortName}`}
-              width={40}
-              height={40}
+              width={44}
+              height={44}
               unoptimized
               data-brand-emblem="true"
-              className="h-8 w-8 sm:h-9 sm:w-9 object-contain"
+              className="h-full w-full object-contain"
               priority
             />
           </motion.div>
-          <div className="leading-tight min-w-0">
+          <div className="leading-tight min-w-0 max-w-[175px] sm:max-w-none">
             <span
               className={cn(
                 "block font-heading text-sm sm:text-base font-bold tracking-tight truncate transition-colors",
@@ -94,7 +94,7 @@ export function Navbar({ general }: { general: GeneralSettings }) {
           </div>
         </Link>
 
-        <nav className="hidden lg:flex items-center gap-1">
+        <nav className="hidden lg:flex items-center gap-0.5 xl:gap-1">
           {navLinks.map((item) => {
             const active =
               item.href === "/"
@@ -111,7 +111,7 @@ export function Navbar({ general }: { general: GeneralSettings }) {
                 href={item.href}
                 transitionTypes={[getTransitionDirection(pathname, item.href)]}
                 className={cn(
-                  "tap-scale relative inline-flex items-center gap-1.5 rounded-full px-3 py-1.5 text-sm font-medium transition-colors",
+                  "tap-scale relative inline-flex items-center gap-1.5 whitespace-nowrap rounded-full px-2.5 xl:px-3 py-1.5 text-[13px] xl:text-sm font-medium transition-colors",
                   active
                     ? isHomeTop
                       ? "text-white font-semibold"
@@ -140,11 +140,25 @@ export function Navbar({ general }: { general: GeneralSettings }) {
           })}
         </nav>
 
-        <div className="flex items-center gap-2 shrink-0">
+        <div className="flex items-center gap-1.5 sm:gap-2 shrink-0">
           <Link
             href="/rekrutmen"
             transitionTypes={[getTransitionDirection(pathname, "/rekrutmen")]}
-            className="tap-scale hidden sm:inline-flex items-center gap-1.5 rounded-full btn-genbi-glow px-4 py-2 text-sm font-semibold text-white"
+            aria-label={general.registrationButtonLabel}
+            title={general.registrationButtonLabel}
+            className="tap-scale inline-flex sm:hidden h-9 w-9 items-center justify-center rounded-full btn-genbi-glow text-white shadow-md"
+          >
+            {isNavigating && pendingPath === "/rekrutmen" ? (
+              <Loader2 className="h-4 w-4 animate-spin text-[#F5A800]" />
+            ) : (
+              <GraduationCap className="h-4 w-4 text-[#F5A800]" />
+            )}
+          </Link>
+
+          <Link
+            href="/rekrutmen"
+            transitionTypes={[getTransitionDirection(pathname, "/rekrutmen")]}
+            className="tap-scale hidden sm:inline-flex items-center gap-1.5 whitespace-nowrap rounded-full btn-genbi-glow px-3.5 xl:px-4 py-2 text-xs xl:text-sm font-semibold text-white"
           >
             {isNavigating && pendingPath === "/rekrutmen" ? (
               <Loader2 className="h-3.5 w-3.5 animate-spin text-[#F5A800]" />

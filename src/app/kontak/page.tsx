@@ -1,6 +1,11 @@
 import type { Metadata } from "next";
-import { Mail, MapPin, Phone } from "lucide-react";
-import { InstagramIcon } from "@/components/ui/BrandIcons";
+import { ExternalLink, Mail, MapPin, MessageCircle, Phone } from "lucide-react";
+import {
+  InstagramIcon,
+  LinkedinIcon,
+  TikTokIcon,
+  YoutubeIcon,
+} from "@/components/ui/BrandIcons";
 import { getPublicCmsData } from "@/lib/cms/store";
 import { PublicShell } from "@/components/public/PublicShell";
 import { PageHeroHeader } from "@/components/public/PageHeroHeader";
@@ -42,7 +47,20 @@ export default async function KontakPage() {
                   <div className="space-y-4 text-sm text-blue-100/90 break-words">
                     <div className="flex items-start gap-3">
                       <MapPin className="h-5 w-5 shrink-0 text-[#38BDF8] mt-0.5" />
-                      <span>{general.address}</span>
+                      <div className="space-y-1">
+                        <span>{general.address}</span>
+                        {general.mapsUrl && (
+                          <a
+                            href={general.mapsUrl}
+                            target="_blank"
+                            rel="noopener noreferrer"
+                            className="inline-flex items-center gap-1 text-xs font-bold text-[#7DD3FC] hover:text-white underline underline-offset-4 block"
+                          >
+                            {pageText.mapsLabel || "Buka Peta Lokasi"}
+                            <ExternalLink className="h-3 w-3" />
+                          </a>
+                        )}
+                      </div>
                     </div>
                     <div className="flex items-center gap-3">
                       <Mail className="h-5 w-5 shrink-0 text-[#38BDF8]" />
@@ -54,16 +72,64 @@ export default async function KontakPage() {
                       <Phone className="h-5 w-5 shrink-0 text-[#38BDF8]" />
                       <span>{general.phone}</span>
                     </div>
-                    <div className="flex items-center gap-3">
-                      <InstagramIcon className="h-5 w-5 shrink-0 text-[#38BDF8]" />
-                      <a
-                        href={general.instagramUrl}
-                        target="_blank"
-                        rel="noopener noreferrer"
-                        className="tap-scale hover:text-white underline underline-offset-4"
-                      >
-                        {general.instagramHandle}
-                      </a>
+                    {general.whatsappUrl && (
+                      <div className="flex items-center gap-3">
+                        <MessageCircle className="h-5 w-5 shrink-0 text-[#38BDF8]" />
+                        <a
+                          href={general.whatsappUrl}
+                          target="_blank"
+                          rel="noopener noreferrer"
+                          className="tap-scale hover:text-white underline underline-offset-4"
+                        >
+                          {pageText.whatsappLabel || "Chat WhatsApp Resmi"}
+                        </a>
+                      </div>
+                    )}
+                    <div className="flex flex-wrap items-center gap-2.5 pt-2">
+                      {general.instagramUrl && (
+                        <a
+                          href={general.instagramUrl}
+                          target="_blank"
+                          rel="noopener noreferrer"
+                          className="tap-scale inline-flex items-center gap-1.5 rounded-full bg-white/10 px-3 py-1.5 text-xs font-semibold hover:bg-[#38BDF8] hover:text-[#0A1F4D] transition-colors"
+                        >
+                          <InstagramIcon className="h-4 w-4" />
+                          {general.instagramHandle}
+                        </a>
+                      )}
+                      {general.youtubeUrl && (
+                        <a
+                          href={general.youtubeUrl}
+                          target="_blank"
+                          rel="noopener noreferrer"
+                          aria-label="YouTube"
+                          className="tap-scale inline-flex h-8 w-8 items-center justify-center rounded-full bg-white/10 hover:bg-[#38BDF8] hover:text-[#0A1F4D] transition-colors"
+                        >
+                          <YoutubeIcon className="h-4 w-4" />
+                        </a>
+                      )}
+                      {general.tiktokUrl && (
+                        <a
+                          href={general.tiktokUrl}
+                          target="_blank"
+                          rel="noopener noreferrer"
+                          aria-label="TikTok"
+                          className="tap-scale inline-flex h-8 w-8 items-center justify-center rounded-full bg-white/10 hover:bg-[#38BDF8] hover:text-[#0A1F4D] transition-colors"
+                        >
+                          <TikTokIcon className="h-4 w-4" />
+                        </a>
+                      )}
+                      {general.linkedinUrl && (
+                        <a
+                          href={general.linkedinUrl}
+                          target="_blank"
+                          rel="noopener noreferrer"
+                          aria-label="LinkedIn"
+                          className="tap-scale inline-flex h-8 w-8 items-center justify-center rounded-full bg-white/10 hover:bg-[#38BDF8] hover:text-[#0A1F4D] transition-colors"
+                        >
+                          <LinkedinIcon className="h-4 w-4" />
+                        </a>
+                      )}
                     </div>
                   </div>
                 </div>
@@ -84,6 +150,9 @@ export default async function KontakPage() {
             <ContactForm
               formTitle={pageText.formTitle}
               formSubtitle={pageText.formSubtitle}
+              successTitle={pageText.successTitle}
+              successMessage={pageText.successMessage}
+              submitLabel={pageText.submitLabel}
             />
           </Reveal>
         </div>

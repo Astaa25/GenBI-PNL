@@ -25,7 +25,9 @@ export interface GeneralSettings {
   description: string;
   email: string;
   phone: string;
+  whatsappUrl?: string;
   address: string;
+  mapsUrl?: string;
   instagramHandle: string;
   instagramUrl: string;
   youtubeUrl: string;
@@ -43,6 +45,7 @@ export interface GeneralSettings {
   footerExploreTitle: string;
   footerServicesTitle: string;
   footerContactTitle: string;
+  footerCopyrightText?: string;
   footerBottomNote: string;
   navLabels: {
     home: string;
@@ -85,12 +88,21 @@ export interface LogoMeaningItem {
   accentColor: string;
 }
 
+export interface AdvisorItem {
+  id: string;
+  name: string;
+  roleLabel: string;
+  institution: string;
+  nip?: string;
+}
+
 export interface AboutSettings {
   historyTitle: string;
   historyParagraphs: string[];
   vision: string;
   missions: string[];
   logoMeanings: LogoMeaningItem[];
+  advisors?: AdvisorItem[];
 }
 
 export interface StatsSettings {
@@ -146,6 +158,7 @@ export interface RecruitmentSettings {
   timelineTitle: string;
   faqBadge: string;
   faqTitle: string;
+  timelineActiveBadge?: string;
   scholarshipBenefits: string[];
   requirements: RecruitmentRequirement[];
   timeline: RecruitmentTimelineItem[];
@@ -177,6 +190,9 @@ export interface MascotTipItem {
 }
 
 export interface MascotSettings {
+  name: string;
+  subtitle: string;
+  heroIntroText: string;
   exploreBadge: string;
   exploreTitle: string;
   philosophyTitle: string;
@@ -253,6 +269,11 @@ export interface PagesSettings {
     partnersCtaLabel: string;
   };
   pengurus: PageHeroText & {
+    orgChartBadge?: string;
+    orgChartTitle?: string;
+    orgChartSubtitle?: string;
+    orgChartPatronTitle?: string;
+    orgChartPatronSub?: string;
     memberPeriods: MemberPeriodConfig[];
   };
   program: PageHeroText;
@@ -278,6 +299,11 @@ export interface PagesSettings {
     hoursDescription: string;
     formTitle: string;
     formSubtitle: string;
+    successTitle?: string;
+    successMessage?: string;
+    submitLabel?: string;
+    mapsLabel?: string;
+    whatsappLabel?: string;
   };
 }
 

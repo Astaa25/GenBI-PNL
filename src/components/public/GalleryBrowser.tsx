@@ -89,7 +89,7 @@ export function GalleryBrowser({ items }: { items: GalleryItem[] }) {
       </div>
 
       {/* Album Cards */}
-      <div className="grid gap-6 sm:grid-cols-2 lg:grid-cols-3">
+      <div className="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-3 sm:gap-5">
         {filtered.map((item) => {
           const photos = getAlbumPhotos(item);
           return (
@@ -100,7 +100,7 @@ export function GalleryBrowser({ items }: { items: GalleryItem[] }) {
               whileHover={{ y: -5 }}
               whileTap={{ scale: 0.97 }}
               onClick={() => setOpenedAlbum(item)}
-              className="group relative text-left flex flex-col overflow-hidden rounded-3xl border border-slate-200/80 bg-white shadow-sm hover:shadow-xl hover:border-[#3B82F6]/40 transition-all"
+              className="group relative text-left flex flex-col overflow-hidden rounded-2xl sm:rounded-3xl border border-slate-200/80 bg-white shadow-sm hover:shadow-xl hover:border-[#3B82F6]/40 transition-all"
             >
               <div className="relative aspect-[16/10] w-full bg-[#0A1F4D] overflow-hidden">
                 <Image
@@ -110,29 +110,29 @@ export function GalleryBrowser({ items }: { items: GalleryItem[] }) {
                   className="object-cover group-hover:scale-105 transition-transform duration-500"
                 />
                 <div className="absolute inset-0 bg-gradient-to-t from-[#0A1F4D]/80 via-transparent to-transparent" />
-                <span className="absolute top-3 right-3 inline-flex items-center gap-1.5 rounded-full bg-[#0A1F4D]/85 px-3 py-1 text-xs font-bold text-white backdrop-blur-md border border-white/20">
-                  <Images className="h-3.5 w-3.5 text-[#38BDF8]" />
-                  {photos.length} Dokumentasi
+                <span className="absolute top-2 right-2 sm:top-3 sm:right-3 inline-flex items-center gap-1 sm:gap-1.5 rounded-full bg-[#0A1F4D]/85 px-2 sm:px-3 py-0.5 sm:py-1 text-[9px] sm:text-xs font-bold text-white backdrop-blur-md border border-white/20">
+                  <Images className="h-2.5 w-2.5 sm:h-3.5 sm:w-3.5 text-[#38BDF8]" />
+                  {photos.length} <span className="hidden sm:inline">Dokumentasi</span>
                 </span>
-                <div className="absolute bottom-3 left-3 right-3 flex items-center justify-between text-xs text-white">
-                  <span className="rounded-full bg-white/95 px-3 py-1 font-bold text-[#0B4FA3]">
+                <div className="absolute bottom-2 left-2 right-2 sm:bottom-3 sm:left-3 sm:right-3 flex items-center justify-between gap-1 text-[9px] sm:text-xs text-white">
+                  <span className="max-w-full truncate rounded-full bg-white/95 px-2 sm:px-3 py-0.5 sm:py-1 font-bold text-[#0B4FA3]">
                     {item.activityName}
                   </span>
-                  <span className="inline-flex items-center gap-1 font-semibold opacity-0 group-hover:opacity-100 transition-opacity">
+                  <span className="hidden sm:inline-flex items-center gap-1 font-semibold opacity-0 group-hover:opacity-100 transition-opacity shrink-0">
                     Buka Album
                     <ArrowRight className="h-3.5 w-3.5" />
                   </span>
                 </div>
               </div>
 
-              <div className="flex flex-1 flex-col p-5">
-                <h2 className="font-heading text-lg font-bold text-[#0A1F4D] group-hover:text-[#0B4FA3] transition-colors">
+              <div className="flex flex-1 flex-col p-3 sm:p-5">
+                <h2 className="font-heading text-xs sm:text-lg font-bold leading-snug text-[#0A1F4D] group-hover:text-[#0B4FA3] transition-colors line-clamp-2">
                   {item.title}
                 </h2>
-                <p className="mt-1.5 text-xs sm:text-sm text-slate-600 line-clamp-2 flex-1">
+                <p className="mt-1 sm:mt-1.5 text-[11px] sm:text-sm text-slate-600 line-clamp-2 flex-1">
                   {item.caption}
                 </p>
-                <div className="mt-4 pt-3 border-t border-slate-100 flex flex-wrap items-center justify-between gap-2 text-xs text-slate-500">
+                <div className="mt-2.5 sm:mt-4 pt-2 sm:pt-3 border-t border-slate-100 flex flex-wrap items-center justify-between gap-1.5 text-[10px] sm:text-xs text-slate-500">
                   {item.location && (
                     <span className="inline-flex items-center gap-1 truncate max-w-[60%]">
                       <MapPin className="h-3.5 w-3.5 shrink-0 text-[#0B4FA3]" />

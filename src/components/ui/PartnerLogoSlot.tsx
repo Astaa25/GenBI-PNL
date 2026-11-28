@@ -15,15 +15,15 @@ export function PartnerLogoSlot({
 
   return (
     <div
-      className={`rounded-2xl p-5 transition-all ${
+      className={`rounded-2xl p-4 sm:p-5 transition-all ${
         dark
           ? "glass-dark text-white hover:border-[#38BDF8]/50"
           : "bg-white border border-slate-200/80 shadow-sm hover:shadow-md hover:border-[#3B82F6]/40 text-[#0A1F4D]"
       }`}
     >
-      <div className="flex items-start gap-4">
+      <div className="flex items-start gap-3 sm:gap-4">
         <div
-          className={`flex h-16 w-16 shrink-0 items-center justify-center overflow-hidden rounded-xl border p-1.5 ${
+          className={`flex h-12 w-12 sm:h-16 sm:w-16 shrink-0 items-center justify-center overflow-hidden rounded-full border p-2 ${
             dark
               ? "bg-white border-white/20 text-[#0A1F4D]"
               : hasLogo
@@ -35,8 +35,8 @@ export function PartnerLogoSlot({
             <Image
               src={partner.logoUrl!}
               alt={`Logo ${partner.name}`}
-              width={56}
-              height={56}
+              width={64}
+              height={64}
               unoptimized
               className="h-full w-full object-contain"
             />

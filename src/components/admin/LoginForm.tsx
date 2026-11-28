@@ -65,13 +65,13 @@ export function LoginForm({
     <div className="w-full max-w-md space-y-6">
       <div className="rounded-3xl bg-white p-8 shadow-2xl border border-white/20">
         <div className="flex items-center gap-3 mb-6">
-          <div className="flex h-12 w-12 items-center justify-center rounded-2xl bg-[#F1F5FB] p-1.5 border border-[#0B4FA3]/15">
+          <div className="flex h-12 w-12 shrink-0 items-center justify-center overflow-hidden rounded-full bg-white p-2 border border-[#0B4FA3]/15">
             <Image
               src="/images/logo-emblem.png"
               alt="Logo GenBI PNL"
-              width={40}
-              height={40}
-              className="h-9 w-9 object-contain"
+              width={48}
+              height={48}
+              className="h-full w-full object-contain"
             />
           </div>
           <div>

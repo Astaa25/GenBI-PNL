@@ -17,7 +17,12 @@ export function PublicShell({
       <Navbar general={settings.general} />
       <PageSlide>
         <main className="flex-1">{children}</main>
-        <Footer general={settings.general} partners={settings.partners} />
+        <Footer
+          general={settings.general}
+          partners={settings.partners}
+          mapsLabel={settings.pages.kontak.mapsLabel}
+          whatsappLabel={settings.pages.kontak.whatsappLabel}
+        />
       </PageSlide>
       <MascotAssistant
         customGreeting={settings.hero.mascotGreeting}

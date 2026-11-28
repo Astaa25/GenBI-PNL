@@ -19,63 +19,195 @@ export function MascotTab({
   ) => Promise<void>;
 }) {
   const m = settings.mascot;
+  const hero = settings.hero;
   const updateMascot = (patch: Partial<SiteSettings["mascot"]>) =>
     setSettings((prev) => ({ ...prev, mascot: { ...prev.mascot, ...patch } }));
+  const updateHero = (patch: Partial<SiteSettings["hero"]>) =>
+    setSettings((prev) => ({ ...prev, hero: { ...prev.hero, ...patch } }));
 
   return (
     <form
       onSubmit={(e) => {
         e.preventDefault();
-        onSaveSections([{ section: "mascot", value: settings.mascot }], "Maskot & Pemandu Interaktif");
+        onSaveSections(
+          [
+            { section: "mascot", value: settings.mascot },
+            { section: "hero", value: settings.hero },
+          ],
+          "Nama, Filosofi, Pose & Pemandu Maskot"
+        );
       }}
       className="space-y-6"
     >
-      <div className="rounded-3xl bg-white p-6 sm:p-8 border border-slate-200/80 shadow-sm space-y-4">
-        <h2 className="font-heading text-lg font-bold text-[#0A1F4D]">
-          Profil &amp; Filosofi Maskot GenBI PNL
-        </h2>
+      <div className="rounded-3xl bg-white p-6 sm:p-8 border border-slate-200/80 shadow-sm space-y-5">
+        <div>
+          <h2 className="font-heading text-lg font-bold text-[#0A1F4D]">
+            Nama, Perkenalan Beranda &amp; Filosofi Maskot GenBI PNL
+          </h2>
+          <p className="text-xs text-slate-600 mt-1">
+            Nama maskot otomatis tampil pada kartu perkenalan di Beranda (tampilan awal) dan di halaman Profil Maskot (/maskot).
+          </p>
+        </div>
+
+        <div className="grid gap-4 sm:grid-cols-2">
+          <div>
+            <label className="block text-[11px] font-bold uppercase text-[#0A1F4D] mb-1">
+              Nama Maskot (Tampil di Beranda &amp; /maskot)
+            </label>
+            <input
+              type="text"
+              value={m.name ?? "Sobat GenBI"}
+              onChange={(e) => updateMascot({ name: e.target.value })}
+              placeholder="Contoh: Sobat GenBI"
+              className="w-full rounded-xl border border-slate-200 px-3 py-2 text-sm font-bold text-[#0A1F4D]"
+            />
+          </div>
+          <div>
+            <label className="block text-[11px] font-bold uppercase text-[#0A1F4D] mb-1">
+              Subjudul / Julukan Maskot
+            </label>
+            <input
+              type="text"
+              value={m.subtitle ?? ""}
+              onChange={(e) => updateMascot({ subtitle: e.target.value })}
+              placeholder="Maskot Resmi GenBI Komisariat PNL"
+              className="w-full rounded-xl border border-slate-200 px-3 py-2 text-sm"
+            />
+          </div>
+          <div className="sm:col-span-2">
+            <label className="block text-[11px] font-bold uppercase text-[#0A1F4D] mb-1">
+              Teks Perkenalan Singkat Maskot
+            </label>
+            <input
+              type="text"
+              value={m.heroIntroText ?? ""}
+              onChange={(e) => updateMascot({ heroIntroText: e.target.value })}
+              placeholder="Burung hantu cerdas berseragam GenBI PNL..."
+              className="w-full rounded-xl border border-slate-200 px-3 py-2 text-sm"
+            />
+          </div>
+        </div>
+
+        <div className="rounded-2xl border border-slate-200 p-4 bg-[#F1F5FB]/40 space-y-3">
+          <h3 className="text-xs font-bold uppercase text-[#0B4FA3]">
+            Kartu Perkenalan Maskot di Tampilan Awal (Beranda)
+          </h3>
+          <div className="grid gap-3 sm:grid-cols-3">
+            <div>
+              <label className="block text-[10px] font-bold uppercase text-slate-500 mb-1">
+                Tag Atas Kartu
+              </label>
+              <input
+                type="text"
+                value={hero.mascotBadgeTag}
+                onChange={(e) => updateHero({ mascotBadgeTag: e.target.value })}
+                className="w-full rounded-xl border border-slate-200 bg-white px-3 py-1.5 text-xs"
+              />
+            </div>
+            <div>
+              <label className="block text-[10px] font-bold uppercase text-slate-500 mb-1">
+                Keterangan Bawah Nama
+              </label>
+              <input
+                type="text"
+                value={hero.mascotBadgeTitle}
+                onChange={(e) => updateHero({ mascotBadgeTitle: e.target.value })}
+                className="w-full rounded-xl border border-slate-200 bg-white px-3 py-1.5 text-xs font-bold"
+              />
+            </div>
+            <div>
+              <label className="block text-[10px] font-bold uppercase text-slate-500 mb-1">
+                Tombol Lihat Pose
+              </label>
+              <input
+                type="text"
+                value={hero.mascotPoseBtnLabel}
+                onChange={(e) => updateHero({ mascotPoseBtnLabel: e.target.value })}
+                className="w-full rounded-xl border border-slate-200 bg-white px-3 py-1.5 text-xs"
+              />
+            </div>
+          </div>
+          <ImageUploadField
+            label="Gambar Utama Maskot di Hero Beranda"
+            value={hero.mascotImageUrl}
+            onChange={(url) =>
+              updateHero({ mascotImageUrl: url || "/images/mascot-front.png" })
+            }
+            recommendedSize="800 × 800 px – 1200 × 1200 px (PNG transparan) • Maks. 5 MB"
+          />
+        </div>
 
         <div className="grid gap-3 sm:grid-cols-2">
-          <input
-            type="text"
-            value={m.exploreBadge}
-            onChange={(e) => updateMascot({ exploreBadge: e.target.value })}
-            placeholder="Badge Eksplorasi Pose"
-            className="rounded-xl border border-slate-200 px-3 py-2 text-sm"
-          />
-          <input
-            type="text"
-            value={m.exploreTitle}
-            onChange={(e) => updateMascot({ exploreTitle: e.target.value })}
-            placeholder="Judul Eksplorasi Pose"
-            className="rounded-xl border border-slate-200 px-3 py-2 text-sm font-bold"
-          />
-          <input
-            type="text"
-            value={m.philosophyTitle}
-            onChange={(e) => updateMascot({ philosophyTitle: e.target.value })}
-            placeholder="Judul Filosofi"
-            className="rounded-xl border border-slate-200 px-3 py-2 text-sm font-bold"
-          />
-          <input
-            type="text"
-            value={m.uniformTitle}
-            onChange={(e) => updateMascot({ uniformTitle: e.target.value })}
-            placeholder="Judul Seragam"
-            className="rounded-xl border border-slate-200 px-3 py-2 text-sm font-bold"
-          />
-          <textarea
-            rows={2}
-            value={m.philosophyText}
-            onChange={(e) => updateMascot({ philosophyText: e.target.value })}
-            className="rounded-xl border border-slate-200 px-3 py-2 text-xs"
-          />
-          <textarea
-            rows={2}
-            value={m.uniformText}
-            onChange={(e) => updateMascot({ uniformText: e.target.value })}
-            className="rounded-xl border border-slate-200 px-3 py-2 text-xs"
-          />
+          <div>
+            <label className="block text-[11px] font-bold uppercase text-[#0A1F4D] mb-1">
+              Badge Eksplorasi Pose (/maskot)
+            </label>
+            <input
+              type="text"
+              value={m.exploreBadge}
+              onChange={(e) => updateMascot({ exploreBadge: e.target.value })}
+              placeholder="Badge Eksplorasi Pose"
+              className="w-full rounded-xl border border-slate-200 px-3 py-2 text-sm"
+            />
+          </div>
+          <div>
+            <label className="block text-[11px] font-bold uppercase text-[#0A1F4D] mb-1">
+              Judul Seksi Pose (/maskot)
+            </label>
+            <input
+              type="text"
+              value={m.exploreTitle}
+              onChange={(e) => updateMascot({ exploreTitle: e.target.value })}
+              placeholder="Judul Eksplorasi Pose"
+              className="w-full rounded-xl border border-slate-200 px-3 py-2 text-sm font-bold"
+            />
+          </div>
+          <div>
+            <label className="block text-[11px] font-bold uppercase text-[#0A1F4D] mb-1">
+              Judul Kartu Filosofi Maskot
+            </label>
+            <input
+              type="text"
+              value={m.philosophyTitle}
+              onChange={(e) => updateMascot({ philosophyTitle: e.target.value })}
+              placeholder="Judul Filosofi"
+              className="w-full rounded-xl border border-slate-200 px-3 py-2 text-sm font-bold"
+            />
+          </div>
+          <div>
+            <label className="block text-[11px] font-bold uppercase text-[#0A1F4D] mb-1">
+              Judul Kartu Identitas Seragam
+            </label>
+            <input
+              type="text"
+              value={m.uniformTitle}
+              onChange={(e) => updateMascot({ uniformTitle: e.target.value })}
+              placeholder="Judul Seragam"
+              className="w-full rounded-xl border border-slate-200 px-3 py-2 text-sm font-bold"
+            />
+          </div>
+          <div>
+            <label className="block text-[11px] font-bold uppercase text-[#0A1F4D] mb-1">
+              Isi Filosofi Maskot
+            </label>
+            <textarea
+              rows={3}
+              value={m.philosophyText}
+              onChange={(e) => updateMascot({ philosophyText: e.target.value })}
+              className="w-full rounded-xl border border-slate-200 px-3 py-2 text-xs"
+            />
+          </div>
+          <div>
+            <label className="block text-[11px] font-bold uppercase text-[#0A1F4D] mb-1">
+              Isi Makna Seragam Maskot
+            </label>
+            <textarea
+              rows={3}
+              value={m.uniformText}
+              onChange={(e) => updateMascot({ uniformText: e.target.value })}
+              className="w-full rounded-xl border border-slate-200 px-3 py-2 text-xs"
+            />
+          </div>
         </div>
 
         {/* Poses */}

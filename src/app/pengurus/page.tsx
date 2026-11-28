@@ -33,6 +33,14 @@ export default async function PengurusPage() {
             members={data.members}
             periodConfigs={pageText.memberPeriods}
             mascotImageUrl={data.settings.hero.mascotImageUrl}
+            advisors={data.settings.about.advisors}
+            orgChartConfig={{
+              badge: pageText.orgChartBadge,
+              title: pageText.orgChartTitle,
+              subtitle: pageText.orgChartSubtitle,
+              patronTitle: pageText.orgChartPatronTitle,
+              patronSub: pageText.orgChartPatronSub,
+            }}
           />
         </div>
       </section>

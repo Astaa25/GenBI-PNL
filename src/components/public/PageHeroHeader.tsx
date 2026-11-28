@@ -16,7 +16,7 @@ export function PageHeroHeader({
   breadcrumbLabel: string;
 }) {
   return (
-    <section className="relative overflow-hidden bg-hero-gradient pt-28 pb-16 sm:pt-32 sm:pb-20 text-white">
+    <section className="relative overflow-hidden bg-hero-gradient pt-24 pb-12 sm:pt-32 sm:pb-20 text-white">
       <div className="pointer-events-none absolute inset-0 bg-tech-grid opacity-45" />
       <div className="pointer-events-none absolute -top-24 right-10 h-72 w-72 rounded-full bg-[#38BDF8]/30 blur-3xl" />
       <div className="pointer-events-none absolute bottom-0 left-0 h-56 w-56 rounded-full bg-[#0A1F4D]/50 blur-3xl" />
@@ -38,14 +38,14 @@ export function PageHeroHeader({
         </nav>
 
         <div className="max-w-3xl">
-          <span className="inline-flex items-center gap-2 rounded-full glass-dark px-3.5 py-1 text-xs font-semibold uppercase tracking-wider text-[#BAE6FD]">
+          <span className="inline-flex items-center gap-2 rounded-full glass-dark px-3 sm:px-3.5 py-1 text-[11px] sm:text-xs font-semibold uppercase tracking-wider text-[#BAE6FD]">
             {badge}
           </span>
-          <h1 className="mt-4 font-heading text-3xl sm:text-4xl lg:text-5xl font-extrabold tracking-tight leading-tight">
+          <h1 className="mt-3 sm:mt-4 font-heading text-2xl sm:text-4xl lg:text-5xl font-extrabold tracking-tight leading-tight">
             {title}{" "}
             {highlight && <span className="text-gradient-cyan">{highlight}</span>}
           </h1>
-          <p className="mt-4 text-base sm:text-lg leading-relaxed text-blue-100/90">
+          <p className="mt-3 sm:mt-4 text-sm sm:text-lg leading-relaxed text-blue-100/90">
             {subtitle}
           </p>
         </div>

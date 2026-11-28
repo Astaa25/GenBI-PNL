@@ -311,31 +311,67 @@ alter table public.messages enable row level security;
 alter table public.media_assets enable row level security;
 alter table public.audit_logs enable row level security;
 
+-- Safe column upgrades for existing deployments
+alter table public.members add column if not exists instagram_url text;
+alter table public.members add column if not exists is_bph boolean not null default false;
+alter table public.programs add column if not exists participant_count int not null default 0;
+alter table public.programs add column if not exists impact_metric text;
+alter table public.programs add column if not exists gallery_urls jsonb not null default '[]'::jsonb;
+alter table public.gallery_items add column if not exists slug text;
+do $$
+begin
+  if not exists (
+    select 1 from pg_constraint
+    where conrelid = 'public.gallery_items'::regclass
+      and contype = 'u'
+      and conname = 'gallery_items_slug_key'
+  ) then
+    alter table public.gallery_items add constraint gallery_items_slug_key unique (slug);
+  end if;
+end $$;
+alter table public.gallery_items add column if not exists location text;
+alter table public.gallery_items add column if not exists photos jsonb not null default '[]'::jsonb;
+alter table public.achievements add column if not exists image_url text;
+alter table public.testimonials add column if not exists avatar_url text;
+
 -- PROFILES policies
+drop policy if exists "Admins can view profiles" on public.profiles;
 create policy "Admins can view profiles" on public.profiles for select using (public.is_admin_member());
+drop policy if exists "Super admins manage profiles" on public.profiles;
 create policy "Super admins manage profiles" on public.profiles for all using (public.is_super_admin()) with check (public.is_super_admin());
 
 -- SITE SETTINGS policies
+drop policy if exists "Public read site settings" on public.site_settings;
 create policy "Public read site settings" on public.site_settings for select using (true);
+drop policy if exists "Super admins & editors update site settings" on public.site_settings;
 create policy "Super admins & editors update site settings" on public.site_settings for all using (public.is_editor_or_super()) with check (public.is_editor_or_super());
 
 -- DIVISIONS policies
+drop policy if exists "Public read divisions" on public.divisions;
 create policy "Public read divisions" on public.divisions for select using (true);
+drop policy if exists "Editors manage divisions" on public.divisions;
 create policy "Editors manage divisions" on public.divisions for all using (public.is_editor_or_super()) with check (public.is_editor_or_super());
 
 -- MEMBERS policies
+drop policy if exists "Public read published members" on public.members;
 create policy "Public read published members" on public.members for select using (is_published = true or public.is_admin_member());
+drop policy if exists "Editors manage members" on public.members;
 create policy "Editors manage members" on public.members for all using (public.is_editor_or_super()) with check (public.is_editor_or_super());
 
 -- PROGRAMS policies
+drop policy if exists "Public read published programs" on public.programs;
 create policy "Public read published programs" on public.programs for select using (is_published = true or public.is_admin_member());
+drop policy if exists "Editors manage programs" on public.programs;
 create policy "Editors manage programs" on public.programs for all using (public.is_editor_or_super()) with check (public.is_editor_or_super());
 
 -- EVENTS policies
+drop policy if exists "Public read published events" on public.events;
 create policy "Public read published events" on public.events for select using (is_published = true or public.is_admin_member());
+drop policy if exists "Editors manage events" on public.events;
 create policy "Editors manage events" on public.events for all using (public.is_editor_or_super()) with check (public.is_editor_or_super());
 
 -- POSTS policies
+drop policy if exists "Public read published posts" on public.posts;
 create policy "Public read published posts" on public.posts
   for select using (
     (status = 'published' and (published_at is null or published_at <= now()))
@@ -343,36 +379,54 @@ create policy "Public read published posts" on public.posts
     or public.is_admin_member()
   );
 
+drop policy if exists "Editors manage all posts" on public.posts;
 create policy "Editors manage all posts" on public.posts
   for all using (public.is_editor_or_super()) with check (public.is_editor_or_super());
 
 -- LITERACY ARTICLES policies
+drop policy if exists "Public read published literacy" on public.literacy_articles;
 create policy "Public read published literacy" on public.literacy_articles for select using (is_published = true or public.is_admin_member());
+drop policy if exists "Editors manage literacy" on public.literacy_articles;
 create policy "Editors manage literacy" on public.literacy_articles for all using (public.is_editor_or_super()) with check (public.is_editor_or_super());
 
 -- GALLERY policies
+drop policy if exists "Public read published gallery" on public.gallery_items;
 create policy "Public read published gallery" on public.gallery_items for select using (is_published = true or public.is_admin_member());
+drop policy if exists "Editors manage gallery" on public.gallery_items;
 create policy "Editors manage gallery" on public.gallery_items for all using (public.is_editor_or_super()) with check (public.is_editor_or_super());
 
 -- ACHIEVEMENTS & TESTIMONIALS policies
+drop policy if exists "Public read published achievements" on public.achievements;
 create policy "Public read published achievements" on public.achievements for select using (is_published = true or public.is_admin_member());
+drop policy if exists "Editors manage achievements" on public.achievements;
 create policy "Editors manage achievements" on public.achievements for all using (public.is_editor_or_super()) with check (public.is_editor_or_super());
 
+drop policy if exists "Public read published testimonials" on public.testimonials;
 create policy "Public read published testimonials" on public.testimonials for select using (is_published = true or public.is_admin_member());
+drop policy if exists "Editors manage testimonials" on public.testimonials;
 create policy "Editors manage testimonials" on public.testimonials for all using (public.is_editor_or_super()) with check (public.is_editor_or_super());
 
 -- MESSAGES policies (Public insert only; admin read/manage)
+drop policy if exists "Public insert messages" on public.messages;
 create policy "Public insert messages" on public.messages for insert with check (true);
+drop policy if exists "Editors read and update messages" on public.messages;
 create policy "Editors read and update messages" on public.messages for select using (public.is_editor_or_super());
+drop policy if exists "Editors manage messages" on public.messages;
 create policy "Editors manage messages" on public.messages for update using (public.is_editor_or_super());
+drop policy if exists "Super admins delete messages" on public.messages;
 create policy "Super admins delete messages" on public.messages for delete using (public.is_super_admin());
 
 -- MEDIA ASSETS & AUDIT LOGS
+drop policy if exists "Public read media assets" on public.media_assets;
 create policy "Public read media assets" on public.media_assets for select using (true);
+drop policy if exists "Admins upload media" on public.media_assets;
 create policy "Admins upload media" on public.media_assets for insert with check (public.is_admin_member());
+drop policy if exists "Editors delete media" on public.media_assets;
 create policy "Editors delete media" on public.media_assets for delete using (public.is_editor_or_super());
 
+drop policy if exists "Admins view audit logs" on public.audit_logs;
 create policy "Admins view audit logs" on public.audit_logs for select using (public.is_admin_member());
+drop policy if exists "Admins insert audit logs" on public.audit_logs;
 create policy "Admins insert audit logs" on public.audit_logs for insert with check (public.is_admin_member());
 
 -- ============================================================================
@@ -382,14 +436,22 @@ insert into storage.buckets (id, name, public)
 values ('genbi-media', 'genbi-media', true)
 on conflict (id) do nothing;
 
+drop policy if exists "Public read genbi-media" on storage.objects;
 create policy "Public read genbi-media"
   on storage.objects for select
   using (bucket_id = 'genbi-media');
 
+drop policy if exists "Authenticated admins upload genbi-media" on storage.objects;
 create policy "Authenticated admins upload genbi-media"
   on storage.objects for insert
   with check (bucket_id = 'genbi-media' and public.is_admin_member());
 
+drop policy if exists "Editors update genbi-media" on storage.objects;
+create policy "Editors update genbi-media"
+  on storage.objects for update
+  using (bucket_id = 'genbi-media' and public.is_editor_or_super());
+
+drop policy if exists "Editors delete genbi-media" on storage.objects;
 create policy "Editors delete genbi-media"
   on storage.objects for delete
   using (bucket_id = 'genbi-media' and public.is_editor_or_super());

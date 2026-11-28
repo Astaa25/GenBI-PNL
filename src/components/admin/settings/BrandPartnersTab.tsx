@@ -93,7 +93,7 @@ export function BrandPartnersTab({
 
         <div className="rounded-2xl border border-slate-200 p-4 bg-[#F1F5FB]/40">
           <ImageUploadField
-            label="Foto Maskot Utama (Hero Beranda & Splash Screen)"
+            label="Foto Maskot Utama (Hero Beranda)"
             value={settings.hero.mascotImageUrl}
             onChange={(url) =>
               setSettings((prev) => ({

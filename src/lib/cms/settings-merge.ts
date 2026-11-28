@@ -19,7 +19,16 @@ export function mergeSiteSettings(
     };
   }
   if (p.hero) base.hero = { ...base.hero, ...p.hero };
-  if (p.about) base.about = { ...base.about, ...p.about };
+  if (p.about) {
+    base.about = {
+      ...base.about,
+      ...p.about,
+      advisors:
+        Array.isArray(p.about.advisors) && p.about.advisors.length > 0
+          ? p.about.advisors
+          : base.about.advisors,
+    };
+  }
   if (p.stats) base.stats = { ...base.stats, ...p.stats };
   if (p.recruitment) base.recruitment = { ...base.recruitment, ...p.recruitment };
   if (Array.isArray(p.partners)) base.partners = p.partners;

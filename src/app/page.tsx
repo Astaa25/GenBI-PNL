@@ -31,7 +31,7 @@ export const dynamic = "force-dynamic";
 export default async function HomePage() {
   const data = await getPublicCmsData();
   const { settings, programs, events, posts, literacyArticles, achievements, testimonials } = data;
-  const { hero, stats, recruitment, partners, general, pages } = settings;
+  const { hero, stats, recruitment, partners, general, pages, mascot } = settings;
   const homeText = pages.home;
 
   const upcomingEvents = events.filter((e) => e.status === "upcoming");
@@ -64,20 +64,20 @@ export default async function HomePage() {
               </Reveal>
 
               <Reveal delay={0.2} y={16}>
-                <div className="flex flex-col sm:flex-row sm:flex-wrap items-stretch sm:items-center gap-3 sm:gap-4 pt-2">
+                <div className="grid grid-cols-2 sm:flex sm:flex-wrap items-center gap-2.5 sm:gap-4 pt-2">
                   <SlideLink
                     href={hero.primaryCtaHref}
-                    className="tap-scale inline-flex items-center justify-center gap-2 rounded-full bg-white text-[#0A1F4D] font-bold px-7 py-3.5 text-sm sm:text-base shadow-xl hover:bg-[#BAE6FD] transition-all hover:-translate-y-0.5"
+                    className="tap-scale inline-flex items-center justify-center gap-1.5 sm:gap-2 rounded-full bg-white text-[#0A1F4D] font-bold px-3.5 sm:px-7 py-3 sm:py-3.5 text-xs sm:text-base shadow-xl hover:bg-[#BAE6FD] transition-all hover:-translate-y-0.5 text-center"
                   >
-                    <GraduationCap className="h-4 w-4 text-[#0B4FA3]" />
-                    {hero.primaryCtaLabel}
+                    <GraduationCap className="h-4 w-4 shrink-0 text-[#0B4FA3]" />
+                    <span className="truncate">{hero.primaryCtaLabel}</span>
                   </SlideLink>
                   <SlideLink
                     href={hero.secondaryCtaHref}
-                    className="tap-scale inline-flex items-center justify-center gap-2 rounded-full glass-dark px-7 py-3.5 text-sm sm:text-base font-semibold text-white hover:bg-white/20 transition-all"
+                    className="tap-scale inline-flex items-center justify-center gap-1.5 sm:gap-2 rounded-full glass-dark px-3.5 sm:px-7 py-3 sm:py-3.5 text-xs sm:text-base font-semibold text-white hover:bg-white/20 transition-all text-center"
                   >
-                    {hero.secondaryCtaLabel}
-                    <ArrowRight className="h-4 w-4" />
+                    <span className="truncate">{hero.secondaryCtaLabel}</span>
+                    <ArrowRight className="h-3.5 w-3.5 sm:h-4 sm:w-4 shrink-0" />
                   </SlideLink>
                 </div>
               </Reveal>
@@ -127,14 +127,25 @@ export default async function HomePage() {
                     />
                   </div>
 
-                  <div className="absolute -bottom-1 left-2 sm:left-4 z-20 rounded-2xl glass-dark px-3 sm:px-3.5 py-1.5 sm:py-2 text-xs shadow-lg">
+                  <SlideLink
+                    href="/maskot"
+                    className="tap-scale group absolute -bottom-2 left-2 right-2 sm:left-4 sm:right-auto sm:max-w-[260px] z-20 rounded-2xl glass-dark px-3.5 py-2 text-xs shadow-lg hover:bg-white/20 transition-colors"
+                  >
                     <span className="font-script-accent text-sm text-[#7DD3FC] block leading-none">
                       {hero.mascotBadgeTag}
                     </span>
-                    <span className="font-heading font-bold text-white text-xs sm:text-sm">
+                    <span className="font-heading font-extrabold text-white text-sm sm:text-base block mt-0.5 group-hover:text-[#BAE6FD]">
+                      {mascot.name}
+                    </span>
+                    <span className="block text-[10px] sm:text-[11px] text-blue-100/85 leading-snug line-clamp-1">
                       {hero.mascotBadgeTitle}
                     </span>
-                  </div>
+                    {mascot.heroIntroText && (
+                      <span className="hidden sm:block mt-0.5 text-[10px] text-[#BAE6FD]/90 leading-snug line-clamp-1">
+                        {mascot.heroIntroText}
+                      </span>
+                    )}
+                  </SlideLink>
 
                   <SlideLink
                     href="/maskot"
@@ -211,37 +222,37 @@ export default async function HomePage() {
       </section>
 
       {/* 4. PROGRAM UNGGULAN */}
-      <section className="py-16 sm:py-24 bg-[#F1F5FB] bg-tech-grid-light">
+      <section className="py-12 sm:py-24 bg-[#F1F5FB] bg-tech-grid-light">
         <div className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
-          <div className="flex flex-col md:flex-row md:items-end justify-between gap-4 mb-10">
+          <div className="flex flex-col md:flex-row md:items-end justify-between gap-4 mb-7 sm:mb-10">
             <Reveal>
-              <span className="font-script-accent text-xl text-[#0B4FA3] font-bold">
+              <span className="font-script-accent text-lg sm:text-xl text-[#0B4FA3] font-bold">
                 {homeText.programsBadge}
               </span>
               <h2 className="mt-1 font-heading text-2xl sm:text-4xl font-extrabold text-[#0A1F4D]">
                 {homeText.programsTitle}{" "}
                 <span className="text-gradient-blue">{homeText.programsHighlight}</span>
               </h2>
-              <p className="mt-2 max-w-2xl text-sm sm:text-base text-slate-600">
+              <p className="mt-2 max-w-2xl text-xs sm:text-base text-slate-600">
                 {homeText.programsSubtitle}
               </p>
             </Reveal>
             <SlideLink
               href="/program"
-              className="tap-scale inline-flex items-center gap-2 rounded-full border border-[#0B4FA3]/25 bg-white px-5 py-2.5 text-sm font-semibold text-[#0B4FA3] hover:bg-[#0B4FA3] hover:text-white transition-colors self-start md:self-auto"
+              className="tap-scale inline-flex items-center gap-2 rounded-full border border-[#0B4FA3]/25 bg-white px-4 py-2 sm:px-5 sm:py-2.5 text-xs sm:text-sm font-semibold text-[#0B4FA3] hover:bg-[#0B4FA3] hover:text-white transition-colors self-start md:self-auto whitespace-nowrap"
             >
               {homeText.programsCtaLabel}
-              <ArrowRight className="h-4 w-4" />
+              <ArrowRight className="h-3.5 w-3.5 sm:h-4 sm:w-4" />
             </SlideLink>
           </div>
 
-          <div className="grid gap-6 md:grid-cols-2 lg:grid-cols-3">
+          <div className="grid grid-cols-2 lg:grid-cols-3 gap-2.5 sm:gap-6">
             {featuredPrograms.map((program, idx) => (
               <Reveal key={program.id} delay={idx * 0.08}>
                 <TiltCard className="h-full">
                   <SlideLink
                     href={`/program/${program.slug}`}
-                    className="group flex h-full flex-col overflow-hidden rounded-3xl bg-white border border-slate-200/80 shadow-sm hover:shadow-xl hover:border-[#3B82F6]/40 transition-all"
+                    className="group flex h-full flex-col overflow-hidden rounded-2xl sm:rounded-3xl bg-white border border-slate-200/80 shadow-sm hover:shadow-xl hover:border-[#3B82F6]/40 transition-all"
                   >
                     <div className="relative aspect-[16/10] w-full overflow-hidden bg-[#0A1F4D]">
                       <Image
@@ -251,26 +262,26 @@ export default async function HomePage() {
                         unoptimized
                         className="object-cover group-hover:scale-105 transition-transform duration-500"
                       />
-                      <span className="absolute top-3 left-3 rounded-full bg-white/95 px-3 py-1 text-xs font-bold text-[#0B4FA3] shadow">
+                      <span className="absolute top-2 left-2 sm:top-3 sm:left-3 max-w-[calc(100%-1rem)] truncate rounded-full bg-white/95 px-2 sm:px-3 py-0.5 sm:py-1 text-[9px] sm:text-xs font-bold text-[#0B4FA3] shadow">
                         {program.category}
                       </span>
                     </div>
-                    <div className="flex flex-1 flex-col p-5 sm:p-6">
-                      <span className="text-xs font-semibold text-[#3B82F6]">
+                    <div className="flex flex-1 flex-col p-2.5 sm:p-6">
+                      <span className="text-[10px] sm:text-xs font-semibold text-[#3B82F6] truncate">
                         {program.divisionName}
                       </span>
-                      <h3 className="mt-1.5 font-heading text-lg sm:text-xl font-bold text-[#0A1F4D] group-hover:text-[#0B4FA3] transition-colors">
+                      <h3 className="mt-1 sm:mt-1.5 font-heading text-xs sm:text-lg lg:text-xl font-bold leading-snug text-[#0A1F4D] group-hover:text-[#0B4FA3] transition-colors line-clamp-2">
                         {program.title}
                       </h3>
-                      <p className="mt-2 text-sm text-slate-600 line-clamp-3 flex-1">
+                      <p className="mt-1 sm:mt-2 text-[11px] sm:text-sm text-slate-600 line-clamp-2 sm:line-clamp-3 flex-1">
                         {program.summary}
                       </p>
-                      <div className="mt-5 pt-4 border-t border-slate-100 flex items-center justify-between text-xs font-semibold text-[#0A1F4D]">
-                        <span className="inline-flex items-center gap-1.5 text-[#0B4FA3]">
-                          <Users className="h-4 w-4 shrink-0" />
-                          {program.impactMetric}
+                      <div className="mt-2.5 sm:mt-5 pt-2 sm:pt-4 border-t border-slate-100 flex items-center justify-between gap-1 text-[10px] sm:text-xs font-semibold text-[#0A1F4D]">
+                        <span className="inline-flex items-center gap-1 sm:gap-1.5 text-[#0B4FA3] min-w-0">
+                          <Users className="h-3 w-3 sm:h-4 sm:w-4 shrink-0" />
+                          <span className="truncate">{program.impactMetric}</span>
                         </span>
-                        <ArrowRight className="h-4 w-4 text-slate-400 group-hover:translate-x-1 group-hover:text-[#0B4FA3] transition-all" />
+                        <ArrowRight className="h-3.5 w-3.5 sm:h-4 sm:w-4 shrink-0 text-slate-400 group-hover:translate-x-1 group-hover:text-[#0B4FA3] transition-all" />
                       </div>
                     </div>
                   </SlideLink>
@@ -296,10 +307,10 @@ export default async function HomePage() {
             </Reveal>
             <SlideLink
               href="/berita"
-              className="tap-scale inline-flex items-center gap-2 rounded-full border border-slate-200 px-5 py-2.5 text-sm font-semibold text-[#0A1F4D] hover:bg-[#F1F5FB] transition-colors self-start md:self-auto"
+              className="tap-scale inline-flex items-center gap-2 rounded-full border border-slate-200 px-4 py-2 sm:px-5 sm:py-2.5 text-xs sm:text-sm font-semibold text-[#0A1F4D] hover:bg-[#F1F5FB] transition-colors self-start md:self-auto whitespace-nowrap"
             >
               {homeText.newsCtaLabel}
-              <ArrowRight className="h-4 w-4" />
+              <ArrowRight className="h-3.5 w-3.5 sm:h-4 sm:w-4" />
             </SlideLink>
           </div>
 
@@ -321,8 +332,8 @@ export default async function HomePage() {
                       />
                     </div>
                     <div className="flex flex-1 flex-col p-5 sm:p-6">
-                      <div className="flex items-center justify-between gap-2 text-xs text-slate-500">
-                        <span className="rounded-full bg-[#F1F5FB] px-2.5 py-1 font-semibold text-[#0B4FA3]">
+                      <div className="flex flex-wrap items-center justify-between gap-1.5 text-[11px] sm:text-xs text-slate-500">
+                        <span className="max-w-full truncate rounded-full bg-[#F1F5FB] px-2.5 py-0.5 sm:py-1 font-semibold text-[#0B4FA3]">
                           {post.category}
                         </span>
                         <span className="inline-flex items-center gap-1">
@@ -350,51 +361,51 @@ export default async function HomePage() {
       </section>
 
       {/* 6. POJOK LITERASI KEUANGAN */}
-      <section className="relative py-16 sm:py-24 bg-night-gradient text-white overflow-hidden">
+      <section className="relative py-12 sm:py-24 bg-night-gradient text-white overflow-hidden">
         <div className="pointer-events-none absolute inset-0 bg-tech-grid opacity-35" />
         <div className="relative mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
-          <div className="flex flex-col md:flex-row md:items-end justify-between gap-4 mb-10">
+          <div className="flex flex-col md:flex-row md:items-end justify-between gap-4 mb-7 sm:mb-10">
             <Reveal>
-              <div className="inline-flex items-center gap-2 rounded-full glass-dark px-3.5 py-1 text-xs font-semibold uppercase tracking-wider text-[#7DD3FC]">
-                <Wallet className="h-3.5 w-3.5" />
+              <div className="inline-flex items-center gap-2 rounded-full glass-dark px-3 sm:px-3.5 py-1 text-[11px] sm:text-xs font-semibold uppercase tracking-wider text-[#7DD3FC]">
+                <Wallet className="h-3.5 w-3.5 shrink-0" />
                 {homeText.literacyBadge}
               </div>
               <h2 className="mt-3 font-heading text-2xl sm:text-4xl font-extrabold">
                 {homeText.literacyTitle}{" "}
                 <span className="text-gradient-cyan">{homeText.literacyHighlight}</span>
               </h2>
-              <p className="mt-2 max-w-2xl text-sm sm:text-base text-blue-100/85">
+              <p className="mt-2 max-w-2xl text-xs sm:text-base text-blue-100/85">
                 {homeText.literacySubtitle}
               </p>
             </Reveal>
             <SlideLink
               href="/literasi"
-              className="tap-scale inline-flex items-center gap-2 rounded-full bg-white text-[#0A1F4D] px-5 py-2.5 text-sm font-bold hover:bg-[#BAE6FD] transition-colors self-start md:self-auto"
+              className="tap-scale inline-flex items-center gap-2 rounded-full bg-white text-[#0A1F4D] px-4 py-2 sm:px-5 sm:py-2.5 text-xs sm:text-sm font-bold hover:bg-[#BAE6FD] transition-colors self-start md:self-auto whitespace-nowrap"
             >
               {homeText.literacyCtaLabel}
-              <ArrowRight className="h-4 w-4" />
+              <ArrowRight className="h-3.5 w-3.5 sm:h-4 sm:w-4" />
             </SlideLink>
           </div>
 
-          <div className="grid gap-5 sm:grid-cols-2 lg:grid-cols-4">
+          <div className="grid grid-cols-2 lg:grid-cols-4 gap-2.5 sm:gap-5">
             {literacyPreview.map((item, idx) => (
               <Reveal key={item.id} delay={idx * 0.06}>
                 <TapBox className="h-full">
                   <SlideLink
                     href={`/literasi#${item.slug}`}
-                    className="group flex h-full flex-col rounded-3xl glass-dark p-6 hover:bg-white/15 hover:border-[#38BDF8]/50 transition-all"
+                    className="group flex h-full flex-col rounded-2xl sm:rounded-3xl glass-dark p-3 sm:p-6 hover:bg-white/15 hover:border-[#38BDF8]/50 transition-all"
                   >
-                    <span className="inline-flex w-fit items-center gap-1.5 rounded-full bg-[#38BDF8]/20 px-3 py-1 text-xs font-bold text-[#7DD3FC]">
-                      <BookOpen className="h-3.5 w-3.5" />
-                      {item.topic}
+                    <span className="inline-flex w-fit max-w-full items-center gap-1 sm:gap-1.5 rounded-full bg-[#38BDF8]/20 px-2 sm:px-3 py-0.5 sm:py-1 text-[9px] sm:text-xs font-bold text-[#7DD3FC]">
+                      <BookOpen className="h-2.5 w-2.5 sm:h-3.5 sm:w-3.5 shrink-0" />
+                      <span className="truncate">{item.topic}</span>
                     </span>
-                    <h3 className="mt-4 font-heading text-lg font-bold leading-snug text-white group-hover:text-[#BAE6FD] transition-colors">
+                    <h3 className="mt-2.5 sm:mt-4 font-heading text-xs sm:text-lg font-bold leading-snug text-white group-hover:text-[#BAE6FD] transition-colors line-clamp-2">
                       {item.title}
                     </h3>
-                    <p className="mt-2 text-sm text-blue-100/80 line-clamp-3 flex-1">
+                    <p className="mt-1 sm:mt-2 text-[11px] sm:text-sm text-blue-100/80 line-clamp-2 sm:line-clamp-3 flex-1">
                       {item.summary}
                     </p>
-                    <div className="mt-4 text-xs font-semibold text-[#38BDF8]">
+                    <div className="mt-2.5 sm:mt-4 text-[10px] sm:text-xs font-semibold text-[#38BDF8]">
                       {item.readTimeMinutes} menit baca →
                     </div>
                   </SlideLink>
@@ -544,21 +555,21 @@ export default async function HomePage() {
                     {recruitment.description}
                   </p>
                 </div>
-                <div className="flex flex-col sm:flex-row flex-wrap gap-3 shrink-0">
+                <div className="grid grid-cols-2 sm:flex sm:flex-wrap gap-2.5 sm:gap-3 shrink-0">
                   <a
                     href={recruitment.formUrl}
                     target="_blank"
                     rel="noopener noreferrer"
-                    className="tap-scale inline-flex items-center justify-center gap-2 rounded-full bg-white px-7 py-3.5 text-sm sm:text-base font-bold text-[#0A1F4D] shadow-lg hover:bg-[#BAE6FD] transition-colors"
+                    className="tap-scale inline-flex items-center justify-center gap-1.5 sm:gap-2 rounded-full bg-white px-3.5 sm:px-7 py-3 sm:py-3.5 text-xs sm:text-base font-bold text-[#0A1F4D] shadow-lg hover:bg-[#BAE6FD] transition-colors text-center"
                   >
-                    {homeText.recruitmentPrimaryBtnLabel}
-                    <ArrowRight className="h-4 w-4" />
+                    <span className="truncate">{homeText.recruitmentPrimaryBtnLabel}</span>
+                    <ArrowRight className="h-3.5 w-3.5 sm:h-4 sm:w-4 shrink-0" />
                   </a>
                   <SlideLink
                     href="/rekrutmen"
-                    className="tap-scale inline-flex items-center justify-center gap-2 rounded-full glass-dark px-6 py-3.5 text-sm sm:text-base font-semibold text-white hover:bg-white/20 transition-colors"
+                    className="tap-scale inline-flex items-center justify-center gap-1.5 sm:gap-2 rounded-full glass-dark px-3.5 sm:px-6 py-3 sm:py-3.5 text-xs sm:text-base font-semibold text-white hover:bg-white/20 transition-colors text-center"
                   >
-                    {homeText.recruitmentSecondaryBtnLabel}
+                    <span className="truncate">{homeText.recruitmentSecondaryBtnLabel}</span>
                   </SlideLink>
                 </div>
               </div>

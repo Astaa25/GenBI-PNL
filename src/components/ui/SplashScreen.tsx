@@ -16,7 +16,6 @@ interface SplashBranding {
   loadingText: string;
   skipText: string;
   emblemUrl: string;
-  mascotUrl: string;
 }
 
 const DEFAULT_BRANDING: SplashBranding = {
@@ -27,7 +26,6 @@ const DEFAULT_BRANDING: SplashBranding = {
   loadingText: INITIAL_CMS_DATA.settings.general.splashLoadingText,
   skipText: INITIAL_CMS_DATA.settings.general.splashSkipText,
   emblemUrl: INITIAL_CMS_DATA.settings.general.logoEmblemUrl,
-  mascotUrl: INITIAL_CMS_DATA.settings.hero.mascotImageUrl,
 };
 
 export function SplashScreen() {
@@ -43,7 +41,6 @@ export function SplashScreen() {
       .then((json) => {
         if (!active || !json?.data?.general) return;
         const g = json.data.general;
-        const h = json.data.hero;
         setBranding({
           badgeText: g.splashBadgeText || DEFAULT_BRANDING.badgeText,
           title: g.splashTitle || DEFAULT_BRANDING.title,
@@ -52,7 +49,6 @@ export function SplashScreen() {
           loadingText: g.splashLoadingText || DEFAULT_BRANDING.loadingText,
           skipText: g.splashSkipText || DEFAULT_BRANDING.skipText,
           emblemUrl: g.logoEmblemUrl || DEFAULT_BRANDING.emblemUrl,
-          mascotUrl: h?.mascotImageUrl || DEFAULT_BRANDING.mascotUrl,
         });
       })
       .catch(() => {});
@@ -106,47 +102,66 @@ export function SplashScreen() {
           />
 
           <div className="relative flex flex-col items-center text-center max-w-md w-full">
-            <div className="relative flex h-40 w-40 sm:h-48 sm:w-48 items-center justify-center">
-              <motion.div
+            <div className="relative flex h-48 w-48 sm:h-56 sm:w-56 items-center justify-center">
+              {/* Outer rotating gradient arc spinner */}
+              <motion.svg
+                viewBox="0 0 120 120"
                 animate={prefersReduced ? undefined : { rotate: 360 }}
-                transition={{ duration: 10, repeat: Infinity, ease: "linear" }}
-                className="absolute inset-0 rounded-full border border-dashed border-[#38BDF8]/55"
-              />
+                transition={{ duration: 1.05, repeat: Infinity, ease: "linear" }}
+                className="absolute inset-0 h-full w-full"
+              >
+                <defs>
+                  <linearGradient id="genbi-splash-arc" x1="0%" y1="0%" x2="100%" y2="100%">
+                    <stop offset="0%" stopColor="#38BDF8" />
+                    <stop offset="55%" stopColor="#BAE6FD" />
+                    <stop offset="100%" stopColor="#F5A800" />
+                  </linearGradient>
+                </defs>
+                <circle
+                  cx="60"
+                  cy="60"
+                  r="55"
+                  fill="none"
+                  stroke="rgba(255, 255, 255, 0.14)"
+                  strokeWidth="3.5"
+                />
+                <circle
+                  cx="60"
+                  cy="60"
+                  r="55"
+                  fill="none"
+                  stroke="url(#genbi-splash-arc)"
+                  strokeWidth="4.2"
+                  strokeLinecap="round"
+                  strokeDasharray="120 345"
+                />
+              </motion.svg>
+
+              {/* Counter-rotating orbit ring */}
               <motion.div
                 animate={prefersReduced ? undefined : { rotate: -360 }}
-                transition={{ duration: 14, repeat: Infinity, ease: "linear" }}
-                className="absolute inset-3 rounded-full border border-white/20"
-              />
+                transition={{ duration: 5.5, repeat: Infinity, ease: "linear" }}
+                className="absolute inset-3.5 rounded-full border border-dashed border-[#38BDF8]/50"
+              >
+                <span className="absolute -top-1 left-1/2 h-2 w-2 -translate-x-1/2 rounded-full bg-[#38BDF8] shadow-[0_0_8px_rgba(56,189,248,0.95)]" />
+              </motion.div>
+
+              {/* Round circular logo medallion (without mascot badge) */}
               <motion.div
-                initial={prefersReduced ? false : { scale: 0.5, opacity: 0, rotate: -14 }}
+                initial={prefersReduced ? false : { scale: 0.55, opacity: 0, rotate: -10 }}
                 animate={{ scale: 1, opacity: 1, rotate: 0 }}
-                transition={{ duration: 0.7, ease: [0.22, 1, 0.36, 1] }}
-                className="relative flex h-28 w-28 sm:h-32 sm:w-32 items-center justify-center rounded-3xl bg-white/95 p-3 shadow-[0_0_45px_rgba(56,189,248,0.5)]"
+                transition={{ duration: 0.65, ease: [0.22, 1, 0.36, 1] }}
+                className="relative flex h-34 w-34 sm:h-38 sm:w-38 items-center justify-center overflow-hidden rounded-full bg-white p-4 shadow-[0_0_45px_rgba(56,189,248,0.5)] ring-2 ring-white/40"
               >
                 <Image
                   src={branding.emblemUrl}
                   alt="Emblem GenBI PNL"
-                  width={112}
-                  height={112}
+                  width={128}
+                  height={128}
                   priority
                   unoptimized
                   className="h-full w-full object-contain"
                 />
-                <motion.div
-                  initial={prefersReduced ? false : { scale: 0, opacity: 0 }}
-                  animate={{ scale: 1, opacity: 1 }}
-                  transition={{ delay: 0.45, type: "spring", stiffness: 260, damping: 16 }}
-                  className="absolute -bottom-3 -right-3 h-12 w-12 rounded-2xl bg-[#0A1F4D] p-1 border-2 border-[#38BDF8] shadow-lg"
-                >
-                  <Image
-                    src={branding.mascotUrl}
-                    alt="Maskot GenBI PNL"
-                    width={44}
-                    height={44}
-                    unoptimized
-                    className="h-full w-full object-contain"
-                  />
-                </motion.div>
               </motion.div>
             </div>
 
@@ -173,18 +188,11 @@ export function SplashScreen() {
               initial={prefersReduced ? false : { opacity: 0 }}
               animate={{ opacity: 1 }}
               transition={{ delay: 0.45 }}
-              className="mt-7 w-full max-w-[260px] space-y-2"
+              className="mt-6 inline-flex items-center gap-2.5 rounded-full glass-dark px-4 py-1.5 text-xs font-mono text-blue-100/90"
             >
-              <div className="h-1.5 w-full overflow-hidden rounded-full bg-white/15">
-                <div
-                  className="h-full rounded-full bg-gradient-to-r from-[#3B82F6] via-[#38BDF8] to-[#F5A800] transition-[width] duration-75"
-                  style={{ width: `${progress}%` }}
-                />
-              </div>
-              <div className="flex items-center justify-between text-[11px] font-mono text-blue-200/80">
-                <span>{branding.loadingText}</span>
-                <span>{progress}%</span>
-              </div>
+              <span className="h-3.5 w-3.5 rounded-full border-2 border-[#38BDF8] border-t-transparent animate-spin" />
+              <span>{branding.loadingText}</span>
+              <span className="font-bold text-[#7DD3FC]">{progress}%</span>
             </motion.div>
           </div>
 

@@ -54,12 +54,12 @@ export default async function TentangPage() {
               <Reveal delay={0.08}>
                 <TapBox>
                   <div className="relative rounded-3xl border border-[#0B4FA3]/15 bg-[#F1F5FB] p-6 sm:p-8 text-center shadow-lg">
-                    <div className="mx-auto flex h-52 w-52 sm:h-64 sm:w-64 items-center justify-center rounded-3xl bg-white p-5 sm:p-6 shadow-md">
+                    <div className="mx-auto flex h-56 w-56 sm:h-68 sm:w-68 items-center justify-center overflow-hidden rounded-full bg-white p-5 sm:p-6 shadow-md">
                       <Image
                         src={general.logoFullUrl || "/images/logo-genbi-pnl.png"}
                         alt={pageText.logoCardTitle}
-                        width={240}
-                        height={240}
+                        width={260}
+                        height={260}
                         unoptimized
                         className="h-full w-full object-contain"
                       />
@@ -198,6 +198,36 @@ export default async function TentangPage() {
               </TapBox>
             ))}
           </div>
+
+          {about.advisors && about.advisors.length > 0 && (
+            <div className="mt-8 sm:mt-10 pt-8 border-t border-slate-200/80 space-y-5">
+              <div className="text-center">
+                <span className="text-xs font-bold uppercase tracking-widest text-[#0B4FA3]">
+                  Pembina Resmi
+                </span>
+                <h3 className="mt-0.5 font-heading text-xl sm:text-2xl font-extrabold text-[#0A1F4D]">
+                  Pembina Komisariat PNL &amp; GenBI Lhokseumawe
+                </h3>
+              </div>
+              <div className="grid gap-4 sm:grid-cols-2">
+                {about.advisors.map((adv) => (
+                  <TapBox key={adv.id}>
+                    <div className="h-full rounded-2xl border border-[#0B4FA3]/15 bg-white p-5 sm:p-6 shadow-xs text-center flex flex-col items-center justify-center space-y-1.5">
+                      <span className="inline-block rounded-full bg-[#F1F5FB] px-3 py-0.5 text-[11px] font-bold text-[#0B4FA3]">
+                        {adv.institution}
+                      </span>
+                      <h4 className="font-heading text-base sm:text-lg font-extrabold text-[#0A1F4D]">
+                        {adv.name}
+                      </h4>
+                      <p className="text-xs sm:text-sm font-medium text-slate-600">
+                        {adv.roleLabel}
+                      </p>
+                    </div>
+                  </TapBox>
+                ))}
+              </div>
+            </div>
+          )}
         </div>
       </section>
     </PublicShell>

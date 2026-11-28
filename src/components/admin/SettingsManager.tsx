@@ -10,29 +10,34 @@ import { RecruitmentTab } from "@/components/admin/settings/RecruitmentTab";
 import { AboutDivisionsTab } from "@/components/admin/settings/AboutDivisionsTab";
 import { PagesShellTab } from "@/components/admin/settings/PagesShellTab";
 import { MascotTab } from "@/components/admin/settings/MascotTab";
+import { ContactTab } from "@/components/admin/settings/ContactTab";
 
-type TabId = "logos" | "home" | "recruitment" | "about" | "pages" | "mascot";
+type TabId = "logos" | "home" | "contact" | "mascot" | "recruitment" | "about" | "pages";
 
 const TABS: Array<{ id: TabId; label: string }> = [
   { id: "logos", label: "Logo Brand, PNL & BI" },
   { id: "home", label: "Hero, Statistik & Beranda" },
+  { id: "contact", label: "Kontak, Footer & Medsos" },
+  { id: "mascot", label: "Maskot (Nama, Filosofi & Pemandu)" },
   { id: "recruitment", label: "Info Beasiswa BI" },
   { id: "about", label: "Tentang, Visi Misi & Divisi" },
   { id: "pages", label: "Teks Semua Halaman & Navbar/Footer" },
-  { id: "mascot", label: "Maskot & Pemandu" },
 ];
 
 export function SettingsManager({
   initialSettings,
   initialDivisions,
+  initialTab,
 }: {
   initialSettings: SiteSettings;
   initialDivisions: Division[];
+  initialTab?: string;
 }) {
   const router = useRouter();
   const [settings, setSettings] = useState(initialSettings);
   const [divisions, setDivisions] = useState(initialDivisions);
-  const [tab, setTab] = useState<TabId>("logos");
+  const validTab = TABS.some((t) => t.id === initialTab) ? (initialTab as TabId) : "logos";
+  const [tab, setTab] = useState<TabId>(validTab);
   const [saving, setSaving] = useState(false);
   const [status, setStatus] = useState<{ type: "ok" | "err"; text: string } | null>(null);
 
@@ -154,6 +159,15 @@ export function SettingsManager({
 
       {tab === "home" && (
         <HomeStatsTab
+          settings={settings}
+          setSettings={setSettings}
+          saving={saving}
+          onSaveSections={saveSections}
+        />
+      )}
+
+      {tab === "contact" && (
+        <ContactTab
           settings={settings}
           setSettings={setSettings}
           saving={saving}

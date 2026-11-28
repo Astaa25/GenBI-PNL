@@ -513,31 +513,29 @@ export async function createContactMessage(
   }
 
   const supabase = await createSupabaseServerClient();
-  const { data, error } = await supabase
-    .from("messages")
-    .insert({
-      sender_name: input.senderName,
-      sender_email: input.senderEmail,
-      sender_affiliation: input.senderAffiliation || null,
-      category: input.category,
-      subject: input.subject,
-      message: input.message,
-      status: "unread",
-    })
-    .select()
-    .single();
+  const id = crypto.randomUUID();
+  const { error } = await supabase.from("messages").insert({
+    id,
+    sender_name: input.senderName,
+    sender_email: input.senderEmail,
+    sender_affiliation: input.senderAffiliation || null,
+    category: input.category,
+    subject: input.subject,
+    message: input.message,
+    status: "unread",
+  });
 
   if (error) throw new Error(error.message);
   return {
-    id: data.id,
-    senderName: data.sender_name,
-    senderEmail: data.sender_email,
-    senderAffiliation: data.sender_affiliation ?? undefined,
-    category: data.category,
-    subject: data.subject,
-    message: data.message,
-    status: data.status,
-    createdAt: data.created_at,
+    id,
+    senderName: input.senderName,
+    senderEmail: input.senderEmail,
+    senderAffiliation: input.senderAffiliation || undefined,
+    category: input.category,
+    subject: input.subject,
+    message: input.message,
+    status: "unread",
+    createdAt: newItem.createdAt,
   };
 }
 

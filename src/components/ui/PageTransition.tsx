@@ -272,7 +272,7 @@ export function PageTransition({ children }: { children: ReactNode }) {
                   <motion.div
                     animate={prefersReduced ? undefined : { rotate: -360 }}
                     transition={{ duration: 3.4, repeat: Infinity, ease: "linear" }}
-                    className="absolute inset-3.5 rounded-full border border-dashed border-[#38BDF8]/65"
+                    className="absolute inset-2.5 rounded-full border border-dashed border-[#38BDF8]/65"
                   >
                     <span className="absolute -top-[3px] left-1/2 h-1.5 w-1.5 -translate-x-1/2 rounded-full bg-[#F5A800] shadow-[0_0_6px_rgba(245,168,0,0.9)]" />
                   </motion.div>
@@ -281,7 +281,7 @@ export function PageTransition({ children }: { children: ReactNode }) {
                   <motion.div
                     animate={prefersReduced ? undefined : { scale: [1, 1.06, 1] }}
                     transition={{ duration: 1.5, repeat: Infinity, ease: "easeInOut" }}
-                    className="relative flex h-11 w-11 items-center justify-center rounded-full bg-gradient-to-br from-[#F1F5FB] to-white ring-1 ring-[#0B4FA3]/15 shadow-inner p-1.5"
+                    className="relative flex h-16 w-16 items-center justify-center overflow-hidden rounded-full bg-white ring-1 ring-[#0B4FA3]/15 shadow-inner p-2.5"
                   >
                     {/* eslint-disable-next-line @next/next/no-img-element */}
                     <img

@@ -75,7 +75,7 @@ const ADMIN_NAV: NavItem[] = [
   },
   {
     href: "/admin/settings",
-    label: "Logo & Teks Website",
+    label: "Logo, Kontak & Teks",
     icon: Settings,
     roles: ["super_admin", "editor"],
   },
@@ -127,13 +127,13 @@ export function AdminShell({
       {/* Desktop Sidebar */}
       <aside className="hidden lg:flex lg:w-68 lg:flex-col lg:fixed lg:inset-y-0 bg-[#0A1F4D] text-white">
         <div className="flex items-center gap-3 px-5 py-5 border-b border-white/10">
-          <div className="flex h-10 w-10 items-center justify-center rounded-xl bg-white p-1">
+          <div className="flex h-10 w-10 shrink-0 items-center justify-center overflow-hidden rounded-full bg-white p-1.5">
             <Image
               src="/images/logo-emblem.png"
               alt="Logo GenBI PNL"
-              width={36}
-              height={36}
-              className="h-8 w-8 object-contain"
+              width={40}
+              height={40}
+              className="h-full w-full object-contain"
             />
           </div>
           <div>

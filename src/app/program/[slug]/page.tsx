@@ -106,11 +106,11 @@ export default async function ProgramDetailPage({
               <h2 className="font-heading text-lg sm:text-xl font-bold text-[#0A1F4D]">
                 Dokumentasi Program
               </h2>
-              <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
+              <div className="grid grid-cols-4 gap-2 sm:gap-4">
                 {program.galleryUrls.map((photoUrl, idx) => (
                   <div
                     key={`${photoUrl}-${idx}`}
-                    className="relative aspect-[16/10] overflow-hidden rounded-2xl border border-slate-200 bg-[#0A1F4D] shadow-sm"
+                    className="relative aspect-[4/3] sm:aspect-[16/10] overflow-hidden rounded-xl sm:rounded-2xl border border-slate-200 bg-[#0A1F4D] shadow-sm"
                   >
                     <Image
                       src={photoUrl}

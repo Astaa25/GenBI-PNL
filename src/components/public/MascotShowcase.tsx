@@ -62,13 +62,22 @@ export function MascotShowcase({ mascot }: { mascot: MascotSettings }) {
       </div>
 
       <div className="lg:col-span-6 space-y-6">
-        <div>
+        <div className="space-y-1.5">
           <span className="text-xs font-bold uppercase tracking-widest text-[#0B4FA3]">
             {mascot.exploreBadge}
           </span>
-          <h2 className="mt-1 font-heading text-2xl sm:text-3xl font-extrabold text-[#0A1F4D]">
-            {mascot.exploreTitle}
+          <h2 className="font-heading text-2xl sm:text-3xl font-extrabold text-[#0A1F4D]">
+            {mascot.name}
           </h2>
+          {mascot.subtitle && (
+            <p className="text-sm font-semibold text-[#0B4FA3]">{mascot.subtitle}</p>
+          )}
+          {mascot.heroIntroText && (
+            <p className="text-xs sm:text-sm text-slate-600">{mascot.heroIntroText}</p>
+          )}
+          <p className="text-xs font-bold uppercase tracking-wider text-slate-400 pt-1">
+            {mascot.exploreTitle}
+          </p>
         </div>
 
         <div className="flex flex-wrap gap-2">

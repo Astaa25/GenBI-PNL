@@ -62,7 +62,7 @@ export function ProgramsBrowser({
       </div>
 
       <AnimatePresence mode="popLayout" initial={false}>
-        <div className="grid gap-6 md:grid-cols-2 lg:grid-cols-3">
+        <div className="grid grid-cols-2 lg:grid-cols-3 gap-2.5 sm:gap-6">
           {filtered.map((program) => (
             <motion.div
               key={program.id}
@@ -75,7 +75,7 @@ export function ProgramsBrowser({
               <TiltCard className="h-full">
                 <SlideLink
                   href={`/program/${program.slug}`}
-                  className="group flex h-full flex-col overflow-hidden rounded-3xl border border-slate-200/80 bg-white shadow-sm hover:shadow-xl hover:border-[#3B82F6]/40 transition-all"
+                  className="group flex h-full flex-col overflow-hidden rounded-2xl sm:rounded-3xl border border-slate-200/80 bg-white shadow-sm hover:shadow-xl hover:border-[#3B82F6]/40 transition-all"
                 >
                   <div className="relative aspect-[16/10] bg-[#0A1F4D] overflow-hidden">
                     <Image
@@ -84,36 +84,36 @@ export function ProgramsBrowser({
                       fill
                       className="object-cover group-hover:scale-105 transition-transform duration-500"
                     />
-                    <span className="absolute top-3 left-3 rounded-full bg-white/95 px-3 py-1 text-xs font-bold text-[#0B4FA3]">
+                    <span className="absolute top-2 left-2 sm:top-3 sm:left-3 max-w-[calc(100%-1rem)] truncate rounded-full bg-white/95 px-2 sm:px-3 py-0.5 sm:py-1 text-[9px] sm:text-xs font-bold text-[#0B4FA3]">
                       {program.category}
                     </span>
                   </div>
-                  <div className="flex flex-1 flex-col p-5 sm:p-6">
-                    <span className="text-xs font-semibold text-[#3B82F6]">
+                  <div className="flex flex-1 flex-col p-2.5 sm:p-6">
+                    <span className="text-[10px] sm:text-xs font-semibold text-[#3B82F6] truncate">
                       {program.divisionName}
                     </span>
-                    <h2 className="mt-1.5 font-heading text-lg sm:text-xl font-bold text-[#0A1F4D] group-hover:text-[#0B4FA3]">
+                    <h2 className="mt-1 sm:mt-1.5 font-heading text-xs sm:text-lg lg:text-xl font-bold leading-snug text-[#0A1F4D] group-hover:text-[#0B4FA3] line-clamp-2">
                       {program.title}
                     </h2>
-                    <p className="mt-2 text-sm text-slate-600 line-clamp-3 flex-1">
+                    <p className="mt-1 sm:mt-2 text-[11px] sm:text-sm text-slate-600 line-clamp-2 sm:line-clamp-3 flex-1">
                       {program.summary}
                     </p>
-                    <div className="mt-4 space-y-1.5 text-xs text-slate-500">
+                    <div className="hidden sm:block mt-4 space-y-1.5 text-xs text-slate-500">
                       <div className="flex items-center gap-1.5">
                         <MapPin className="h-3.5 w-3.5 shrink-0 text-[#0B4FA3]" />
-                        {program.location}
+                        <span className="truncate">{program.location}</span>
                       </div>
                       <div className="flex items-center gap-1.5">
                         <Calendar className="h-3.5 w-3.5 shrink-0 text-[#0B4FA3]" />
                         {formatDateId(program.eventDate)}
                       </div>
                     </div>
-                    <div className="mt-5 pt-4 border-t border-slate-100 flex items-center justify-between text-xs font-bold text-[#0B4FA3]">
-                      <span className="inline-flex items-center gap-1.5">
-                        <Users className="h-4 w-4 shrink-0" />
-                        {program.impactMetric}
+                    <div className="mt-2.5 sm:mt-5 pt-2 sm:pt-4 border-t border-slate-100 flex items-center justify-between gap-1 text-[10px] sm:text-xs font-bold text-[#0B4FA3]">
+                      <span className="inline-flex items-center gap-1 sm:gap-1.5 min-w-0">
+                        <Users className="h-3 w-3 sm:h-4 sm:w-4 shrink-0" />
+                        <span className="truncate">{program.impactMetric}</span>
                       </span>
-                      <ArrowRight className="h-4 w-4 group-hover:translate-x-1 transition-transform" />
+                      <ArrowRight className="h-3.5 w-3.5 sm:h-4 sm:w-4 shrink-0 group-hover:translate-x-1 transition-transform" />
                     </div>
                   </div>
                 </SlideLink>

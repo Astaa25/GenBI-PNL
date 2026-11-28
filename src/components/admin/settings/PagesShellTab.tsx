@@ -341,13 +341,14 @@ export function PagesShellTab({
                 ["footerExploreTitle", "Judul Kolom 1"],
                 ["footerServicesTitle", "Judul Kolom 2"],
                 ["footerContactTitle", "Judul Kolom 3"],
+                ["footerCopyrightText", "Teks Copyright Kustom"],
                 ["footerBottomNote", "Catatan Bawah"],
               ] as const
             ).map(([k, lbl]) => (
               <input
                 key={k}
                 type="text"
-                value={general[k]}
+                value={(general[k] as string | undefined) ?? ""}
                 onChange={(e) => updateGeneral({ [k]: e.target.value })}
                 placeholder={lbl}
                 className="w-full rounded-lg border border-slate-200 bg-white px-3 py-1.5 text-xs"

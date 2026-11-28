@@ -166,7 +166,7 @@ export default async function RekrutmenPage() {
                         </span>
                         {step.isCurrent && (
                           <span className="rounded-full bg-white/20 px-2.5 py-0.5 text-[10px] font-bold uppercase tracking-wider">
-                            Tahap Aktif
+                            {recruitment.timelineActiveBadge || "Tahap Aktif"}
                           </span>
                         )}
                       </div>

@@ -133,6 +133,13 @@ export default async function AdminDashboardPage() {
                 <Users className="h-4 w-4 text-[#0B4FA3]" />
                 Atur Logo &amp; Teks Situs
               </Link>
+              <Link
+                href="/admin/settings?tab=contact"
+                className="flex items-center gap-2 rounded-2xl bg-[#F1F5FB] px-4 py-3 text-xs font-bold text-[#0A1F4D] hover:bg-blue-100 sm:col-span-2"
+              >
+                <MessageSquare className="h-4 w-4 text-[#0B4FA3]" />
+                Atur Kontak, Footer &amp; Medsos
+              </Link>
             </div>
 
             {data.posts.some((p) => p.status === "pending_review") && (
