@@ -24,7 +24,7 @@ export async function isSupabaseSchemaReady(): Promise<boolean> {
         Authorization: `Bearer ${key}`,
       },
       cache: "no-store",
-      signal: AbortSignal.timeout(1500),
+      signal: AbortSignal.timeout(5000),
     });
 
     const ready = res.ok;

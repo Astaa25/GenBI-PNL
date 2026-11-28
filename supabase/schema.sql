@@ -456,3 +456,27 @@ create policy "Editors delete genbi-media"
   on storage.objects for delete
   using (bucket_id = 'genbi-media' and public.is_editor_or_super());
 
+-- ============================================================================
+-- Table & Schema Grants (Wajib agar REST API anon & authenticated bisa akses)
+-- ============================================================================
+grant usage on schema public to anon, authenticated;
+
+grant select on
+  public.site_settings,
+  public.divisions,
+  public.members,
+  public.programs,
+  public.events,
+  public.posts,
+  public.literacy_articles,
+  public.gallery_items,
+  public.achievements,
+  public.testimonials,
+  public.media_assets
+to anon;
+
+grant insert on public.messages to anon;
+
+grant all on all tables in schema public to authenticated;
+grant all on all sequences in schema public to authenticated;
+
