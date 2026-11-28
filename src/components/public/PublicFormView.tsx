@@ -1,6 +1,7 @@
 "use client";
 
 import { useState } from "react";
+import Link from "next/link";
 import {
   Calendar,
   CheckCircle2,
@@ -9,12 +10,16 @@ import {
   ChevronRight,
   Clock,
   List,
+  Lock,
+  Mail,
   MessageSquare,
+  ShieldCheck,
   SlidersHorizontal,
   Type,
   Upload,
 } from "lucide-react";
 import type { FormField, FormFieldType, FormItem } from "@/lib/types";
+import type { FormAvailability } from "@/lib/cms/form-store";
 
 function FieldInput({
   field,
@@ -170,7 +175,17 @@ function fieldTypeIcon(type: FormFieldType) {
   return ChevronRight;
 }
 
-export function PublicFormView({ form }: { form: FormItem }) {
+export function PublicFormView({
+  form,
+  availability,
+  initialVerifiedGoogle = null,
+  currentPath,
+}: {
+  form: FormItem;
+  availability?: FormAvailability;
+  initialVerifiedGoogle?: { email: string; name?: string } | null;
+  currentPath?: string;
+}) {
   const [answers, setAnswers] = useState<Record<string, string | string[]>>(() => {
     const init: Record<string, string | string[]> = {};
     for (const f of form.fields) {
@@ -179,11 +194,21 @@ export function PublicFormView({ form }: { form: FormItem }) {
     }
     return init;
   });
-  const [submitterName, setSubmitterName] = useState("");
-  const [submitterEmail, setSubmitterEmail] = useState("");
+  const [submitterName, setSubmitterName] = useState(initialVerifiedGoogle?.name ?? "");
+  const [submitterEmail, setSubmitterEmail] = useState(initialVerifiedGoogle?.email ?? "");
+  const [verifiedGoogle, setVerifiedGoogle] = useState(initialVerifiedGoogle);
+  const [copyRequested, setCopyRequested] = useState(false);
+  const [copySentNotice, setCopySentNotice] = useState(false);
   const [submitting, setSubmitting] = useState(false);
   const [submitted, setSubmitted] = useState(false);
   const [error, setError] = useState<string | null>(null);
+
+  const emailMode = form.emailCollectionMode ?? "none";
+  const isOpen = availability ? availability.open : form.acceptingResponses;
+  const closedText =
+    availability?.message ||
+    form.closedMessage ||
+    "Formulir ini saat ini tidak menerima respons.";
 
   const visibleFields = form.fields
     .filter((f) => f.type !== "section_header" || true)
@@ -203,6 +228,18 @@ export function PublicFormView({ form }: { form: FormItem }) {
   async function handleSubmit(e: React.FormEvent) {
     e.preventDefault();
     setError(null);
+
+    if (emailMode === "input") {
+      const em = submitterEmail.trim();
+      if (!em || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(em)) {
+        setError("Alamat email yang valid wajib diisi.");
+        return;
+      }
+    } else if (emailMode === "google_verified" && !verifiedGoogle?.email) {
+      setError("Silakan verifikasi akun Google Anda terlebih dahulu sebelum mengirim formulir.");
+      return;
+    }
+
     // Validate required
     for (const f of visibleFields) {
       if (f.required && f.type !== "section_header") {
@@ -223,7 +260,8 @@ export function PublicFormView({ form }: { form: FormItem }) {
           formId: form.id,
           answers,
           submitterName: submitterName || undefined,
-          submitterEmail: submitterEmail || undefined,
+          submitterEmail: verifiedGoogle?.email || submitterEmail || undefined,
+          copyRequested,
         }),
       });
       const json = await res.json();
@@ -231,21 +269,39 @@ export function PublicFormView({ form }: { form: FormItem }) {
         setError(json.error ?? "Gagal mengirim formulir.");
         return;
       }
+      setCopySentNotice(Boolean(json.copySent));
       setSubmitted(true);
     } finally {
       setSubmitting(false);
     }
   }
 
-  if (!form.acceptingResponses) {
+  async function handleGoogleLogout() {
+    await fetch("/api/public/forms/google-auth?action=logout", { method: "POST" });
+    setVerifiedGoogle(null);
+    setSubmitterEmail("");
+  }
+
+  if (!isOpen) {
     return (
-      <div className="min-h-screen bg-[#F1F5FB] flex items-center justify-center p-6">
-        <div className="w-full max-w-lg rounded-3xl bg-white p-8 text-center shadow-xl border border-slate-200">
-          <div className="mb-4 inline-flex h-16 w-16 items-center justify-center rounded-full bg-amber-50">
-            <SlidersHorizontal className="h-8 w-8 text-amber-500" />
+      <div className="min-h-screen bg-[#F1F5FB] bg-tech-grid-light flex items-center justify-center p-6">
+        <div className="w-full max-w-lg rounded-3xl bg-white p-8 text-center shadow-xl border border-slate-200 space-y-3">
+          <div className="mb-2 inline-flex h-16 w-16 items-center justify-center rounded-full bg-amber-50">
+            <Lock className="h-8 w-8 text-amber-500" />
           </div>
           <h1 className="font-heading text-xl font-bold text-[#0A1F4D]">{form.title}</h1>
-          <p className="mt-2 text-slate-500">Formulir ini saat ini tidak menerima respons.</p>
+          <p className="text-sm text-slate-600 leading-relaxed">{closedText}</p>
+          {availability?.maxResponses && (
+            <p className="text-xs font-bold text-[#0B4FA3]">
+              Status Kuota: {availability.currentCount}/{availability.maxResponses} respons
+            </p>
+          )}
+          <Link
+            href="/form"
+            className="mt-2 inline-flex items-center gap-2 rounded-full bg-[#0B4FA3] px-5 py-2 text-xs font-bold text-white hover:bg-[#0A1F4D] transition-colors"
+          >
+            Lihat Daftar Formulir
+          </Link>
         </div>
       </div>
     );
@@ -253,7 +309,7 @@ export function PublicFormView({ form }: { form: FormItem }) {
 
   if (submitted) {
     return (
-      <div className="min-h-screen bg-[#F1F5FB] flex items-center justify-center p-6">
+      <div className="min-h-screen bg-[#F1F5FB] bg-tech-grid-light flex items-center justify-center p-6">
         <div className="w-full max-w-lg rounded-3xl bg-white p-8 text-center shadow-xl border border-slate-200 space-y-4">
           <div className="inline-flex h-16 w-16 items-center justify-center rounded-full bg-emerald-50">
             <CheckCircle2 className="h-8 w-8 text-emerald-500" />
@@ -262,12 +318,17 @@ export function PublicFormView({ form }: { form: FormItem }) {
           <p className="text-slate-600 leading-relaxed">
             {form.confirmationMessage || "Terima kasih! Respons Anda telah tercatat."}
           </p>
-          <a
+          {copySentNotice && (
+            <p className="text-xs font-semibold text-emerald-700 bg-emerald-50 border border-emerald-200 rounded-xl px-3 py-2">
+              Salinan jawaban telah dikirim ke email Anda.
+            </p>
+          )}
+          <Link
             href="/"
             className="mt-4 inline-flex items-center gap-2 rounded-full bg-[#0B4FA3] px-6 py-2.5 text-sm font-bold text-white hover:bg-[#0A1F4D] transition-colors"
           >
             Kembali ke Beranda
-          </a>
+          </Link>
         </div>
       </div>
     );
@@ -282,9 +343,21 @@ export function PublicFormView({ form }: { form: FormItem }) {
           {form.description && (
             <p className="mt-2 text-blue-100 leading-relaxed text-sm sm:text-base">{form.description}</p>
           )}
-          <p className="mt-3 text-[11px] text-blue-200/70">
-            Bidang bertanda <span className="text-rose-300 font-bold">*</span> wajib diisi.
-          </p>
+          <div className="mt-3 flex flex-wrap items-center gap-3 text-[11px] text-blue-200/80">
+            <span>
+              Bidang bertanda <span className="text-rose-300 font-bold">*</span> wajib diisi.
+            </span>
+            {availability?.maxResponses && (
+              <span className="rounded-full bg-white/15 px-2.5 py-0.5 font-semibold text-white">
+                Kuota: {availability.currentCount}/{availability.maxResponses} respons
+              </span>
+            )}
+            {form.enableDeadline && form.closeAt && (
+              <span className="rounded-full bg-white/15 px-2.5 py-0.5 font-semibold text-white">
+                Ditutup: {new Date(form.closeAt).toLocaleString("id-ID")}
+              </span>
+            )}
+          </div>
         </div>
 
         {/* Progress Bar */}
@@ -304,12 +377,59 @@ export function PublicFormView({ form }: { form: FormItem }) {
         )}
 
         <form onSubmit={handleSubmit} className="space-y-4">
-          {/* Identity */}
+          {/* Identity & Email Collection */}
           <div className="rounded-3xl bg-white p-5 sm:p-6 border border-slate-200 shadow-sm space-y-4">
-            <h3 className="font-heading font-bold text-[#0A1F4D] text-sm">Identitas (Opsional)</h3>
+            <h3 className="font-heading font-bold text-[#0A1F4D] text-sm">
+              {emailMode === "none"
+                ? "Identitas Responden (Opsional)"
+                : "Identitas & Email Responden"}
+            </h3>
+
+            {emailMode === "google_verified" && (
+              <div className="rounded-2xl border border-[#0B4FA3]/20 bg-[#F1F5FB] p-4 space-y-2.5">
+                {verifiedGoogle?.email ? (
+                  <div className="flex flex-wrap items-center justify-between gap-2">
+                    <div className="flex items-center gap-2 text-xs font-bold text-emerald-700">
+                      <ShieldCheck className="h-4 w-4 text-emerald-600 shrink-0" />
+                      <span>Email Terverifikasi via Google: {verifiedGoogle.email}</span>
+                    </div>
+                    <button
+                      type="button"
+                      onClick={() => void handleGoogleLogout()}
+                      className="text-xs font-semibold text-[#0B4FA3] hover:underline"
+                    >
+                      Ganti Akun
+                    </button>
+                  </div>
+                ) : (
+                  <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+                    <div className="text-xs text-slate-600">
+                      <p className="font-bold text-[#0A1F4D]">
+                        Verifikasi Email dengan Akun Google <span className="text-rose-500">*</span>
+                      </p>
+                      <p className="mt-0.5">
+                        Formulir ini mencatat alamat email Google Anda yang telah terverifikasi.
+                      </p>
+                    </div>
+                    <a
+                      href={`/api/public/forms/google-auth?next=${encodeURIComponent(
+                        currentPath || `/form/${form.slug}`
+                      )}`}
+                      className="inline-flex items-center justify-center gap-2 rounded-full bg-white border border-slate-200 px-4 py-2 text-xs font-bold text-[#0A1F4D] shadow-xs hover:bg-blue-50 shrink-0"
+                    >
+                      <Mail className="h-3.5 w-3.5 text-[#0B4FA3]" />
+                      Verifikasi dengan Google
+                    </a>
+                  </div>
+                )}
+              </div>
+            )}
+
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
               <div>
-                <label className="block text-xs font-bold text-[#0A1F4D] mb-1">Nama Lengkap</label>
+                <label className="block text-xs font-bold text-[#0A1F4D] mb-1">
+                  Nama Lengkap
+                </label>
                 <input
                   type="text"
                   value={submitterName}
@@ -318,17 +438,43 @@ export function PublicFormView({ form }: { form: FormItem }) {
                   placeholder="Nama Anda..."
                 />
               </div>
-              <div>
-                <label className="block text-xs font-bold text-[#0A1F4D] mb-1">Email</label>
-                <input
-                  type="email"
-                  value={submitterEmail}
-                  onChange={(e) => setSubmitterEmail(e.target.value)}
-                  className="w-full rounded-xl border border-slate-200 px-4 py-2.5 text-sm outline-none focus:border-[#3B82F6]"
-                  placeholder="email@contoh.com"
-                />
-              </div>
+
+              {emailMode !== "google_verified" && (
+                <div>
+                  <label className="block text-xs font-bold text-[#0A1F4D] mb-1">
+                    Email {emailMode === "input" && <span className="text-rose-500">*</span>}
+                  </label>
+                  <input
+                    type="email"
+                    required={emailMode === "input"}
+                    value={submitterEmail}
+                    onChange={(e) => setSubmitterEmail(e.target.value)}
+                    className="w-full rounded-xl border border-slate-200 px-4 py-2.5 text-sm outline-none focus:border-[#3B82F6]"
+                    placeholder="email@contoh.com"
+                  />
+                </div>
+              )}
             </div>
+
+            {emailMode !== "none" && (form.allowResponseCopy || form.autoSendResponseCopy) && (
+              <div className="pt-1 border-t border-slate-100">
+                {form.autoSendResponseCopy ? (
+                  <p className="text-xs text-slate-500">
+                    Salinan jawaban akan dikirim otomatis ke alamat email Anda setelah formulir terkirim.
+                  </p>
+                ) : (
+                  <label className="inline-flex items-center gap-2 text-xs font-semibold text-[#0A1F4D] cursor-pointer">
+                    <input
+                      type="checkbox"
+                      checked={copyRequested}
+                      onChange={(e) => setCopyRequested(e.target.checked)}
+                      className="rounded"
+                    />
+                    Kirim salinan jawaban ke email saya
+                  </label>
+                )}
+              </div>
+            )}
           </div>
 
           {/* Questions */}
@@ -377,7 +523,7 @@ export function PublicFormView({ form }: { form: FormItem }) {
 
           <button
             type="submit"
-            disabled={submitting}
+            disabled={submitting || (emailMode === "google_verified" && !verifiedGoogle?.email)}
             className="w-full rounded-full btn-genbi-glow py-3.5 text-sm font-bold text-white disabled:opacity-60 shadow-lg"
           >
             {submitting ? "Mengirim..." : "Kirim Formulir"}

@@ -1,3 +1,4 @@
+import { Suspense } from "react";
 import Image from "next/image";
 import {
   ArrowRight,
@@ -25,6 +26,7 @@ import {
 } from "@/components/ui/MotionPrimitives";
 import { CountdownTimer } from "@/components/ui/CountdownTimer";
 import { PartnerLogoSlot } from "@/components/ui/PartnerLogoSlot";
+import { HomeFormRedirectGuard } from "@/components/public/HomeFormRedirectGuard";
 
 export const dynamic = "force-dynamic";
 
@@ -43,6 +45,9 @@ export default async function HomePage() {
 
   return (
     <PublicShell settings={settings}>
+      <Suspense fallback={null}>
+        <HomeFormRedirectGuard />
+      </Suspense>
       {/* 1. HERO SECTION */}
       <section className="relative min-h-[88vh] flex items-center overflow-hidden bg-hero-gradient pt-24 pb-16 sm:pt-28 sm:pb-24 text-white">
         <FuturisticBackdrop />
@@ -246,7 +251,7 @@ export default async function HomePage() {
             </SlideLink>
           </div>
 
-          <div className="grid grid-cols-2 lg:grid-cols-3 gap-2.5 sm:gap-6">
+          <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 sm:gap-6">
             {featuredPrograms.map((program, idx) => (
               <Reveal key={program.id} delay={idx * 0.08}>
                 <TiltCard className="h-full">
@@ -314,7 +319,7 @@ export default async function HomePage() {
             </SlideLink>
           </div>
 
-          <div className="grid gap-6 md:grid-cols-3">
+          <div className="grid gap-6 grid-cols-1 sm:grid-cols-2">
             {latestPosts.map((post, idx) => (
               <Reveal key={post.id} delay={idx * 0.08}>
                 <TapBox className="h-full">
@@ -387,7 +392,7 @@ export default async function HomePage() {
             </SlideLink>
           </div>
 
-          <div className="grid grid-cols-2 lg:grid-cols-4 gap-2.5 sm:gap-5">
+          <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 sm:gap-5">
             {literacyPreview.map((item, idx) => (
               <Reveal key={item.id} delay={idx * 0.06}>
                 <TapBox className="h-full">
@@ -530,7 +535,7 @@ export default async function HomePage() {
                 {homeText.partnersTitle}
               </h2>
             </Reveal>
-            <div className="grid gap-5 md:grid-cols-2">
+            <div className="grid gap-5 grid-cols-1 sm:grid-cols-2">
               {partners.map((partner) => (
                 <TapBox key={partner.id}>
                   <PartnerLogoSlot partner={partner} />

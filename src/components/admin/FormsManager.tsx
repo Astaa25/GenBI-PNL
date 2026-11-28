@@ -23,7 +23,13 @@ import {
   Type,
   X,
 } from "lucide-react";
-import type { FormField, FormFieldType, FormItem, FormResponse } from "@/lib/types";
+import type {
+  EmailCollectionMode,
+  FormField,
+  FormFieldType,
+  FormItem,
+  FormResponse,
+} from "@/lib/types";
 import { AdminModal, ActionToast, ConfirmDialog } from "@/components/admin/AdminDialog";
 
 function fieldTypeLabel(type: FormFieldType): string {
@@ -80,12 +86,26 @@ function emptyForm(): Omit<FormItem, "id" | "createdAt" | "updatedAt"> {
     showProgressBar: false,
     shuffleQuestions: false,
     spreadsheetUrl: "",
+    enableDeadline: false,
+    closeAt: "",
+    enableResponseLimit: false,
+    maxResponses: 100,
+    closedMessage: "Formulir ini sudah ditutup dan tidak lagi menerima jawaban.",
+    emailCollectionMode: "none" as EmailCollectionMode,
+    allowResponseCopy: false,
+    autoSendResponseCopy: false,
   };
 }
 
 type ModalMode = "add" | "edit" | "settings" | null;
 
-export function FormsManager({ initialForms }: { initialForms: FormItem[] }) {
+export function FormsManager({
+  initialForms,
+  responseCounts = {},
+}: {
+  initialForms: FormItem[];
+  responseCounts?: Record<string, number>;
+}) {
   const router = useRouter();
   const [forms, setForms] = useState<FormItem[]>(initialForms);
   const [modalMode, setModalMode] = useState<ModalMode>(null);
@@ -186,6 +206,16 @@ export function FormsManager({ initialForms }: { initialForms: FormItem[] }) {
       showProgressBar: form.showProgressBar,
       shuffleQuestions: form.shuffleQuestions,
       spreadsheetUrl: form.spreadsheetUrl ?? "",
+      enableDeadline: form.enableDeadline ?? false,
+      closeAt: form.closeAt ?? "",
+      enableResponseLimit: form.enableResponseLimit ?? false,
+      maxResponses: form.maxResponses ?? 100,
+      closedMessage:
+        form.closedMessage ??
+        "Formulir ini sudah ditutup dan tidak lagi menerima jawaban.",
+      emailCollectionMode: form.emailCollectionMode ?? "none",
+      allowResponseCopy: form.allowResponseCopy ?? false,
+      autoSendResponseCopy: form.autoSendResponseCopy ?? false,
     });
     setModalMode("edit");
   }
@@ -376,7 +406,7 @@ export function FormsManager({ initialForms }: { initialForms: FormItem[] }) {
       {/* Settings */}
       <div className="rounded-2xl bg-[#F1F5FB] p-4 space-y-3">
         <h3 className="text-xs font-bold uppercase tracking-wider text-slate-500">Pengaturan</h3>
-        <div className="grid grid-cols-2 gap-3">
+        <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
           <label className="flex items-center gap-2 text-xs text-slate-700 cursor-pointer">
             <input
               type="checkbox"
@@ -384,7 +414,7 @@ export function FormsManager({ initialForms }: { initialForms: FormItem[] }) {
               onChange={(e) => setDraft((d) => ({ ...d, isActive: e.target.checked }))}
               className="rounded"
             />
-            Formulir Aktif
+            Publikasikan Formulir (Aktif)
           </label>
           <label className="flex items-center gap-2 text-xs text-slate-700 cursor-pointer">
             <input
@@ -413,6 +443,141 @@ export function FormsManager({ initialForms }: { initialForms: FormItem[] }) {
             />
             Acak Pertanyaan
           </label>
+        </div>
+
+        {/* Batas Waktu & Batas Responden */}
+        <div className="border-t border-slate-200/80 pt-3 space-y-3">
+          <h4 className="text-xs font-bold text-[#0A1F4D]">Batas Penerimaan Respons</h4>
+          <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+            <div className="rounded-xl bg-white border border-slate-200 p-3 space-y-2">
+              <label className="flex items-center gap-2 text-xs font-semibold text-[#0A1F4D] cursor-pointer">
+                <input
+                  type="checkbox"
+                  checked={Boolean(draft.enableDeadline)}
+                  onChange={(e) =>
+                    setDraft((d) => ({ ...d, enableDeadline: e.target.checked }))
+                  }
+                  className="rounded"
+                />
+                Aktifkan Batas Waktu Penutupan
+              </label>
+              {draft.enableDeadline && (
+                <div>
+                  <label className="block text-[11px] text-slate-500 mb-1">
+                    Tanggal &amp; Jam Penutupan
+                  </label>
+                  <input
+                    type="datetime-local"
+                    value={draft.closeAt ? draft.closeAt.slice(0, 16) : ""}
+                    onChange={(e) =>
+                      setDraft((d) => ({
+                        ...d,
+                        closeAt: e.target.value
+                          ? new Date(e.target.value).toISOString()
+                          : "",
+                      }))
+                    }
+                    className="w-full rounded-lg border border-slate-200 px-2.5 py-1.5 text-xs outline-none focus:border-[#3B82F6]"
+                  />
+                </div>
+              )}
+            </div>
+
+            <div className="rounded-xl bg-white border border-slate-200 p-3 space-y-2">
+              <label className="flex items-center gap-2 text-xs font-semibold text-[#0A1F4D] cursor-pointer">
+                <input
+                  type="checkbox"
+                  checked={Boolean(draft.enableResponseLimit)}
+                  onChange={(e) =>
+                    setDraft((d) => ({ ...d, enableResponseLimit: e.target.checked }))
+                  }
+                  className="rounded"
+                />
+                Aktifkan Batas Jumlah Responden
+              </label>
+              {draft.enableResponseLimit && (
+                <div>
+                  <label className="block text-[11px] text-slate-500 mb-1">
+                    Maksimal Responden
+                  </label>
+                  <input
+                    type="number"
+                    min={1}
+                    value={draft.maxResponses ?? 100}
+                    onChange={(e) =>
+                      setDraft((d) => ({
+                        ...d,
+                        maxResponses: Math.max(1, Number(e.target.value) || 1),
+                      }))
+                    }
+                    className="w-full rounded-lg border border-slate-200 px-2.5 py-1.5 text-xs outline-none focus:border-[#3B82F6]"
+                  />
+                </div>
+              )}
+            </div>
+          </div>
+          <div>
+            <label className="block text-[11px] font-bold text-[#0A1F4D] mb-1">
+              Pesan Saat Formulir Ditutup
+            </label>
+            <input
+              type="text"
+              value={draft.closedMessage ?? ""}
+              onChange={(e) => setDraft((d) => ({ ...d, closedMessage: e.target.value }))}
+              placeholder="Formulir ini sudah ditutup dan tidak lagi menerima jawaban."
+              className="w-full rounded-xl border border-slate-200 bg-white px-3 py-2 text-xs outline-none focus:border-[#3B82F6]"
+            />
+          </div>
+        </div>
+
+        {/* Pengumpulan Email & Salinan Jawaban */}
+        <div className="border-t border-slate-200/80 pt-3 space-y-3">
+          <h4 className="text-xs font-bold text-[#0A1F4D]">Pengumpulan Email &amp; Salinan Jawaban</h4>
+          <div>
+            <label className="block text-[11px] font-bold text-slate-600 mb-1">
+              Mode Pengumpulan Email
+            </label>
+            <select
+              value={draft.emailCollectionMode ?? "none"}
+              onChange={(e) =>
+                setDraft((d) => ({
+                  ...d,
+                  emailCollectionMode: e.target.value as EmailCollectionMode,
+                }))
+              }
+              className="w-full rounded-xl border border-slate-200 bg-white px-3 py-2 text-xs font-semibold outline-none focus:border-[#3B82F6]"
+            >
+              <option value="none">Tidak Mengumpulkan Email</option>
+              <option value="input">Email Diisi oleh Responden (Wajib &amp; Tervalidasi Format)</option>
+              <option value="google_verified">Email Terverifikasi melalui Akun Google (OAuth)</option>
+            </select>
+          </div>
+          {(draft.emailCollectionMode ?? "none") !== "none" && (
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
+              <label className="flex items-center gap-2 text-xs text-slate-700 cursor-pointer">
+                <input
+                  type="checkbox"
+                  checked={Boolean(draft.allowResponseCopy)}
+                  onChange={(e) =>
+                    setDraft((d) => ({ ...d, allowResponseCopy: e.target.checked }))
+                  }
+                  className="rounded"
+                />
+                Izinkan responden meminta salinan jawaban
+              </label>
+              <label className="flex items-center gap-2 text-xs text-slate-700 cursor-pointer">
+                <input
+                  type="checkbox"
+                  checked={Boolean(draft.autoSendResponseCopy)}
+                  onChange={(e) =>
+                    setDraft((d) => ({ ...d, autoSendResponseCopy: e.target.checked }))
+                  }
+                  className="rounded"
+                />
+                Kirim salinan jawaban otomatis ke email
+              </label>
+            </div>
+          )}
         </div>
         <div>
           <label className="block text-xs font-bold text-[#0A1F4D] mb-1">
@@ -591,13 +756,13 @@ export function FormsManager({ initialForms }: { initialForms: FormItem[] }) {
       <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
         <div>
           <p className="text-sm text-slate-500">
-            Buat dan kelola formulir dinamis yang dapat diisi oleh pengunjung website.
+            Buat dan kelola formulir online yang dapat diisi oleh pengunjung website.
           </p>
         </div>
         <button
           type="button"
           onClick={openAdd}
-          className="inline-flex items-center gap-2 rounded-full btn-genbi-glow px-5 py-2.5 text-xs font-bold text-white shrink-0"
+          className="inline-flex items-center justify-center gap-2 rounded-full btn-genbi-glow px-5 py-2.5 text-xs font-bold text-white shrink-0"
         >
           <Plus className="h-4 w-4" />
           Buat Formulir Baru
@@ -606,18 +771,12 @@ export function FormsManager({ initialForms }: { initialForms: FormItem[] }) {
 
       {/* Forms List */}
       {forms.length === 0 ? (
-        <div className="rounded-3xl border-2 border-dashed border-slate-200 py-20 text-center">
+        <div className="rounded-3xl border-2 border-dashed border-slate-200 py-16 px-4 text-center">
           <ClipboardList className="h-12 w-12 mx-auto mb-3 text-slate-300" />
           <p className="font-heading text-lg font-bold text-slate-500">Belum ada formulir</p>
-          <p className="mt-1 text-sm text-slate-400">Buat formulir pertama Anda</p>
-          <button
-            type="button"
-            onClick={openAdd}
-            className="mt-4 inline-flex items-center gap-2 rounded-full btn-genbi-glow px-5 py-2.5 text-xs font-bold text-white"
-          >
-            <Plus className="h-4 w-4" />
-            Buat Formulir Baru
-          </button>
+          <p className="mt-1 text-sm text-slate-400">
+            Gunakan tombol &ldquo;Buat Formulir Baru&rdquo; di atas untuk membuat formulir pertama Anda.
+          </p>
         </div>
       ) : (
         <div className="grid gap-4 grid-cols-1 sm:grid-cols-2">
@@ -637,7 +796,7 @@ export function FormsManager({ initialForms }: { initialForms: FormItem[] }) {
                   <button
                     type="button"
                     title="Pratinjau"
-                    onClick={() => window.open(`/formulir/${form.slug}`, "_blank")}
+                    onClick={() => window.open(`/form/${form.slug}`, "_blank")}
                     className="rounded-xl p-2 text-slate-400 hover:bg-[#F1F5FB] hover:text-[#0B4FA3]"
                   >
                     <Eye className="h-4 w-4" />
@@ -665,6 +824,11 @@ export function FormsManager({ initialForms }: { initialForms: FormItem[] }) {
                 <span className="rounded-full bg-[#F1F5FB] px-2.5 py-1 text-[11px] font-bold text-[#0B4FA3]">
                   {form.fields.length} pertanyaan
                 </span>
+                <span className="rounded-full bg-slate-100 px-2.5 py-1 text-[11px] font-bold text-slate-700">
+                  {form.enableResponseLimit && form.maxResponses
+                    ? `${responseCounts[form.id] ?? 0}/${form.maxResponses} respons`
+                    : `${responseCounts[form.id] ?? 0} respons`}
+                </span>
                 <button
                   type="button"
                   onClick={() => void toggleActive(form)}
@@ -674,7 +838,7 @@ export function FormsManager({ initialForms }: { initialForms: FormItem[] }) {
                       : "bg-slate-100 text-slate-500 border-slate-200"
                   }`}
                 >
-                  {form.isActive ? "● Aktif" : "○ Nonaktif"}
+                  {form.isActive ? "● Dipublikasikan" : "○ Draf"}
                 </button>
                 {!form.acceptingResponses && (
                   <span className="rounded-full bg-amber-50 px-2.5 py-1 text-[11px] font-bold text-amber-700 border border-amber-200">
@@ -685,7 +849,7 @@ export function FormsManager({ initialForms }: { initialForms: FormItem[] }) {
 
               <div className="flex items-center justify-between gap-2 pt-2 border-t border-slate-100 flex-wrap">
                 <span className="text-[11px] text-slate-400 truncate">
-                  /formulir/{form.slug}
+                  /form/{form.slug}
                 </span>
                 <button
                   type="button"

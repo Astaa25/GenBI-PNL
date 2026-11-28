@@ -517,6 +517,8 @@ export interface FormField {
   sortOrder: number;
 }
 
+export type EmailCollectionMode = "none" | "input" | "google_verified";
+
 export interface FormItem {
   id: string;
   slug: string;
@@ -530,6 +532,14 @@ export interface FormItem {
   showProgressBar: boolean;
   shuffleQuestions: boolean;
   spreadsheetUrl?: string;
+  enableDeadline?: boolean;
+  closeAt?: string;
+  enableResponseLimit?: boolean;
+  maxResponses?: number;
+  closedMessage?: string;
+  emailCollectionMode?: EmailCollectionMode;
+  allowResponseCopy?: boolean;
+  autoSendResponseCopy?: boolean;
   createdAt: string;
   updatedAt: string;
 }
@@ -540,6 +550,9 @@ export interface FormResponse {
   answers: Record<string, string | string[]>;
   submitterName?: string;
   submitterEmail?: string;
+  emailVerified?: boolean;
+  copyRequested?: boolean;
+  copySent?: boolean;
   submittedAt: string;
 }
 

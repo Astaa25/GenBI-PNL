@@ -144,7 +144,7 @@ export default async function TentangPage() {
             </h2>
           </Reveal>
 
-          <div className="grid gap-5 sm:grid-cols-2 lg:grid-cols-3">
+          <div className="grid gap-5 grid-cols-1 sm:grid-cols-2">
             {about.logoMeanings.map((item, idx) => (
               <Reveal key={item.id} delay={idx * 0.06}>
                 <TapBox className="h-full">
@@ -192,7 +192,7 @@ export default async function TentangPage() {
               {pageText.partnersCtaLabel}
             </SlideLink>
           </div>
-          <div className="grid gap-5 md:grid-cols-2">
+          <div className="grid gap-5 grid-cols-1 sm:grid-cols-2">
             {partners.map((partner) => (
               <TapBox key={partner.id}>
                 <PartnerLogoSlot partner={partner} />
@@ -210,7 +210,7 @@ export default async function TentangPage() {
                   Pembina GenBI Lhokseumawe &amp; Komisariat PNL
                 </h3>
               </div>
-              <div className="grid gap-4 grid-cols-2">
+              <div className="grid gap-4 grid-cols-1 sm:grid-cols-2">
                 {sortAdvisors(about.advisors).map((adv) => (
                   <TapBox key={adv.id}>
                     <div className="h-full rounded-2xl border border-[#0B4FA3]/15 bg-white p-5 sm:p-6 shadow-xs text-center flex flex-col items-center justify-center space-y-1.5">

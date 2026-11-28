@@ -1,10 +1,16 @@
 import { notFound } from "next/navigation";
 import { readLocalDatabase } from "@/lib/cms/local-store";
+import { evaluateFormAvailability } from "@/lib/cms/form-store";
+import { getServerVerifiedGoogleEmail } from "@/lib/cms/form-email-auth";
 import { PublicFormView } from "@/components/public/PublicFormView";
 
 export const dynamic = "force-dynamic";
 
-export async function generateMetadata({ params }: { params: Promise<{ slug: string }> }) {
+export async function generateMetadata({
+  params,
+}: {
+  params: Promise<{ slug: string }>;
+}) {
   const { slug } = await params;
   const db = await readLocalDatabase();
   const form = (db.forms ?? []).find((f) => f.slug === slug && f.isActive);
@@ -14,11 +20,27 @@ export async function generateMetadata({ params }: { params: Promise<{ slug: str
   };
 }
 
-export default async function PublicFormPage({ params }: { params: Promise<{ slug: string }> }) {
+export default async function PublicFormPage({
+  params,
+}: {
+  params: Promise<{ slug: string }>;
+}) {
   const { slug } = await params;
   const db = await readLocalDatabase();
   const form = (db.forms ?? []).find((f) => f.slug === slug && f.isActive);
   if (!form) notFound();
-  return <PublicFormView form={form} />;
-}
 
+  const availability = evaluateFormAvailability(form, db.formResponses ?? []);
+  const verifiedGoogle = await getServerVerifiedGoogleEmail();
+  const { spreadsheetUrl: _s, ...safeForm } = form;
+  void _s;
+
+  return (
+    <PublicFormView
+      form={safeForm}
+      availability={availability}
+      initialVerifiedGoogle={verifiedGoogle}
+      currentPath={`/formulir/${slug}`}
+    />
+  );
+}

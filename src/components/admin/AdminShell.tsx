@@ -87,7 +87,7 @@ const ADMIN_NAV: NavItem[] = [
   },
   {
     href: "/admin/forms",
-    label: "Formulir (GForm)",
+    label: "Formulir",
     icon: ClipboardList,
     roles: ["super_admin", "editor"],
   },
@@ -116,7 +116,7 @@ export function AdminShell({
   const pathname = usePathname();
   const router = useRouter();
   const [sidebarOpen, setSidebarOpen] = useState(false);
-  const lastActivityRef = useRef<number>(Date.now());
+  const lastActivityRef = useRef<number>(0);
   const loggingOutRef = useRef<boolean>(false);
 
   const visibleNav = ADMIN_NAV.filter(
@@ -139,6 +139,7 @@ export function AdminShell({
 
   useEffect(() => {
     const IDLE_LIMIT_MS = 15 * 60 * 1000; // 15 menit
+    lastActivityRef.current = Date.now();
     let lastPingAt = Date.now();
 
     const pingServer = async () => {
@@ -215,8 +216,11 @@ export function AdminShell({
             />
           </div>
           <div>
-            <p className="font-heading text-sm font-bold leading-tight">CMS GenBI PNL</p>
-            <p className="text-[11px] text-[#7DD3FC]">
+            <p className="font-heading text-sm font-bold leading-tight">Admin GenBI PNL</p>
+            <p className="text-[10px] text-blue-100/80 leading-tight mt-0.5">
+              Sistem Pengelolaan Website GenBI Komisariat PNL
+            </p>
+            <p className="text-[10px] text-[#7DD3FC] mt-0.5">
               {isSupabase ? "Supabase Cloud" : "Mode Lokal"}
             </p>
           </div>
@@ -274,7 +278,12 @@ export function AdminShell({
             onClick={(e) => e.stopPropagation()}
           >
             <div className="flex items-center justify-between pb-4 border-b border-white/10">
-              <span className="font-heading font-bold">CMS GenBI PNL</span>
+              <div>
+                <span className="font-heading font-bold block leading-tight">Admin GenBI PNL</span>
+                <span className="text-[10px] text-blue-100/80 block">
+                  Sistem Pengelolaan Website GenBI PNL
+                </span>
+              </div>
               <button
                 type="button"
                 onClick={() => setSidebarOpen(false)}

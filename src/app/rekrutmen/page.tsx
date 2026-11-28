@@ -143,7 +143,7 @@ export default async function RekrutmenPage() {
                 {recruitment.timelineTitle}
               </h3>
             </Reveal>
-            <div className="grid gap-4 md:grid-cols-2 lg:grid-cols-4">
+            <div className="grid gap-4 grid-cols-1 sm:grid-cols-2">
               {recruitment.timeline.map((step, idx) => (
                 <Reveal key={step.id} delay={idx * 0.06}>
                   <TapBox className="h-full">

@@ -1,5 +1,6 @@
 import { NextResponse } from "next/server";
 import { readLocalDatabase } from "@/lib/cms/local-store";
+import { evaluateFormAvailability } from "@/lib/cms/form-store";
 
 // GET /api/public/forms/[slug]
 export async function GET(
@@ -13,12 +14,11 @@ export async function GET(
     if (!form) {
       return NextResponse.json({ error: "Formulir tidak ditemukan." }, { status: 404 });
     }
-    // Strip spreadsheet url from public response
+    const availability = evaluateFormAvailability(form, db.formResponses ?? []);
     const { spreadsheetUrl: _s, ...publicForm } = form;
     void _s;
-    return NextResponse.json({ data: publicForm });
+    return NextResponse.json({ data: publicForm, availability });
   } catch {
     return NextResponse.json({ error: "Gagal memuat formulir." }, { status: 500 });
   }
 }
-

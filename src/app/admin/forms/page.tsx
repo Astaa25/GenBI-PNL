@@ -16,14 +16,19 @@ export default async function AdminFormsPage() {
     isSupabaseSchemaReady(),
   ]);
 
+  const responseCounts: Record<string, number> = {};
+  for (const r of db.formResponses ?? []) {
+    responseCounts[r.formId] = (responseCounts[r.formId] ?? 0) + 1;
+  }
+
   return (
     <AdminShell
       admin={admin}
       isSupabase={isSupabase}
-      title="Formulir Dinamis"
-      subtitle="Kelola formulir yang dapat diisi oleh pengunjung website, mirip Google Forms."
+      title="Formulir"
+      subtitle="Buat dan kelola formulir online untuk pendataan, pendaftaran, atau survei pengunjung website."
     >
-      <FormsManager initialForms={db.forms ?? []} />
+      <FormsManager initialForms={db.forms ?? []} responseCounts={responseCounts} />
     </AdminShell>
   );
 }
