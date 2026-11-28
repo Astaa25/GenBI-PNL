@@ -1,6 +1,6 @@
 "use client";
 
-import { useState } from "react";
+import { useCallback, useState } from "react";
 import { useRouter } from "next/navigation";
 import { Eye, Loader2, Pencil, Plus, Trash2, X } from "lucide-react";
 import type { Post, PostStatus } from "@/lib/types";
@@ -8,6 +8,7 @@ import { formatDateId, getStatusLabel, slugify } from "@/lib/utils";
 import { TiptapEditor } from "@/components/admin/TiptapEditor";
 import { RichHtmlContent } from "@/components/public/RichHtmlContent";
 import { ImageUploadField } from "@/components/admin/ImageUploadField";
+import { ActionToast, AdminModal, ConfirmDialog } from "@/components/admin/AdminDialog";
 
 const COVER_PRESETS = [
   "/images/covers/genbi-mengajar.svg",
@@ -28,9 +29,13 @@ export function PostsManager({
   const router = useRouter();
   const [posts, setPosts] = useState(initialPosts);
   const [editing, setEditing] = useState<Partial<Post> | null>(null);
+  const [deleteTarget, setDeleteTarget] = useState<Post | null>(null);
   const [previewOpen, setPreviewOpen] = useState(false);
   const [saving, setSaving] = useState(false);
+  const [deleting, setDeleting] = useState(false);
   const [feedback, setFeedback] = useState<string | null>(null);
+  const [toast, setToast] = useState<{ type: "ok" | "err"; text: string } | null>(null);
+  const closeToast = useCallback(() => setToast(null), []);
 
   const openNew = () => {
     setFeedback(null);
@@ -71,6 +76,7 @@ export function PostsManager({
       }
 
       const saved = json.data as Post;
+      const isEdit = Boolean(editing.id);
       setPosts((prev) => {
         const exists = prev.some((p) => p.id === saved.id);
         return exists
@@ -78,6 +84,10 @@ export function PostsManager({
           : [saved, ...prev];
       });
       setEditing(null);
+      setToast({
+        type: "ok",
+        text: isEdit ? `Artikel "${saved.title}" berhasil diperbarui.` : `Artikel "${saved.title}" berhasil disimpan.`,
+      });
       router.refresh();
     } catch {
       setFeedback("Gagal terhubung ke server.");
@@ -86,19 +96,29 @@ export function PostsManager({
     }
   };
 
-  const handleDelete = async (id: string) => {
-    if (!window.confirm("Yakin ingin menghapus artikel ini?")) return;
-    const res = await fetch(`/api/admin/posts?id=${encodeURIComponent(id)}`, {
-      method: "DELETE",
-    });
-    if (res.ok) {
-      setPosts((prev) => prev.filter((p) => p.id !== id));
-      router.refresh();
+  const handleDelete = async () => {
+    if (!deleteTarget) return;
+    setDeleting(true);
+    try {
+      const res = await fetch(`/api/admin/posts?id=${encodeURIComponent(deleteTarget.id)}`, {
+        method: "DELETE",
+      });
+      if (res.ok) {
+        setPosts((prev) => prev.filter((p) => p.id !== deleteTarget.id));
+        setToast({ type: "ok", text: `Artikel "${deleteTarget.title}" berhasil dihapus.` });
+        setDeleteTarget(null);
+        router.refresh();
+      } else {
+        setToast({ type: "err", text: "Gagal menghapus artikel." });
+      }
+    } finally {
+      setDeleting(false);
     }
   };
 
   return (
     <div className="space-y-6">
+      <ActionToast notice={toast} onClose={closeToast} />
       <div className="flex flex-wrap items-center justify-between gap-4">
         <p className="text-sm text-slate-600">
           Buat, sunting, jadwalkan, pratinjau, dan terbitkan berita atau artikel oleh tim BPH &amp; Pubsos.
@@ -113,32 +133,24 @@ export function PostsManager({
         </button>
       </div>
 
-      {editing && (
-        <form
-          onSubmit={handleSave}
-          className="rounded-3xl bg-white p-6 sm:p-8 border border-[#0B4FA3]/20 shadow-lg space-y-5"
-        >
-          <div className="flex items-center justify-between border-b border-slate-100 pb-4">
-            <h2 className="font-heading text-lg font-bold text-[#0A1F4D]">
-              {editing.id ? "Sunting Artikel" : "Artikel Baru"}
-            </h2>
-            <div className="flex items-center gap-2">
-              <button
-                type="button"
-                onClick={() => setPreviewOpen(true)}
-                className="inline-flex items-center gap-1.5 rounded-full bg-[#F1F5FB] px-3.5 py-1.5 text-xs font-bold text-[#0B4FA3] hover:bg-blue-100"
-              >
-                <Eye className="h-3.5 w-3.5" />
-                Pratinjau
-              </button>
-              <button
-                type="button"
-                onClick={() => setEditing(null)}
-                className="rounded-full p-1.5 text-slate-400 hover:bg-slate-100"
-              >
-                <X className="h-5 w-5" />
-              </button>
-            </div>
+      <AdminModal
+        open={Boolean(editing)}
+        title={editing?.id ? `Sunting Artikel: ${editing.title ?? ""}` : "Tulis Artikel Baru"}
+        subtitle="Gunakan editor di bawah untuk menyusun artikel berita atau publikasi."
+        onClose={() => setEditing(null)}
+        maxWidthClass="max-w-4xl"
+      >
+        {editing && (
+        <form onSubmit={handleSave} className="space-y-5">
+          <div className="flex items-center justify-end">
+            <button
+              type="button"
+              onClick={() => setPreviewOpen(true)}
+              className="inline-flex items-center gap-1.5 rounded-full bg-[#F1F5FB] px-3.5 py-1.5 text-xs font-bold text-[#0B4FA3] hover:bg-blue-100"
+            >
+              <Eye className="h-3.5 w-3.5" />
+              Pratinjau Artikel
+            </button>
           </div>
 
           {feedback && (
@@ -313,11 +325,12 @@ export function PostsManager({
               className="inline-flex items-center gap-2 rounded-full btn-genbi-glow px-6 py-2.5 text-xs font-bold text-white disabled:opacity-60"
             >
               {saving && <Loader2 className="h-3.5 w-3.5 animate-spin" />}
-              Simpan Artikel
+              {editing.id ? "Simpan Perubahan" : "Simpan Artikel"}
             </button>
           </div>
         </form>
-      )}
+        )}
+      </AdminModal>
 
       {/* Table List */}
       <div className="rounded-3xl bg-white border border-slate-200/80 shadow-sm overflow-hidden">
@@ -370,11 +383,12 @@ export function PostsManager({
                       </button>
                       <button
                         type="button"
-                        onClick={() => handleDelete(post.id)}
+                        onClick={() => setDeleteTarget(post)}
                         aria-label={`Hapus ${post.title}`}
-                        className="inline-flex items-center justify-center rounded-lg bg-rose-50 p-1.5 text-rose-700 hover:bg-rose-100"
+                        className="inline-flex items-center gap-1 rounded-lg bg-rose-50 px-2.5 py-1.5 text-xs font-semibold text-rose-700 hover:bg-rose-100"
                       >
                         <Trash2 className="h-3.5 w-3.5" />
+                        Hapus
                       </button>
                     </div>
                   </td>
@@ -417,6 +431,17 @@ export function PostsManager({
           </div>
         </div>
       )}
+
+      <ConfirmDialog
+        open={Boolean(deleteTarget)}
+        title="Hapus Artikel"
+        message={`Artikel "${deleteTarget?.title ?? ""}" akan dihapus secara permanen.`}
+        confirmLabel="Ya, Hapus"
+        danger
+        loading={deleting}
+        onConfirm={() => void handleDelete()}
+        onCancel={() => setDeleteTarget(null)}
+      />
     </div>
   );
 }

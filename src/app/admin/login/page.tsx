@@ -6,12 +6,17 @@ import { LoginForm } from "@/components/admin/LoginForm";
 
 export const dynamic = "force-dynamic";
 
-export default async function AdminLoginPage() {
+export default async function AdminLoginPage({
+  searchParams,
+}: {
+  searchParams?: Promise<{ reason?: string }>;
+}) {
   const admin = await getCurrentAdmin();
   if (admin) {
     redirect("/admin");
   }
 
+  const resolvedParams = searchParams ? await searchParams : {};
   const supabaseConfigured = isSupabaseConfigured();
   const isSupabase = await isSupabaseSchemaReady();
 
@@ -20,6 +25,7 @@ export default async function AdminLoginPage() {
       <LoginForm
         isSupabase={isSupabase}
         supabasePendingSetup={supabaseConfigured && !isSupabase}
+        idleExpired={resolvedParams.reason === "idle"}
       />
     </div>
   );

@@ -490,6 +490,59 @@ export interface AuditLog {
   createdAt: string;
 }
 
+// ─────────── Form Builder ───────────
+export type FormFieldType =
+  | "short_text"
+  | "paragraph"
+  | "multiple_choice"
+  | "checkbox"
+  | "dropdown"
+  | "date"
+  | "time"
+  | "file"
+  | "section_header";
+
+export interface FormFieldOption {
+  id: string;
+  label: string;
+}
+
+export interface FormField {
+  id: string;
+  type: FormFieldType;
+  label: string;
+  description?: string;
+  required: boolean;
+  options?: FormFieldOption[];
+  sortOrder: number;
+}
+
+export interface FormItem {
+  id: string;
+  slug: string;
+  title: string;
+  description?: string;
+  fields: FormField[];
+  isActive: boolean;
+  acceptingResponses: boolean;
+  confirmationMessage: string;
+  limitOneResponsePerUser: boolean;
+  showProgressBar: boolean;
+  shuffleQuestions: boolean;
+  spreadsheetUrl?: string;
+  createdAt: string;
+  updatedAt: string;
+}
+
+export interface FormResponse {
+  id: string;
+  formId: string;
+  answers: Record<string, string | string[]>;
+  submitterName?: string;
+  submitterEmail?: string;
+  submittedAt: string;
+}
+
 export interface CmsDatabase {
   settings: SiteSettings;
   profiles: AdminProfile[];
@@ -505,5 +558,7 @@ export interface CmsDatabase {
   messages: MessageItem[];
   mediaAssets: MediaAsset[];
   auditLogs: AuditLog[];
+  forms: FormItem[];
+  formResponses: FormResponse[];
 }
 

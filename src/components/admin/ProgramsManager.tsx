@@ -1,12 +1,13 @@
 "use client";
 
-import { useMemo, useState } from "react";
+import { useCallback, useMemo, useState } from "react";
 import { useRouter } from "next/navigation";
-import { Loader2, Pencil, Plus, Trash2, X } from "lucide-react";
+import { Loader2, Pencil, Plus, Trash2 } from "lucide-react";
 import type { GalleryPhoto, Program } from "@/lib/types";
 import { slugify } from "@/lib/utils";
 import { TiptapEditor } from "@/components/admin/TiptapEditor";
 import { ImageUploadField, MultiImageUploadField } from "@/components/admin/ImageUploadField";
+import { ActionToast, AdminModal, ConfirmDialog } from "@/components/admin/AdminDialog";
 
 const DEFAULT_PROGRAM_CATEGORIES = [
   "Pendidikan",
@@ -27,8 +28,12 @@ export function ProgramsManager({
   const router = useRouter();
   const [programs, setPrograms] = useState(initialPrograms);
   const [editing, setEditing] = useState<Partial<Program> | null>(null);
+  const [deleteTarget, setDeleteTarget] = useState<Program | null>(null);
   const [saving, setSaving] = useState(false);
+  const [deleting, setDeleting] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  const [toast, setToast] = useState<{ type: "ok" | "err"; text: string } | null>(null);
+  const closeToast = useCallback(() => setToast(null), []);
 
   const categoryOptions = useMemo(
     () =>
@@ -89,31 +94,46 @@ export function ProgramsManager({
         return;
       }
       const saved = json.data as Program;
+      const isEdit = Boolean(editing.id);
       setPrograms((prev) =>
         prev.some((p) => p.id === saved.id)
           ? prev.map((p) => (p.id === saved.id ? saved : p))
           : [saved, ...prev]
       );
       setEditing(null);
+      setToast({
+        type: "ok",
+        text: isEdit ? `Program "${saved.title}" berhasil diperbarui.` : `Program "${saved.title}" berhasil ditambahkan.`,
+      });
       router.refresh();
     } finally {
       setSaving(false);
     }
   };
 
-  const handleDelete = async (id: string) => {
-    if (!window.confirm("Hapus program ini?")) return;
-    const res = await fetch(`/api/admin/programs?id=${encodeURIComponent(id)}`, {
-      method: "DELETE",
-    });
-    if (res.ok) {
-      setPrograms((prev) => prev.filter((p) => p.id !== id));
-      router.refresh();
+  const handleDelete = async () => {
+    if (!deleteTarget) return;
+    setDeleting(true);
+    try {
+      const res = await fetch(`/api/admin/programs?id=${encodeURIComponent(deleteTarget.id)}`, {
+        method: "DELETE",
+      });
+      if (res.ok) {
+        setPrograms((prev) => prev.filter((p) => p.id !== deleteTarget.id));
+        setToast({ type: "ok", text: `Program "${deleteTarget.title}" berhasil dihapus.` });
+        setDeleteTarget(null);
+        router.refresh();
+      } else {
+        setToast({ type: "err", text: "Gagal menghapus program." });
+      }
+    } finally {
+      setDeleting(false);
     }
   };
 
   return (
     <div className="space-y-6">
+      <ActionToast notice={toast} onClose={closeToast} />
       <div className="flex justify-end">
         <button
           type="button"
@@ -125,19 +145,15 @@ export function ProgramsManager({
         </button>
       </div>
 
-      {editing && (
-        <form
-          onSubmit={handleSave}
-          className="rounded-3xl bg-white p-6 border border-[#0B4FA3]/20 shadow-lg space-y-4"
-        >
-          <div className="flex items-center justify-between border-b border-slate-100 pb-3">
-            <h2 className="font-heading text-lg font-bold text-[#0A1F4D]">
-              {editing.id ? "Sunting Program" : "Program Baru"}
-            </h2>
-            <button type="button" onClick={() => setEditing(null)}>
-              <X className="h-5 w-5 text-slate-400" />
-            </button>
-          </div>
+      <AdminModal
+        open={Boolean(editing)}
+        title={editing?.id ? `Sunting Program: ${editing.title ?? ""}` : "Tambah Program Kerja Baru"}
+        subtitle={editing?.id ? "Perbarui detail, foto, dan deskripsi program kerja." : "Tambahkan program kerja baru GenBI Komisariat PNL."}
+        onClose={() => setEditing(null)}
+        maxWidthClass="max-w-3xl"
+      >
+        {editing && (
+        <form onSubmit={handleSave} className="space-y-4">
           {error && <p className="text-xs text-rose-600">{error}</p>}
 
           <div className="grid gap-4 sm:grid-cols-2">
@@ -282,19 +298,29 @@ export function ProgramsManager({
                 Publikasikan
               </label>
             </div>
-            <button
-              type="submit"
-              disabled={saving}
-              className="inline-flex items-center gap-2 rounded-full btn-genbi-glow px-6 py-2.5 text-xs font-bold text-white"
-            >
-              {saving && <Loader2 className="h-3.5 w-3.5 animate-spin" />}
-              Simpan Program
-            </button>
+            <div className="flex items-center gap-2">
+              <button
+                type="button"
+                onClick={() => setEditing(null)}
+                className="rounded-full border border-slate-200 px-5 py-2.5 text-xs font-bold text-slate-600 hover:bg-slate-50"
+              >
+                Batal
+              </button>
+              <button
+                type="submit"
+                disabled={saving}
+                className="inline-flex items-center gap-2 rounded-full btn-genbi-glow px-6 py-2.5 text-xs font-bold text-white"
+              >
+                {saving && <Loader2 className="h-3.5 w-3.5 animate-spin" />}
+                {editing.id ? "Simpan Perubahan" : "Simpan Program"}
+              </button>
+            </div>
           </div>
         </form>
-      )}
+        )}
+      </AdminModal>
 
-      <div className="grid gap-4 md:grid-cols-2">
+      <div className="grid gap-4 grid-cols-1 sm:grid-cols-2">
         {programs.map((p) => (
           <div
             key={p.id}
@@ -312,29 +338,44 @@ export function ProgramsManager({
               </h3>
               <p className="mt-1 text-xs text-slate-600 line-clamp-2">{p.summary}</p>
             </div>
-            <div className="flex items-center justify-between pt-3 border-t border-slate-100 text-xs">
-              <span className="font-semibold text-[#0B4FA3]">{p.impactMetric}</span>
-              <div className="space-x-2">
+            <div className="flex items-center justify-between gap-2 pt-3 border-t border-slate-100 text-xs">
+              <span className="font-semibold text-[#0B4FA3] truncate">{p.impactMetric}</span>
+              <div className="flex items-center gap-2 shrink-0">
                 <button
                   type="button"
-                  onClick={() => setEditing(p)}
-                  className="inline-flex items-center gap-1 rounded-lg bg-[#F1F5FB] px-2.5 py-1.5 font-semibold text-[#0B4FA3]"
+                  onClick={() => {
+                    setError(null);
+                    setEditing(p);
+                  }}
+                  className="inline-flex items-center gap-1 rounded-lg bg-[#F1F5FB] px-2.5 py-1.5 font-semibold text-[#0B4FA3] hover:bg-blue-100"
                 >
                   <Pencil className="h-3.5 w-3.5" />
                   Edit
                 </button>
                 <button
                   type="button"
-                  onClick={() => handleDelete(p.id)}
-                  className="inline-flex items-center gap-1 rounded-lg bg-rose-50 px-2.5 py-1.5 font-semibold text-rose-700"
+                  onClick={() => setDeleteTarget(p)}
+                  className="inline-flex items-center gap-1 rounded-lg bg-rose-50 px-2.5 py-1.5 font-semibold text-rose-700 hover:bg-rose-100"
                 >
                   <Trash2 className="h-3.5 w-3.5" />
+                  Hapus
                 </button>
               </div>
             </div>
           </div>
         ))}
       </div>
+
+      <ConfirmDialog
+        open={Boolean(deleteTarget)}
+        title="Hapus Program Kerja"
+        message={`Program "${deleteTarget?.title ?? ""}" akan dihapus secara permanen dari daftar program kerja.`}
+        confirmLabel="Ya, Hapus"
+        danger
+        loading={deleting}
+        onConfirm={() => void handleDelete()}
+        onCancel={() => setDeleteTarget(null)}
+      />
     </div>
   );
 }

@@ -1,15 +1,20 @@
 "use client";
 
-import { useState } from "react";
+import { useCallback, useState } from "react";
 import { useRouter } from "next/navigation";
 import { Archive, Check, Download, MailOpen, Trash2 } from "lucide-react";
 import type { MessageItem, MessageStatus } from "@/lib/types";
 import { formatDateTimeId, getStatusLabel } from "@/lib/utils";
+import { ActionToast, ConfirmDialog } from "@/components/admin/AdminDialog";
 
 export function MessagesManager({ initialMessages }: { initialMessages: MessageItem[] }) {
   const router = useRouter();
   const [messages, setMessages] = useState(initialMessages);
   const [filter, setFilter] = useState<"all" | MessageStatus>("all");
+  const [deleteTarget, setDeleteTarget] = useState<MessageItem | null>(null);
+  const [deleting, setDeleting] = useState(false);
+  const [toast, setToast] = useState<{ type: "ok" | "err"; text: string } | null>(null);
+  const closeToast = useCallback(() => setToast(null), []);
 
   const updateStatus = async (id: string, status: MessageStatus) => {
     const res = await fetch("/api/admin/messages", {
@@ -19,18 +24,30 @@ export function MessagesManager({ initialMessages }: { initialMessages: MessageI
     });
     if (res.ok) {
       setMessages((prev) => prev.map((m) => (m.id === id ? { ...m, status } : m)));
+      setToast({ type: "ok", text: `Status pesan diperbarui menjadi "${getStatusLabel(status)}".` });
       router.refresh();
+    } else {
+      setToast({ type: "err", text: "Gagal memperbarui status pesan." });
     }
   };
 
-  const deleteMessage = async (id: string) => {
-    if (!window.confirm("Hapus pesan ini secara permanen?")) return;
-    const res = await fetch(`/api/admin/messages?id=${encodeURIComponent(id)}`, {
-      method: "DELETE",
-    });
-    if (res.ok) {
-      setMessages((prev) => prev.filter((m) => m.id !== id));
-      router.refresh();
+  const deleteMessage = async () => {
+    if (!deleteTarget) return;
+    setDeleting(true);
+    try {
+      const res = await fetch(`/api/admin/messages?id=${encodeURIComponent(deleteTarget.id)}`, {
+        method: "DELETE",
+      });
+      if (res.ok) {
+        setMessages((prev) => prev.filter((m) => m.id !== deleteTarget.id));
+        setToast({ type: "ok", text: `Pesan "${deleteTarget.subject}" berhasil dihapus.` });
+        setDeleteTarget(null);
+        router.refresh();
+      } else {
+        setToast({ type: "err", text: "Gagal menghapus pesan." });
+      }
+    } finally {
+      setDeleting(false);
     }
   };
 
@@ -39,6 +56,7 @@ export function MessagesManager({ initialMessages }: { initialMessages: MessageI
 
   return (
     <div className="space-y-6">
+      <ActionToast notice={toast} onClose={closeToast} />
       <div className="flex flex-wrap items-center justify-between gap-4">
         <div className="flex flex-wrap gap-2">
           {(["all", "unread", "read", "archived"] as const).map((status) => (
@@ -141,7 +159,7 @@ export function MessagesManager({ initialMessages }: { initialMessages: MessageI
               )}
               <button
                 type="button"
-                onClick={() => deleteMessage(msg.id)}
+                onClick={() => setDeleteTarget(msg)}
                 className="inline-flex items-center gap-1.5 rounded-full bg-rose-50 px-3.5 py-1.5 text-xs font-bold text-rose-700 hover:bg-rose-100"
               >
                 <Trash2 className="h-3.5 w-3.5" />
@@ -151,6 +169,17 @@ export function MessagesManager({ initialMessages }: { initialMessages: MessageI
           </div>
         ))}
       </div>
+
+      <ConfirmDialog
+        open={Boolean(deleteTarget)}
+        title="Hapus Pesan"
+        message={`Pesan "${deleteTarget?.subject ?? ""}" dari ${deleteTarget?.senderName ?? "pengirim"} akan dihapus secara permanen.`}
+        confirmLabel="Ya, Hapus"
+        danger
+        loading={deleting}
+        onConfirm={() => void deleteMessage()}
+        onCancel={() => setDeleteTarget(null)}
+      />
     </div>
   );
 }

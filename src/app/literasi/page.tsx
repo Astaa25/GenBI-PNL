@@ -28,7 +28,7 @@ export default async function LiterasiPage() {
         breadcrumbLabel={pageText.breadcrumbLabel}
       />
 
-      <section className="py-12 sm:py-20 bg-white">
+      <section className="py-12 sm:py-20 bg-white bg-tech-grid-white">
         <div className="mx-auto max-w-6xl px-4 sm:px-6 lg:px-8 space-y-8 sm:space-y-10">
           <Reveal>
             <div className="flex flex-col sm:flex-row items-center gap-5 rounded-3xl bg-[#F1F5FB] p-5 sm:p-6 border border-[#0B4FA3]/15">

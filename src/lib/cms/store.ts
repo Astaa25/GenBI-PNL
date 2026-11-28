@@ -150,6 +150,8 @@ export async function getPublicCmsData(): Promise<
       galleryItems: db.galleryItems.filter((g) => g.isPublished),
       achievements: db.achievements.filter((a) => a.isPublished),
       testimonials: db.testimonials.filter((t) => t.isPublished),
+      forms: (db.forms ?? []).filter((f) => f.isActive),
+      formResponses: [],
     };
   }
 
@@ -306,6 +308,8 @@ export async function getPublicCmsData(): Promise<
       avatarUrl: t.avatar_url ?? undefined,
       isPublished: t.is_published,
     })),
+    forms: [],
+    formResponses: [],
   };
 }
 
@@ -488,6 +492,8 @@ export async function getAdminCmsData(): Promise<CmsDatabase> {
       metadata: a.metadata ?? undefined,
       createdAt: a.created_at,
     })),
+    forms: [],
+    formResponses: [],
   };
 }
 

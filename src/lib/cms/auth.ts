@@ -6,7 +6,7 @@ import { readLocalDatabase } from "@/lib/cms/local-store";
 import type { AdminProfile, AdminRole } from "@/lib/types";
 
 export const LOCAL_SESSION_COOKIE = "genbi_local_session";
-const IDLE_TIMEOUT_MS = 30 * 60 * 1000; // 30 minutes
+export const IDLE_TIMEOUT_MS = 15 * 60 * 1000; // 15 minutes idle timeout
 const MAX_SESSION_MS = 8 * 60 * 60 * 1000; // 8 hours
 
 interface LocalSessionPayload {

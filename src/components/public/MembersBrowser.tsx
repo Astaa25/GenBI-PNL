@@ -16,7 +16,7 @@ import {
 import { DivisionIcon, InstagramIcon } from "@/components/ui/BrandIcons";
 import { SlideLink } from "@/components/ui/PageTransition";
 import type { AdvisorItem, Division, Member, MemberPeriodConfig } from "@/lib/types";
-import { getInitials } from "@/lib/utils";
+import { getInitials, sortAdvisors, sortMembersByHierarchy } from "@/lib/utils";
 
 interface OrgChartConfig {
   badge?: string;
@@ -123,9 +123,15 @@ export function MembersBrowser({
     return set;
   }, [members, activeConfig]);
 
+  const orderedAdvisors = useMemo(() => sortAdvisors(advisors), [advisors]);
+
   const periodMembers = useMemo(
-    () => members.filter((m) => m.cohortPeriod === selectedPeriod),
-    [members, selectedPeriod]
+    () =>
+      sortMembersByHierarchy(
+        members.filter((m) => m.cohortPeriod === selectedPeriod),
+        divisions
+      ),
+    [members, selectedPeriod, divisions]
   );
 
   const filteredMembers = useMemo(
@@ -173,7 +179,10 @@ export function MembersBrowser({
   );
 
   const allDivisionGroups = useMemo(
-    () => divisions.filter((d) => d.slug !== "bph"),
+    () =>
+      [...divisions.filter((d) => d.slug !== "bph")].sort(
+        (a, b) => a.sortOrder - b.sortOrder
+      ),
     [divisions]
   );
 
@@ -365,7 +374,7 @@ export function MembersBrowser({
               bphMembers={periodBphAll}
               divisions={allDivisionGroups}
               periodMembers={periodMembers}
-              advisors={advisors}
+              advisors={orderedAdvisors}
               config={orgChartConfig}
               onJumpToBph={() => scrollToSection("section-bph", bphDivision?.name)}
               onJumpToDivision={(div) =>
@@ -543,17 +552,15 @@ export function MembersBrowser({
                 <X className="h-4 w-4" />
               </button>
 
-              <div className="relative aspect-[4/3] w-full bg-gradient-to-br from-[#0A1F4D] via-[#0B4FA3] to-[#2563EB]">
+              <div className="relative flex w-full items-center justify-center bg-gradient-to-br from-[#0A1F4D] via-[#0B4FA3] to-[#2563EB] p-3">
                 {selectedMember.member.photoUrl ? (
-                  <Image
+                  <img
                     src={selectedMember.member.photoUrl}
                     alt={selectedMember.member.fullName}
-                    fill
-                    unoptimized
-                    className="object-cover object-top"
+                    className="max-h-[60vh] w-auto max-w-full rounded-2xl object-contain shadow-lg"
                   />
                 ) : (
-                  <div className="flex h-full w-full flex-col items-center justify-center p-6 text-white">
+                  <div className="flex h-48 w-full flex-col items-center justify-center p-6 text-white">
                     <div className="flex h-24 w-24 items-center justify-center rounded-full border border-white/25 bg-white/15 font-heading text-3xl font-extrabold">
                       {getInitials(selectedMember.member.fullName)}
                     </div>

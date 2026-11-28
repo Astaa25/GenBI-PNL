@@ -7,6 +7,7 @@ import { PageHeroHeader } from "@/components/public/PageHeroHeader";
 import { PartnerLogoSlot } from "@/components/ui/PartnerLogoSlot";
 import { Reveal, TapBox } from "@/components/ui/MotionPrimitives";
 import { SlideLink } from "@/components/ui/PageTransition";
+import { sortAdvisors } from "@/lib/utils";
 
 export const dynamic = "force-dynamic";
 
@@ -32,7 +33,7 @@ export default async function TentangPage() {
       />
 
       {/* Sejarah & Identitas */}
-      <section className="py-14 sm:py-20 bg-white">
+      <section className="py-14 sm:py-20 bg-white bg-tech-grid-white">
         <div className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
           <div className="grid gap-10 lg:gap-12 lg:grid-cols-12 items-center">
             <Reveal className="lg:col-span-7 space-y-5">
@@ -79,7 +80,7 @@ export default async function TentangPage() {
       </section>
 
       {/* Visi & Misi */}
-      <section className="py-14 sm:py-20 bg-[#F1F5FB]">
+      <section className="py-14 sm:py-20 bg-[#F1F5FB] bg-tech-grid-light">
         <div className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8 grid gap-8 lg:grid-cols-12">
           <Reveal className="lg:col-span-5">
             <TapBox className="h-full">
@@ -131,7 +132,7 @@ export default async function TentangPage() {
       </section>
 
       {/* Makna Logo */}
-      <section className="py-14 sm:py-20 bg-white">
+      <section className="py-14 sm:py-20 bg-white bg-tech-grid-white">
         <div className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
           <Reveal className="max-w-2xl mb-10">
             <span className="text-xs font-bold uppercase tracking-widest text-[#0B4FA3]">
@@ -172,7 +173,7 @@ export default async function TentangPage() {
       </section>
 
       {/* Mitra PNL & BI */}
-      <section className="py-14 sm:py-20 bg-[#F1F5FB]">
+      <section className="py-14 sm:py-20 bg-[#F1F5FB] bg-tech-grid-light">
         <div className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
           <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-4 mb-8">
             <div>
@@ -206,11 +207,11 @@ export default async function TentangPage() {
                   Pembina Resmi
                 </span>
                 <h3 className="mt-0.5 font-heading text-xl sm:text-2xl font-extrabold text-[#0A1F4D]">
-                  Pembina Komisariat PNL &amp; GenBI Lhokseumawe
+                  Pembina GenBI Lhokseumawe &amp; Komisariat PNL
                 </h3>
               </div>
-              <div className="grid gap-4 sm:grid-cols-2">
-                {about.advisors.map((adv) => (
+              <div className="grid gap-4 grid-cols-2">
+                {sortAdvisors(about.advisors).map((adv) => (
                   <TapBox key={adv.id}>
                     <div className="h-full rounded-2xl border border-[#0B4FA3]/15 bg-white p-5 sm:p-6 shadow-xs text-center flex flex-col items-center justify-center space-y-1.5">
                       <span className="inline-block rounded-full bg-[#F1F5FB] px-3 py-0.5 text-[11px] font-bold text-[#0B4FA3]">

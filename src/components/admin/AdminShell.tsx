@@ -1,6 +1,6 @@
 "use client";
 
-import { useState, type ReactNode } from "react";
+import { useCallback, useEffect, useRef, useState, type ReactNode } from "react";
 import Link from "next/link";
 import Image from "next/image";
 import { usePathname, useRouter } from "next/navigation";
@@ -8,11 +8,11 @@ import {
   Award,
   BookOpen,
   Calendar,
+  ClipboardList,
   ExternalLink,
   FileText,
   FolderKanban,
   History,
-  ImageIcon,
   Images,
   LayoutDashboard,
   LogOut,
@@ -85,7 +85,12 @@ const ADMIN_NAV: NavItem[] = [
     icon: MessageSquare,
     roles: ["super_admin", "editor"],
   },
-  { href: "/admin/media", label: "Pustaka Media", icon: ImageIcon },
+  {
+    href: "/admin/forms",
+    label: "Formulir (GForm)",
+    icon: ClipboardList,
+    roles: ["super_admin", "editor"],
+  },
   {
     href: "/admin/users",
     label: "Pengguna Admin",
@@ -111,16 +116,89 @@ export function AdminShell({
   const pathname = usePathname();
   const router = useRouter();
   const [sidebarOpen, setSidebarOpen] = useState(false);
+  const lastActivityRef = useRef<number>(Date.now());
+  const loggingOutRef = useRef<boolean>(false);
 
   const visibleNav = ADMIN_NAV.filter(
     (item) => !item.roles || item.roles.includes(admin.role)
   );
 
-  const handleLogout = async () => {
-    await fetch("/api/admin/logout", { method: "POST" });
-    router.push("/admin/login");
-    router.refresh();
-  };
+  const handleLogout = useCallback(
+    async (idle = false) => {
+      if (loggingOutRef.current) return;
+      loggingOutRef.current = true;
+      try {
+        await fetch("/api/admin/logout", { method: "POST" });
+      } finally {
+        router.replace(idle ? "/admin/login?reason=idle" : "/admin/login");
+        router.refresh();
+      }
+    },
+    [router]
+  );
+
+  useEffect(() => {
+    const IDLE_LIMIT_MS = 15 * 60 * 1000; // 15 menit
+    let lastPingAt = Date.now();
+
+    const pingServer = async () => {
+      try {
+        const res = await fetch("/api/admin/session/ping", { method: "POST" });
+        if (res.status === 401) {
+          void handleLogout(true);
+        }
+      } catch {
+        // abaikan gangguan jaringan sementara
+      }
+    };
+
+    const markActivity = () => {
+      if (document.visibilityState === "visible") {
+        const now = Date.now();
+        lastActivityRef.current = now;
+        if (now - lastPingAt >= 60_000) {
+          lastPingAt = now;
+          void pingServer();
+        }
+      }
+    };
+
+    const checkIdle = () => {
+      if (Date.now() - lastActivityRef.current >= IDLE_LIMIT_MS) {
+        void handleLogout(true);
+      }
+    };
+
+    const onVisibilityOrFocus = () => {
+      checkIdle();
+      if (document.visibilityState === "visible" && !loggingOutRef.current) {
+        const now = Date.now();
+        lastActivityRef.current = now;
+        lastPingAt = now;
+        void pingServer();
+      }
+    };
+
+    const events: Array<keyof WindowEventMap> = [
+      "mousemove",
+      "mousedown",
+      "keydown",
+      "scroll",
+      "touchstart",
+    ];
+    events.forEach((ev) => window.addEventListener(ev, markActivity, { passive: true }));
+    document.addEventListener("visibilitychange", onVisibilityOrFocus);
+    window.addEventListener("focus", onVisibilityOrFocus);
+
+    const timer = window.setInterval(checkIdle, 15_000);
+
+    return () => {
+      events.forEach((ev) => window.removeEventListener(ev, markActivity));
+      document.removeEventListener("visibilitychange", onVisibilityOrFocus);
+      window.removeEventListener("focus", onVisibilityOrFocus);
+      window.clearInterval(timer);
+    };
+  }, [handleLogout]);
 
   return (
     <div className="min-h-screen bg-[#F1F5FB] text-[#0A1F4D] flex">
@@ -176,7 +254,7 @@ export function AdminShell({
           </div>
           <button
             type="button"
-            onClick={handleLogout}
+            onClick={() => void handleLogout(false)}
             className="flex w-full items-center justify-center gap-2 rounded-xl bg-white/10 px-3 py-2 text-xs font-semibold text-white hover:bg-rose-500/80 transition-colors"
           >
             <LogOut className="h-4 w-4" />
@@ -230,7 +308,7 @@ export function AdminShell({
             </nav>
             <button
               type="button"
-              onClick={handleLogout}
+              onClick={() => void handleLogout(false)}
               className="flex items-center justify-center gap-2 rounded-xl bg-white/10 px-3 py-2.5 text-xs font-semibold text-white"
             >
               <LogOut className="h-4 w-4" />

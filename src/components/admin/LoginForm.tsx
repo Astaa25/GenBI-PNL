@@ -10,9 +10,11 @@ import { createSupabaseBrowserClient } from "@/lib/supabase/client";
 export function LoginForm({
   isSupabase,
   supabasePendingSetup = false,
+  idleExpired = false,
 }: {
   isSupabase: boolean;
   supabasePendingSetup?: boolean;
+  idleExpired?: boolean;
 }) {
   const router = useRouter();
   const [email, setEmail] = useState("");
@@ -81,6 +83,12 @@ export function LoginForm({
             </p>
           </div>
         </div>
+
+        {idleExpired && (
+          <div className="mb-4 rounded-xl bg-amber-50 border border-amber-200 p-3 text-xs font-medium text-amber-900">
+            Sesi Anda otomatis berakhir karena tidak ada aktivitas selama 15 menit. Silakan masuk kembali.
+          </div>
+        )}
 
         {supabasePendingSetup && (
           <div className="mb-4 rounded-xl bg-amber-50 border border-amber-200 p-3 text-xs text-amber-900 leading-relaxed">

@@ -1,10 +1,11 @@
 "use client";
 
-import { useState } from "react";
+import { useCallback, useState } from "react";
 import { useRouter } from "next/navigation";
-import { Loader2, Plus, Trash2, X } from "lucide-react";
+import { Loader2, Plus, Trash2 } from "lucide-react";
 import type { AdminProfile, AdminRole } from "@/lib/types";
 import { getRoleLabel } from "@/lib/utils";
+import { ActionToast, AdminModal, ConfirmDialog } from "@/components/admin/AdminDialog";
 
 export function UsersManager({
   initialProfiles,
@@ -18,8 +19,12 @@ export function UsersManager({
   const router = useRouter();
   const [profiles, setProfiles] = useState(initialProfiles);
   const [creating, setCreating] = useState(false);
+  const [deleteTarget, setDeleteTarget] = useState<AdminProfile | null>(null);
   const [saving, setSaving] = useState(false);
+  const [deleting, setDeleting] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  const [toast, setToast] = useState<{ type: "ok" | "err"; text: string } | null>(null);
+  const closeToast = useCallback(() => setToast(null), []);
   const [form, setForm] = useState({
     id: "",
     fullName: "",
@@ -44,8 +49,10 @@ export function UsersManager({
         setError(json.error || "Gagal menambahkan akun admin.");
         return;
       }
-      setProfiles((prev) => [...prev, json.data as AdminProfile]);
+      const created = json.data as AdminProfile;
+      setProfiles((prev) => [...prev, created]);
       setCreating(false);
+      setToast({ type: "ok", text: `Akun admin "${created.fullName}" berhasil ditambahkan.` });
       setForm({
         id: "",
         fullName: "",
@@ -71,30 +78,39 @@ export function UsersManager({
       setProfiles((prev) =>
         prev.map((p) => (p.id === id ? { ...p, role, isActive } : p))
       );
+      setToast({ type: "ok", text: "Peran / status akun admin berhasil diperbarui." });
       router.refresh();
     } else {
       const json = await res.json().catch(() => ({}));
-      setError(json.error || "Gagal memperbarui akun admin.");
+      setToast({ type: "err", text: json.error || "Gagal memperbarui akun admin." });
     }
   };
 
-  const handleDelete = async (id: string) => {
-    if (!window.confirm("Hapus akun admin ini?")) return;
+  const handleDelete = async () => {
+    if (!deleteTarget) return;
+    setDeleting(true);
     setError(null);
-    const res = await fetch(`/api/admin/users?id=${encodeURIComponent(id)}`, {
-      method: "DELETE",
-    });
-    if (res.ok) {
-      setProfiles((prev) => prev.filter((p) => p.id !== id));
-      router.refresh();
-    } else {
-      const json = await res.json().catch(() => ({}));
-      setError(json.error || "Gagal menghapus akun admin.");
+    try {
+      const res = await fetch(`/api/admin/users?id=${encodeURIComponent(deleteTarget.id)}`, {
+        method: "DELETE",
+      });
+      if (res.ok) {
+        setProfiles((prev) => prev.filter((p) => p.id !== deleteTarget.id));
+        setToast({ type: "ok", text: `Akun admin "${deleteTarget.fullName}" berhasil dihapus.` });
+        setDeleteTarget(null);
+        router.refresh();
+      } else {
+        const json = await res.json().catch(() => ({}));
+        setToast({ type: "err", text: json.error || "Gagal menghapus akun admin." });
+      }
+    } finally {
+      setDeleting(false);
     }
   };
 
   return (
     <div className="space-y-6">
+      <ActionToast notice={toast} onClose={closeToast} />
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 rounded-2xl bg-blue-50 border border-blue-200 p-4 text-xs text-[#0A1F4D]">
         <span>
           <strong>Hak Akses BPH &amp; Pubsos:</strong>{" "}
@@ -106,7 +122,7 @@ export function UsersManager({
           type="button"
           onClick={() => {
             setError(null);
-            setCreating((prev) => !prev);
+            setCreating(true);
           }}
           className="inline-flex items-center gap-1.5 rounded-full btn-genbi-glow px-4 py-2 text-xs font-bold text-white shrink-0"
         >
@@ -115,25 +131,19 @@ export function UsersManager({
         </button>
       </div>
 
-      {error && (
-        <div className="rounded-xl bg-rose-50 border border-rose-200 p-3 text-xs font-medium text-rose-700">
-          {error}
-        </div>
-      )}
-
-      {creating && (
-        <form
-          onSubmit={handleCreate}
-          className="rounded-3xl bg-white p-6 border border-[#0B4FA3]/20 shadow-lg space-y-4"
-        >
-          <div className="flex items-center justify-between border-b border-slate-100 pb-3">
-            <h2 className="font-heading text-base font-bold text-[#0A1F4D]">
-              Akun Admin Baru (BPH / Pubsos)
-            </h2>
-            <button type="button" onClick={() => setCreating(false)}>
-              <X className="h-5 w-5 text-slate-400" />
-            </button>
-          </div>
+      <AdminModal
+        open={creating}
+        title="Tambah Akun Admin Baru"
+        subtitle="Tambahkan pengurus BPH atau Editor Pubsos yang dapat mengakses dashboard CMS."
+        onClose={() => setCreating(false)}
+        maxWidthClass="max-w-xl"
+      >
+        <form onSubmit={handleCreate} className="space-y-4">
+          {error && (
+            <div className="rounded-xl bg-rose-50 border border-rose-200 p-3 text-xs font-medium text-rose-700">
+              {error}
+            </div>
+          )}
           <div className="grid gap-3 sm:grid-cols-2">
             <input
               type="text"
@@ -194,7 +204,14 @@ export function UsersManager({
               />
             )}
           </div>
-          <div className="flex justify-end">
+          <div className="flex justify-end gap-2">
+            <button
+              type="button"
+              onClick={() => setCreating(false)}
+              className="rounded-full border border-slate-200 px-5 py-2.5 text-xs font-bold text-slate-600 hover:bg-slate-50"
+            >
+              Batal
+            </button>
             <button
               type="submit"
               disabled={saving}
@@ -205,7 +222,7 @@ export function UsersManager({
             </button>
           </div>
         </form>
-      )}
+      </AdminModal>
 
       <div className="rounded-3xl bg-white border border-slate-200/80 shadow-sm overflow-hidden">
         <div className="overflow-x-auto">
@@ -259,11 +276,12 @@ export function UsersManager({
                     {p.id !== currentAdminId && (
                       <button
                         type="button"
-                        onClick={() => handleDelete(p.id)}
-                        className="rounded-lg bg-rose-50 p-1.5 text-rose-700 hover:bg-rose-100"
+                        onClick={() => setDeleteTarget(p)}
+                        className="inline-flex items-center gap-1 rounded-lg bg-rose-50 px-2.5 py-1.5 text-xs font-semibold text-rose-700 hover:bg-rose-100"
                         title="Hapus akun admin"
                       >
                         <Trash2 className="h-3.5 w-3.5" />
+                        <span className="hidden sm:inline">Hapus</span>
                       </button>
                     )}
                   </td>
@@ -273,6 +291,17 @@ export function UsersManager({
           </table>
         </div>
       </div>
+
+      <ConfirmDialog
+        open={Boolean(deleteTarget)}
+        title="Hapus Akun Admin"
+        message={`Akun admin "${deleteTarget?.fullName ?? ""}" (${deleteTarget?.email ?? ""}) akan dihapus dan tidak dapat mengakses panel admin lagi.`}
+        confirmLabel="Ya, Hapus"
+        danger
+        loading={deleting}
+        onConfirm={() => void handleDelete()}
+        onCancel={() => setDeleteTarget(null)}
+      />
     </div>
   );
 }

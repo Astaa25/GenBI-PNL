@@ -35,7 +35,7 @@ export default async function KontakPage() {
         breadcrumbLabel={pageText.breadcrumbLabel}
       />
 
-      <section className="py-12 sm:py-20 bg-[#F1F5FB]">
+      <section className="py-12 sm:py-20 bg-[#F1F5FB] bg-tech-grid-light">
         <div className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8 grid gap-8 lg:gap-10 lg:grid-cols-12 items-start">
           <div className="lg:col-span-5 space-y-5">
             <Reveal>

@@ -1,6 +1,6 @@
 import { clsx, type ClassValue } from "clsx";
 import { twMerge } from "tailwind-merge";
-import type { EventStatus } from "@/lib/types";
+import type { AdvisorItem, Division, EventStatus, Member } from "@/lib/types";
 
 export function cn(...inputs: ClassValue[]) {
   return twMerge(clsx(inputs));
@@ -123,6 +123,73 @@ export function sortEventsByProximity<
 
     // Upcoming: soonest first; Completed/Cancelled: most recent (closest to today) first
     return a.status === "upcoming" ? tA - tB : tB - tA;
+  });
+}
+
+/**
+ * Mengurutkan pembina agar Pembina GenBI Lhokseumawe (KPw Bank Indonesia)
+ * selalu berada di posisi paling awal (lebih tinggi), diikuti Pembina Komisariat PNL.
+ */
+export function sortAdvisors(advisors: AdvisorItem[] = []): AdvisorItem[] {
+  const getRank = (adv: AdvisorItem) => {
+    const role = adv.roleLabel.toLowerCase();
+    const inst = adv.institution.toLowerCase();
+    if (role.includes("lhokseumawe") && !role.includes("komisariat") && !role.includes("pnl")) {
+      return 0;
+    }
+    if (inst.includes("bank indonesia")) return 0;
+    if (role.includes("komisariat") || role.includes("pnl") || inst.includes("politeknik")) {
+      return 1;
+    }
+    return 2;
+  };
+  return [...advisors].sort((a, b) => getRank(a) - getRank(b));
+}
+
+function getMemberRoleRank(member: Member): number {
+  const role = member.roleTitle.toLowerCase();
+  if (member.isBph) {
+    if (role.includes("ketua umum") || role === "ketua") return 0;
+    if (role.includes("wakil ketua")) return 1;
+    if (role.includes("sekretaris umum") || role.startsWith("sekretaris")) return 2;
+    if (role.includes("wakil sekretaris")) return 3;
+    if (role.includes("bendahara umum") || role.startsWith("bendahara")) return 4;
+    if (role.includes("wakil bendahara")) return 5;
+    return 6;
+  }
+  if (role.startsWith("ketua ") || role.includes("kadiv") || role.includes("koordinator")) return 0;
+  if (role.startsWith("wakil ")) return 1;
+  if (role.startsWith("sekretaris")) return 2;
+  if (role.startsWith("bendahara")) return 3;
+  return 4;
+}
+
+/**
+ * Mengurutkan pengurus berdasarkan struktur organisasi:
+ * BPH -> Kadiv Divisi 1 -> Anggota Divisi 1 -> Kadiv Divisi 2 -> Anggota Divisi 2 -> dst.
+ */
+export function sortMembersByHierarchy(
+  members: Member[],
+  divisions: Division[] = []
+): Member[] {
+  const divOrderMap = new Map<string, number>();
+  [...divisions]
+    .sort((a, b) => a.sortOrder - b.sortOrder)
+    .forEach((d, idx) => {
+      divOrderMap.set(d.name.toLowerCase(), d.slug === "bph" ? -1 : idx);
+    });
+
+  return [...members].sort((a, b) => {
+    const divA = a.isBph ? -1 : (divOrderMap.get(a.divisionName.toLowerCase()) ?? 99);
+    const divB = b.isBph ? -1 : (divOrderMap.get(b.divisionName.toLowerCase()) ?? 99);
+    if (divA !== divB) return divA - divB;
+
+    const rankA = getMemberRoleRank(a);
+    const rankB = getMemberRoleRank(b);
+    if (rankA !== rankB) return rankA - rankB;
+
+    if (a.sortOrder !== b.sortOrder) return a.sortOrder - b.sortOrder;
+    return a.fullName.localeCompare(b.fullName, "id");
   });
 }
 

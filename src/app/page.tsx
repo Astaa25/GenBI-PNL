@@ -174,7 +174,7 @@ export default async function HomePage() {
       )}
 
       {/* 3. STATISTIK DAMPAK */}
-      <section className="py-14 sm:py-20 bg-white">
+      <section className="py-14 sm:py-20 bg-white bg-tech-grid-white">
         <div className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
           <div className="grid grid-cols-2 lg:grid-cols-4 gap-3.5 sm:gap-6">
             {[
@@ -293,7 +293,7 @@ export default async function HomePage() {
       </section>
 
       {/* 5. BERITA TERBARU */}
-      <section className="py-16 sm:py-24 bg-white">
+      <section className="py-16 sm:py-24 bg-white bg-tech-grid-white">
         <div className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
           <div className="flex flex-col md:flex-row md:items-end justify-between gap-4 mb-10">
             <Reveal>
@@ -519,7 +519,7 @@ export default async function HomePage() {
       </section>
 
       {/* 8. MITRA & CTA REKRUTMEN */}
-      <section className="py-16 sm:py-24 bg-white">
+      <section className="py-16 sm:py-24 bg-white bg-tech-grid-white">
         <div className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8 space-y-14">
           <div>
             <Reveal className="text-center max-w-2xl mx-auto mb-8">

@@ -14,14 +14,42 @@ import { ContactTab } from "@/components/admin/settings/ContactTab";
 
 type TabId = "logos" | "home" | "contact" | "mascot" | "recruitment" | "about" | "pages";
 
-const TABS: Array<{ id: TabId; label: string }> = [
-  { id: "logos", label: "Logo Brand, PNL & BI" },
-  { id: "home", label: "Hero, Statistik & Beranda" },
-  { id: "contact", label: "Kontak, Footer & Medsos" },
-  { id: "mascot", label: "Maskot (Nama, Filosofi & Pemandu)" },
-  { id: "recruitment", label: "Info Beasiswa BI" },
-  { id: "about", label: "Tentang, Visi Misi & Divisi" },
-  { id: "pages", label: "Teks Semua Halaman & Navbar/Footer" },
+const TABS: Array<{ id: TabId; label: string; desc: string }> = [
+  {
+    id: "logos",
+    label: "Logo Brand, PNL & BI",
+    desc: "Mengatur logo emblem, logo lengkap navbar/footer, serta logo institusi mitra (Bank Indonesia & PNL).",
+  },
+  {
+    id: "home",
+    label: "Hero, Statistik & Beranda",
+    desc: "Mengatur judul utama halaman depan (Beranda), tombol CTA, angka statistik capaian, dan teks per bagian beranda.",
+  },
+  {
+    id: "contact",
+    label: "Kontak, Footer & Medsos",
+    desc: "Mengatur email resmi, nomor WhatsApp, alamat sekretariat, tautan media sosial, dan informasi di bagian Footer.",
+  },
+  {
+    id: "mascot",
+    label: "Maskot (Nama, Filosofi & Pemandu)",
+    desc: "Mengatur nama maskot, filosofi, 3 pose gambar, serta teks asisten pemandu Sobat GenBI.",
+  },
+  {
+    id: "recruitment",
+    label: "Info Beasiswa BI",
+    desc: "Mengatur status pendaftaran beasiswa, manfaat, persyaratan, linimasa seleksi, dan FAQ pada halaman Rekrutmen.",
+  },
+  {
+    id: "about",
+    label: "Tentang, Visi Misi & Divisi",
+    desc: "Mengatur sejarah GenBI PNL, visi misi, makna logo, daftar pembina resmi, serta daftar divisi organisasi.",
+  },
+  {
+    id: "pages",
+    label: "Teks Semua Halaman & Navbar/Footer",
+    desc: "Mengatur label menu navigasi, judul & subjudul hero di seluruh halaman publik, serta teks splash screen.",
+  },
 ];
 
 export function SettingsManager({
@@ -111,7 +139,7 @@ export function SettingsManager({
 
   return (
     <div className="space-y-6">
-      <div className="flex flex-wrap gap-2">
+      <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-4 gap-2">
         {TABS.map((t) => (
           <button
             key={t.id}
@@ -120,7 +148,7 @@ export function SettingsManager({
               setTab(t.id);
               setStatus(null);
             }}
-            className={`rounded-full px-4 py-2 text-xs sm:text-sm font-semibold transition-all ${
+            className={`rounded-2xl px-3.5 py-2.5 text-xs font-semibold transition-all text-left leading-tight ${
               tab === t.id
                 ? "bg-[#0B4FA3] text-white shadow"
                 : "bg-white text-slate-700 border border-slate-200 hover:bg-blue-50"
@@ -130,6 +158,17 @@ export function SettingsManager({
           </button>
         ))}
       </div>
+
+      {(() => {
+        const activeTab = TABS.find((t) => t.id === tab);
+        if (!activeTab) return null;
+        return (
+          <div className="rounded-2xl bg-blue-50/80 border border-[#0B4FA3]/15 px-4 py-3 text-xs text-[#0A1F4D]">
+            <span className="font-bold">{activeTab.label}:</span>{" "}
+            <span className="text-slate-600">{activeTab.desc}</span>
+          </div>
+        );
+      })()}
 
       {status && (
         <div

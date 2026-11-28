@@ -29,7 +29,7 @@ export default async function PrestasiPage() {
         breadcrumbLabel={pageText.breadcrumbLabel}
       />
 
-      <section className="py-12 sm:py-20 bg-white">
+      <section className="py-12 sm:py-20 bg-white bg-tech-grid-white">
         <div className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8 space-y-16">
           {/* Achievements */}
           <div className="space-y-6">

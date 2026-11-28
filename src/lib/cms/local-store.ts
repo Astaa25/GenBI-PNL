@@ -38,6 +38,8 @@ export async function readLocalDatabase(): Promise<CmsDatabase> {
       messages: parsed.messages ?? seed.messages,
       mediaAssets: parsed.mediaAssets ?? seed.mediaAssets,
       auditLogs: parsed.auditLogs ?? seed.auditLogs,
+      forms: parsed.forms ?? seed.forms,
+      formResponses: parsed.formResponses ?? seed.formResponses,
     };
   } catch {
     const seed = cloneSeed();

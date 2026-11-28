@@ -125,17 +125,17 @@ export const INITIAL_CMS_DATA: CmsDatabase = {
       ],
       advisors: [
         {
-          id: "adv-pnl",
-          name: "Yenni Marlinda Lubis, S.Kom.",
-          roleLabel: "Pembina GenBI Komisariat Politeknik Negeri Lhokseumawe",
-          institution: "Politeknik Negeri Lhokseumawe",
-          nip: "",
-        },
-        {
           id: "adv-bi",
           name: "Iwit Karwito, S.Kom., M.M.",
           roleLabel: "Pembina GenBI Lhokseumawe",
           institution: "KPw Bank Indonesia Lhokseumawe",
+          nip: "",
+        },
+        {
+          id: "adv-pnl",
+          name: "Yenni Marlinda Lubis, S.Kom.",
+          roleLabel: "Pembina GenBI Komisariat Politeknik Negeri Lhokseumawe",
+          institution: "Politeknik Negeri Lhokseumawe",
           nip: "",
         },
       ],
@@ -2359,5 +2359,7 @@ export const INITIAL_CMS_DATA: CmsDatabase = {
       createdAt: "2026-11-20T10:00:00+07:00",
     },
   ],
+  forms: [],
+  formResponses: [],
 };
 

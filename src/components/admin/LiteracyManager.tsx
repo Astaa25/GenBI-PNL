@@ -1,19 +1,24 @@
 "use client";
 
-import { useState } from "react";
+import { useCallback, useState } from "react";
 import { useRouter } from "next/navigation";
-import { Loader2, Pencil, Plus, Trash2, X } from "lucide-react";
+import { Loader2, Pencil, Plus, Trash2 } from "lucide-react";
 import type { LiteracyArticle } from "@/lib/types";
 import { slugify } from "@/lib/utils";
 import { TiptapEditor } from "@/components/admin/TiptapEditor";
 import { ImageUploadField } from "@/components/admin/ImageUploadField";
+import { ActionToast, AdminModal, ConfirmDialog } from "@/components/admin/AdminDialog";
 
 export function LiteracyManager({ initialArticles }: { initialArticles: LiteracyArticle[] }) {
   const router = useRouter();
   const [articles, setArticles] = useState(initialArticles);
   const [editing, setEditing] = useState<Partial<LiteracyArticle> | null>(null);
+  const [deleteTarget, setDeleteTarget] = useState<LiteracyArticle | null>(null);
   const [saving, setSaving] = useState(false);
+  const [deleting, setDeleting] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  const [toast, setToast] = useState<{ type: "ok" | "err"; text: string } | null>(null);
+  const closeToast = useCallback(() => setToast(null), []);
 
   const openNew = () => {
     setError(null);
@@ -49,31 +54,47 @@ export function LiteracyManager({ initialArticles }: { initialArticles: Literacy
         return;
       }
       const saved = json.data as LiteracyArticle;
+      const isEdit = Boolean(editing.id);
       setArticles((prev) =>
         prev.some((a) => a.id === saved.id)
           ? prev.map((a) => (a.id === saved.id ? saved : a))
           : [saved, ...prev]
       );
       setEditing(null);
+      setToast({
+        type: "ok",
+        text: isEdit ? `Materi "${saved.title}" berhasil diperbarui.` : `Materi "${saved.title}" berhasil ditambahkan.`,
+      });
       router.refresh();
     } finally {
       setSaving(false);
     }
   };
 
-  const handleDelete = async (id: string) => {
-    if (!window.confirm("Hapus materi literasi ini?")) return;
-    const res = await fetch(`/api/admin/literacy?id=${encodeURIComponent(id)}`, {
-      method: "DELETE",
-    });
-    if (res.ok) {
-      setArticles((prev) => prev.filter((a) => a.id !== id));
-      router.refresh();
+  const handleDelete = async () => {
+    if (!deleteTarget) return;
+    setDeleting(true);
+    try {
+      const res = await fetch(`/api/admin/literacy?id=${encodeURIComponent(deleteTarget.id)}`, {
+        method: "DELETE",
+      });
+      if (res.ok) {
+        setArticles((prev) => prev.filter((a) => a.id !== deleteTarget.id));
+        setToast({ type: "ok", text: `Materi "${deleteTarget.title}" berhasil dihapus.` });
+        setDeleteTarget(null);
+        router.refresh();
+      } else {
+        const json = await res.json().catch(() => ({}));
+        setToast({ type: "err", text: json.error || "Gagal menghapus materi." });
+      }
+    } finally {
+      setDeleting(false);
     }
   };
 
   return (
     <div className="space-y-6">
+      <ActionToast notice={toast} onClose={closeToast} />
       <div className="flex justify-end">
         <button
           type="button"
@@ -85,19 +106,15 @@ export function LiteracyManager({ initialArticles }: { initialArticles: Literacy
         </button>
       </div>
 
-      {editing && (
-        <form
-          onSubmit={handleSave}
-          className="rounded-3xl bg-white p-6 border border-[#0B4FA3]/20 shadow-lg space-y-4"
-        >
-          <div className="flex items-center justify-between border-b border-slate-100 pb-3">
-            <h2 className="font-heading text-lg font-bold text-[#0A1F4D]">
-              {editing.id ? "Sunting Materi Literasi" : "Materi Literasi Baru"}
-            </h2>
-            <button type="button" onClick={() => setEditing(null)}>
-              <X className="h-5 w-5 text-slate-400" />
-            </button>
-          </div>
+      <AdminModal
+        open={Boolean(editing)}
+        title={editing?.id ? `Sunting Materi: ${editing.title ?? ""}` : "Materi Literasi Baru"}
+        subtitle={editing?.id ? "Perbarui konten edukasi literasi keuangan." : "Tambahkan materi edukasi baru untuk Pojok Literasi."}
+        onClose={() => setEditing(null)}
+        maxWidthClass="max-w-3xl"
+      >
+        {editing && (
+        <form onSubmit={handleSave} className="space-y-4">
           {error && (
             <div className="rounded-xl bg-rose-50 border border-rose-200 p-3 text-xs text-rose-700">
               {error}
@@ -180,19 +197,29 @@ export function LiteracyManager({ initialArticles }: { initialArticles: Literacy
               />
               Publikasikan di halaman Pojok Literasi
             </label>
-            <button
-              type="submit"
-              disabled={saving}
-              className="inline-flex items-center gap-2 rounded-full btn-genbi-glow px-6 py-2.5 text-xs font-bold text-white"
-            >
-              {saving && <Loader2 className="h-3.5 w-3.5 animate-spin" />}
-              Simpan Materi
-            </button>
+            <div className="flex items-center gap-2">
+              <button
+                type="button"
+                onClick={() => setEditing(null)}
+                className="rounded-full border border-slate-200 px-5 py-2.5 text-xs font-bold text-slate-600 hover:bg-slate-50"
+              >
+                Batal
+              </button>
+              <button
+                type="submit"
+                disabled={saving}
+                className="inline-flex items-center gap-2 rounded-full btn-genbi-glow px-6 py-2.5 text-xs font-bold text-white"
+              >
+                {saving && <Loader2 className="h-3.5 w-3.5 animate-spin" />}
+                {editing.id ? "Simpan Perubahan" : "Simpan Materi"}
+              </button>
+            </div>
           </div>
         </form>
-      )}
+        )}
+      </AdminModal>
 
-      <div className="grid gap-4 md:grid-cols-2">
+      <div className="grid gap-4 grid-cols-1 sm:grid-cols-2">
         {articles.map((a) => (
           <div
             key={a.id}
@@ -210,23 +237,38 @@ export function LiteracyManager({ initialArticles }: { initialArticles: Literacy
             <div className="flex justify-end gap-2 pt-3 border-t border-slate-100">
               <button
                 type="button"
-                onClick={() => setEditing(a)}
-                className="inline-flex items-center gap-1 rounded-lg bg-[#F1F5FB] px-2.5 py-1.5 text-xs font-semibold text-[#0B4FA3]"
+                onClick={() => {
+                  setError(null);
+                  setEditing(a);
+                }}
+                className="inline-flex items-center gap-1 rounded-lg bg-[#F1F5FB] px-2.5 py-1.5 text-xs font-semibold text-[#0B4FA3] hover:bg-blue-100"
               >
                 <Pencil className="h-3.5 w-3.5" />
                 Edit
               </button>
               <button
                 type="button"
-                onClick={() => handleDelete(a.id)}
-                className="inline-flex items-center gap-1 rounded-lg bg-rose-50 px-2.5 py-1.5 text-xs font-semibold text-rose-700"
+                onClick={() => setDeleteTarget(a)}
+                className="inline-flex items-center gap-1 rounded-lg bg-rose-50 px-2.5 py-1.5 text-xs font-semibold text-rose-700 hover:bg-rose-100"
               >
                 <Trash2 className="h-3.5 w-3.5" />
+                Hapus
               </button>
             </div>
           </div>
         ))}
       </div>
+
+      <ConfirmDialog
+        open={Boolean(deleteTarget)}
+        title="Hapus Materi Literasi"
+        message={`Materi "${deleteTarget?.title ?? ""}" akan dihapus secara permanen dari Pojok Literasi.`}
+        confirmLabel="Ya, Hapus"
+        danger
+        loading={deleting}
+        onConfirm={() => void handleDelete()}
+        onCancel={() => setDeleteTarget(null)}
+      />
     </div>
   );
 }

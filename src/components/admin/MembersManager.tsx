@@ -1,6 +1,6 @@
 "use client";
 
-import { useMemo, useState } from "react";
+import { useCallback, useMemo, useState } from "react";
 import Image from "next/image";
 import { useRouter } from "next/navigation";
 import {
@@ -10,11 +10,11 @@ import {
   Plus,
   Save,
   Trash2,
-  X,
 } from "lucide-react";
 import type { Division, Member, MemberPeriodConfig, PagesSettings } from "@/lib/types";
-import { getInitials } from "@/lib/utils";
+import { getInitials, sortMembersByHierarchy } from "@/lib/utils";
 import { ImageUploadField } from "@/components/admin/ImageUploadField";
+import { ActionToast, AdminModal, ConfirmDialog } from "@/components/admin/AdminDialog";
 
 function normalizeName(name: string): string {
   return name.trim().toLowerCase().replace(/\s+/g, " ");
@@ -35,13 +35,17 @@ export function MembersManager({
     initialPages.pengurus.memberPeriods
   );
   const [editing, setEditing] = useState<Partial<Member> | null>(null);
+  const [deleteTarget, setDeleteTarget] = useState<Member | null>(null);
   const [periodFilter, setPeriodFilter] = useState<string>("all");
   const [divisionFilter, setDivisionFilter] = useState<string>("all");
   const [searchQuery, setSearchQuery] = useState<string>("");
   const [saving, setSaving] = useState(false);
+  const [deleting, setDeleting] = useState(false);
   const [memberError, setMemberError] = useState<string | null>(null);
   const [savingPeriods, setSavingPeriods] = useState(false);
   const [periodSavedMsg, setPeriodSavedMsg] = useState<string | null>(null);
+  const [toast, setToast] = useState<{ type: "ok" | "err"; text: string } | null>(null);
+  const closeToast = useCallback(() => setToast(null), []);
 
   const activePeriod = useMemo(
     () => periods.find((p) => p.status === "active")?.period || "2025-2026",
@@ -94,26 +98,40 @@ export function MembersManager({
         return;
       }
       const saved = json.data as Member;
+      const isEdit = Boolean(editing.id);
       setMembers((prev) =>
         prev.some((m) => m.id === saved.id)
           ? prev.map((m) => (m.id === saved.id ? saved : m))
           : [...prev, saved]
       );
       setEditing(null);
+      setToast({
+        type: "ok",
+        text: isEdit ? `Data pengurus "${saved.fullName}" berhasil diperbarui.` : `Pengurus "${saved.fullName}" berhasil ditambahkan.`,
+      });
       router.refresh();
     } finally {
       setSaving(false);
     }
   };
 
-  const handleDeleteMember = async (id: string) => {
-    if (!window.confirm("Hapus data pengurus ini?")) return;
-    const res = await fetch(`/api/admin/members?id=${encodeURIComponent(id)}`, {
-      method: "DELETE",
-    });
-    if (res.ok) {
-      setMembers((prev) => prev.filter((m) => m.id !== id));
-      router.refresh();
+  const handleDeleteMember = async () => {
+    if (!deleteTarget) return;
+    setDeleting(true);
+    try {
+      const res = await fetch(`/api/admin/members?id=${encodeURIComponent(deleteTarget.id)}`, {
+        method: "DELETE",
+      });
+      if (res.ok) {
+        setMembers((prev) => prev.filter((m) => m.id !== deleteTarget.id));
+        setToast({ type: "ok", text: `Data pengurus "${deleteTarget.fullName}" berhasil dihapus.` });
+        setDeleteTarget(null);
+        router.refresh();
+      } else {
+        setToast({ type: "err", text: "Gagal menghapus data pengurus." });
+      }
+    } finally {
+      setDeleting(false);
     }
   };
 
@@ -173,6 +191,7 @@ export function MembersManager({
 
   return (
     <div className="space-y-8">
+      <ActionToast notice={toast} onClose={closeToast} />
       {/* Period Configuration Panel */}
       <form
         onSubmit={handleSavePeriods}
@@ -366,19 +385,15 @@ export function MembersManager({
         </div>
       </div>
 
-      {editing && (
-        <form
-          onSubmit={handleSaveMember}
-          className="rounded-3xl bg-white p-6 border border-[#0B4FA3]/20 shadow-lg space-y-4"
-        >
-          <div className="flex items-center justify-between border-b border-slate-100 pb-3">
-            <h2 className="font-heading text-lg font-bold text-[#0A1F4D]">
-              {editing.id ? "Sunting Pengurus" : "Pengurus Baru"}
-            </h2>
-            <button type="button" onClick={() => setEditing(null)}>
-              <X className="h-5 w-5 text-slate-400" />
-            </button>
-          </div>
+      <AdminModal
+        open={Boolean(editing)}
+        title={editing?.id ? `Sunting Pengurus: ${editing.fullName ?? ""}` : "Tambah Pengurus Baru"}
+        subtitle="Lengkapi profil, jabatan, divisi, dan foto pengurus."
+        onClose={() => setEditing(null)}
+        maxWidthClass="max-w-2xl"
+      >
+        {editing && (
+        <form onSubmit={handleSaveMember} className="space-y-4">
           {memberError && (
             <div className="rounded-xl bg-rose-50 border border-rose-200 p-3 text-xs text-rose-700">
               {memberError}
@@ -467,7 +482,7 @@ export function MembersManager({
             className="w-full rounded-xl border border-slate-200 px-3.5 py-2 text-sm"
           />
 
-          <div className="flex items-center justify-between">
+          <div className="flex flex-wrap items-center justify-between gap-3">
             <label className="inline-flex items-center gap-2 text-xs font-semibold text-[#0A1F4D]">
               <input
                 type="checkbox"
@@ -476,17 +491,27 @@ export function MembersManager({
               />
               Tampilkan di halaman publik
             </label>
-            <button
-              type="submit"
-              disabled={saving}
-              className="inline-flex items-center gap-2 rounded-full btn-genbi-glow px-6 py-2.5 text-xs font-bold text-white"
-            >
-              {saving && <Loader2 className="h-3.5 w-3.5 animate-spin" />}
-              Simpan Pengurus
-            </button>
+            <div className="flex items-center gap-2">
+              <button
+                type="button"
+                onClick={() => setEditing(null)}
+                className="rounded-full border border-slate-200 px-5 py-2.5 text-xs font-bold text-slate-600 hover:bg-slate-50"
+              >
+                Batal
+              </button>
+              <button
+                type="submit"
+                disabled={saving}
+                className="inline-flex items-center gap-2 rounded-full btn-genbi-glow px-6 py-2.5 text-xs font-bold text-white"
+              >
+                {saving && <Loader2 className="h-3.5 w-3.5 animate-spin" />}
+                {editing.id ? "Simpan Perubahan" : "Simpan Pengurus"}
+              </button>
+            </div>
           </div>
         </form>
-      )}
+        )}
+      </AdminModal>
 
       <div className="rounded-3xl bg-white border border-slate-200/80 shadow-sm overflow-hidden">
         <div className="overflow-x-auto">
@@ -501,7 +526,7 @@ export function MembersManager({
               </tr>
             </thead>
             <tbody className="divide-y divide-slate-100">
-              {visibleMembers.map((m) => {
+              {sortMembersByHierarchy(visibleMembers, divisions).map((m) => {
                 const statusTxt = getMemberStatusText(m);
                 return (
                   <tr key={m.id}>
@@ -556,11 +581,12 @@ export function MembersManager({
                         </button>
                         <button
                           type="button"
-                          onClick={() => handleDeleteMember(m.id)}
+                          onClick={() => setDeleteTarget(m)}
                           aria-label={`Hapus ${m.fullName}`}
-                          className="inline-flex items-center justify-center rounded-lg bg-rose-50 p-1.5 text-rose-700 hover:bg-rose-100"
+                          className="inline-flex items-center gap-1 rounded-lg bg-rose-50 px-2.5 py-1.5 text-xs font-semibold text-rose-700 hover:bg-rose-100"
                         >
                           <Trash2 className="h-3.5 w-3.5" />
+                          Hapus
                         </button>
                       </div>
                     </td>
@@ -571,6 +597,17 @@ export function MembersManager({
           </table>
         </div>
       </div>
+
+      <ConfirmDialog
+        open={Boolean(deleteTarget)}
+        title="Hapus Data Pengurus"
+        message={`Data pengurus "${deleteTarget?.fullName ?? ""}" (${deleteTarget?.roleTitle ?? ""}) akan dihapus secara permanen.`}
+        confirmLabel="Ya, Hapus"
+        danger
+        loading={deleting}
+        onConfirm={() => void handleDeleteMember()}
+        onCancel={() => setDeleteTarget(null)}
+      />
     </div>
   );
 }

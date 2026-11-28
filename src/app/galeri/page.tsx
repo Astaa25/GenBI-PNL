@@ -26,7 +26,7 @@ export default async function GaleriPage() {
         breadcrumbLabel={pageText.breadcrumbLabel}
       />
 
-      <section className="py-14 sm:py-20 bg-white">
+      <section className="py-14 sm:py-20 bg-white bg-tech-grid-white">
         <div className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
           <GalleryBrowser items={data.galleryItems} />
         </div>
