@@ -358,22 +358,25 @@ export function PostsManager({
                   <td className="px-5 py-4 text-xs text-slate-500">
                     {formatDateId(post.publishedAt ?? post.createdAt)}
                   </td>
-                  <td className="px-5 py-4 text-right space-x-2">
-                    <button
-                      type="button"
-                      onClick={() => setEditing(post)}
-                      className="inline-flex items-center gap-1 rounded-lg bg-[#F1F5FB] px-2.5 py-1.5 text-xs font-semibold text-[#0B4FA3] hover:bg-blue-100"
-                    >
-                      <Pencil className="h-3.5 w-3.5" />
-                      Edit
-                    </button>
-                    <button
-                      type="button"
-                      onClick={() => handleDelete(post.id)}
-                      className="inline-flex items-center gap-1 rounded-lg bg-rose-50 px-2.5 py-1.5 text-xs font-semibold text-rose-700 hover:bg-rose-100"
-                    >
-                      <Trash2 className="h-3.5 w-3.5" />
-                    </button>
+                  <td className="px-5 py-4 text-right whitespace-nowrap">
+                    <div className="inline-flex items-center justify-end gap-2">
+                      <button
+                        type="button"
+                        onClick={() => setEditing(post)}
+                        className="inline-flex items-center gap-1 rounded-lg bg-[#F1F5FB] px-2.5 py-1.5 text-xs font-semibold text-[#0B4FA3] hover:bg-blue-100"
+                      >
+                        <Pencil className="h-3.5 w-3.5" />
+                        Edit
+                      </button>
+                      <button
+                        type="button"
+                        onClick={() => handleDelete(post.id)}
+                        aria-label={`Hapus ${post.title}`}
+                        className="inline-flex items-center justify-center rounded-lg bg-rose-50 p-1.5 text-rose-700 hover:bg-rose-100"
+                      >
+                        <Trash2 className="h-3.5 w-3.5" />
+                      </button>
+                    </div>
                   </td>
                 </tr>
               ))}

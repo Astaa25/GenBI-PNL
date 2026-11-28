@@ -215,13 +215,13 @@ export function MembersManager({
           </div>
         )}
 
-        <div className="grid gap-3 md:grid-cols-3">
+        <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-3">
           {periods.map((p, idx) => (
             <div
               key={`${p.period}-${idx}`}
-              className="rounded-2xl border border-slate-200 p-3.5 space-y-2.5 bg-[#F1F5FB]/40"
+              className="min-w-0 rounded-2xl border border-slate-200 p-3.5 space-y-2.5 bg-[#F1F5FB]/40"
             >
-              <div className="flex items-center gap-2">
+              <div className="flex min-w-0 items-center gap-2">
                 <input
                   type="text"
                   value={p.period}
@@ -231,7 +231,7 @@ export function MembersManager({
                     setPeriods(next);
                   }}
                   placeholder="2025-2026"
-                  className="w-28 rounded-lg border border-slate-200 bg-white px-2.5 py-1.5 text-xs font-bold text-[#0A1F4D]"
+                  className="w-24 shrink-0 rounded-lg border border-slate-200 bg-white px-2.5 py-1.5 text-xs font-bold text-[#0A1F4D]"
                 />
                 <select
                   value={p.status}
@@ -243,7 +243,7 @@ export function MembersManager({
                     };
                     setPeriods(next);
                   }}
-                  className="flex-1 rounded-lg border border-slate-200 bg-white px-2.5 py-1.5 text-xs font-semibold"
+                  className="min-w-0 flex-1 rounded-lg border border-slate-200 bg-white px-2 py-1.5 text-xs font-semibold"
                 >
                   <option value="active">Aktif</option>
                   <option value="coming_soon">Coming Soon</option>
@@ -253,8 +253,9 @@ export function MembersManager({
                   <button
                     type="button"
                     onClick={() => setPeriods(periods.filter((_, i) => i !== idx))}
-                    className="rounded-lg bg-rose-50 p-1.5 text-rose-700"
+                    className="shrink-0 rounded-lg bg-rose-50 p-1.5 text-rose-700 hover:bg-rose-100"
                     title="Hapus periode"
+                    aria-label="Hapus periode"
                   >
                     <Trash2 className="h-3.5 w-3.5" />
                   </button>
@@ -543,22 +544,25 @@ export function MembersManager({
                         {statusTxt}
                       </span>
                     </td>
-                    <td className="px-5 py-3.5 text-right space-x-2">
-                      <button
-                        type="button"
-                        onClick={() => setEditing(m)}
-                        className="inline-flex items-center gap-1 rounded-lg bg-[#F1F5FB] px-2.5 py-1.5 text-xs font-semibold text-[#0B4FA3]"
-                      >
-                        <Pencil className="h-3.5 w-3.5" />
-                        Edit
-                      </button>
-                      <button
-                        type="button"
-                        onClick={() => handleDeleteMember(m.id)}
-                        className="inline-flex items-center gap-1 rounded-lg bg-rose-50 px-2.5 py-1.5 text-xs font-semibold text-rose-700"
-                      >
-                        <Trash2 className="h-3.5 w-3.5" />
-                      </button>
+                    <td className="px-5 py-3.5 text-right whitespace-nowrap">
+                      <div className="inline-flex items-center justify-end gap-2">
+                        <button
+                          type="button"
+                          onClick={() => setEditing(m)}
+                          className="inline-flex items-center gap-1 rounded-lg bg-[#F1F5FB] px-2.5 py-1.5 text-xs font-semibold text-[#0B4FA3] hover:bg-blue-100"
+                        >
+                          <Pencil className="h-3.5 w-3.5" />
+                          Edit
+                        </button>
+                        <button
+                          type="button"
+                          onClick={() => handleDeleteMember(m.id)}
+                          aria-label={`Hapus ${m.fullName}`}
+                          className="inline-flex items-center justify-center rounded-lg bg-rose-50 p-1.5 text-rose-700 hover:bg-rose-100"
+                        >
+                          <Trash2 className="h-3.5 w-3.5" />
+                        </button>
+                      </div>
                     </td>
                   </tr>
                 );
