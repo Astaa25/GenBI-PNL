@@ -40,18 +40,16 @@ export default async function RekrutmenPage() {
           {/* Status Banner -> Directs to IG KPwBI Lhokseumawe */}
           <Reveal>
             <div
-              className={`rounded-3xl p-6 sm:p-9 border flex flex-col lg:flex-row lg:items-center justify-between gap-6 ${
-                recruitment.isOpen
+              className={`rounded-3xl p-6 sm:p-9 border flex flex-col lg:flex-row lg:items-center justify-between gap-6 ${recruitment.isOpen
                   ? "bg-night-gradient text-white border-[#38BDF8]/30 shadow-xl"
                   : "bg-slate-100 text-[#0A1F4D] border-slate-200"
-              }`}
+                }`}
             >
               <div className="space-y-2 max-w-2xl">
                 <div className="inline-flex items-center gap-2 rounded-full bg-white/15 px-3.5 py-1 text-xs font-bold uppercase tracking-wider">
                   <span
-                    className={`h-2.5 w-2.5 rounded-full ${
-                      recruitment.isOpen ? "bg-emerald-400 animate-pulse" : "bg-amber-500"
-                    }`}
+                    className={`h-2.5 w-2.5 rounded-full ${recruitment.isOpen ? "bg-emerald-400 animate-pulse" : "bg-amber-500"
+                      }`}
                   />
                   <span>{recruitment.statusLabel}</span>
                 </div>
@@ -59,9 +57,8 @@ export default async function RekrutmenPage() {
                   {recruitment.headline}
                 </h2>
                 <p
-                  className={`text-sm sm:text-base ${
-                    recruitment.isOpen ? "text-blue-100/90" : "text-slate-600"
-                  }`}
+                  className={`text-sm sm:text-base ${recruitment.isOpen ? "text-blue-100/90" : "text-slate-600"
+                    }`}
                 >
                   {recruitment.bannerNotice}
                 </p>
@@ -143,24 +140,22 @@ export default async function RekrutmenPage() {
                 {recruitment.timelineTitle}
               </h3>
             </Reveal>
-            <div className="grid grid-cols-2 gap-2.5 sm:gap-4">
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5 sm:gap-4">
               {recruitment.timeline.map((step, idx) => (
                 <Reveal key={step.id} delay={idx * 0.06}>
                   <TapBox className="h-full">
                     <div
-                      className={`h-full rounded-3xl p-6 border transition-all ${
-                        step.isCurrent
+                      className={`h-full rounded-3xl p-6 border transition-all ${step.isCurrent
                           ? "bg-gradient-to-br from-[#0A1F4D] to-[#0B4FA3] text-white border-[#38BDF8] shadow-lg"
                           : "bg-[#F1F5FB]/70 text-[#0A1F4D] border-slate-200"
-                      }`}
+                        }`}
                     >
                       <div className="flex items-center justify-between">
                         <span
-                          className={`flex h-8 w-8 items-center justify-center rounded-full text-xs font-bold ${
-                            step.isCurrent
+                          className={`flex h-8 w-8 items-center justify-center rounded-full text-xs font-bold ${step.isCurrent
                               ? "bg-[#38BDF8] text-[#0A1F4D]"
                               : "bg-[#0B4FA3] text-white"
-                          }`}
+                            }`}
                         >
                           {idx + 1}
                         </span>
@@ -171,9 +166,8 @@ export default async function RekrutmenPage() {
                         )}
                       </div>
                       <p
-                        className={`mt-4 text-xs font-semibold ${
-                          step.isCurrent ? "text-[#BAE6FD]" : "text-[#0B4FA3]"
-                        }`}
+                        className={`mt-4 text-xs font-semibold ${step.isCurrent ? "text-[#BAE6FD]" : "text-[#0B4FA3]"
+                          }`}
                       >
                         {step.dateRange}
                       </p>
@@ -181,9 +175,8 @@ export default async function RekrutmenPage() {
                         {step.phase}
                       </h4>
                       <p
-                        className={`mt-2 text-xs sm:text-sm leading-relaxed text-left sm:text-justify ${
-                          step.isCurrent ? "text-blue-100/90" : "text-slate-600"
-                        }`}
+                        className={`mt-2 text-xs sm:text-sm leading-relaxed text-left sm:text-justify ${step.isCurrent ? "text-blue-100/90" : "text-slate-600"
+                          }`}
                       >
                         {step.description}
                       </p>
