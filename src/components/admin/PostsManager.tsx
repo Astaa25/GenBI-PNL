@@ -141,194 +141,194 @@ export function PostsManager({
         maxWidthClass="max-w-4xl"
       >
         {editing && (
-        <form onSubmit={handleSave} className="space-y-5">
-          <div className="flex items-center justify-end">
-            <button
-              type="button"
-              onClick={() => setPreviewOpen(true)}
-              className="inline-flex items-center gap-1.5 rounded-full bg-[#F1F5FB] px-3.5 py-1.5 text-xs font-bold text-[#0B4FA3] hover:bg-blue-100"
-            >
-              <Eye className="h-3.5 w-3.5" />
-              Pratinjau Artikel
-            </button>
-          </div>
-
-          {feedback && (
-            <div className="rounded-xl bg-rose-50 border border-rose-200 p-3 text-xs text-rose-700">
-              {feedback}
-            </div>
-          )}
-
-          <div className="grid gap-4 sm:grid-cols-2">
-            <div>
-              <label className="block text-xs font-bold uppercase text-[#0A1F4D] mb-1">
-                Judul Artikel *
-              </label>
-              <input
-                type="text"
-                required
-                value={editing.title || ""}
-                onChange={(e) =>
-                  setEditing({
-                    ...editing,
-                    title: e.target.value,
-                    slug: editing.id ? editing.slug : slugify(e.target.value),
-                  })
-                }
-                className="w-full rounded-xl border border-slate-200 px-3.5 py-2.5 text-sm outline-none focus:border-[#3B82F6]"
-              />
-            </div>
-
-            <div>
-              <label className="block text-xs font-bold uppercase text-[#0A1F4D] mb-1">
-                Slug URL *
-              </label>
-              <input
-                type="text"
-                required
-                value={editing.slug || ""}
-                onChange={(e) => setEditing({ ...editing, slug: slugify(e.target.value) })}
-                className="w-full rounded-xl border border-slate-200 px-3.5 py-2.5 text-sm font-mono outline-none focus:border-[#3B82F6]"
-              />
-            </div>
-          </div>
-
-          <div className="grid gap-4 sm:grid-cols-2">
-            <div>
-              <label className="block text-xs font-bold uppercase text-[#0A1F4D] mb-1">
-                Kategori (Pilih atau Ketik Baru)
-              </label>
-              <input
-                type="text"
-                required
-                list="post-category-options"
-                placeholder="Misal: Berita Kegiatan, Pengumuman, Opini..."
-                value={editing.category || ""}
-                onChange={(e) => setEditing({ ...editing, category: e.target.value })}
-                className="w-full rounded-xl border border-slate-200 bg-white px-3.5 py-2.5 text-sm"
-              />
-              <datalist id="post-category-options">
-                {Array.from(
-                  new Set([
-                    "Berita Kegiatan",
-                    "Pengumuman",
-                    "Program Unggulan",
-                    "Artikel Edukasi",
-                    "Lingkungan",
-                    ...posts.map((p) => p.category).filter(Boolean),
-                  ])
-                ).map((cat) => (
-                  <option key={cat} value={cat} />
-                ))}
-              </datalist>
-            </div>
-
-            <div>
-              <label className="block text-xs font-bold uppercase text-[#0A1F4D] mb-1">
-                Status Publikasi
-              </label>
-              <select
-                value={editing.status || "draft"}
-                onChange={(e) =>
-                  setEditing({ ...editing, status: e.target.value as PostStatus })
-                }
-                className="w-full rounded-xl border border-slate-200 bg-white px-3.5 py-2.5 text-sm"
+          <form onSubmit={handleSave} className="space-y-5">
+            <div className="flex items-center justify-end">
+              <button
+                type="button"
+                onClick={() => setPreviewOpen(true)}
+                className="inline-flex items-center gap-1.5 rounded-full bg-[#F1F5FB] px-3.5 py-1.5 text-xs font-bold text-[#0B4FA3] hover:bg-blue-100"
               >
-                <option value="draft">Draf</option>
-                <option value="pending_review">Ajukan Tinjauan</option>
-                <option value="published">Terbitkan Sekarang</option>
-                <option value="scheduled">Jadwalkan Terbit</option>
-              </select>
+                <Eye className="h-3.5 w-3.5" />
+                Pratinjau Artikel
+              </button>
             </div>
-          </div>
 
-          <ImageUploadField
-            label="Gambar Sampul Artikel *"
-            value={editing.coverImage || ""}
-            onChange={(url) => setEditing({ ...editing, coverImage: url })}
-            recommendedSize="1280 × 720 px atau 1600 × 900 px (Lanskap 16:9) • Maks. 5 MB"
-          />
+            {feedback && (
+              <div className="rounded-xl bg-rose-50 border border-rose-200 p-3 text-xs text-rose-700">
+                {feedback}
+              </div>
+            )}
 
-          {editing.status === "scheduled" && (
+            <div className="grid gap-4 sm:grid-cols-2">
+              <div>
+                <label className="block text-xs font-bold uppercase text-[#0A1F4D] mb-1">
+                  Judul Artikel *
+                </label>
+                <input
+                  type="text"
+                  required
+                  value={editing.title || ""}
+                  onChange={(e) =>
+                    setEditing({
+                      ...editing,
+                      title: e.target.value,
+                      slug: editing.id ? editing.slug : slugify(e.target.value),
+                    })
+                  }
+                  className="w-full rounded-xl border border-slate-200 px-3.5 py-2.5 text-sm outline-none focus:border-[#3B82F6]"
+                />
+              </div>
+
+              <div>
+                <label className="block text-xs font-bold uppercase text-[#0A1F4D] mb-1">
+                  Slug URL *
+                </label>
+                <input
+                  type="text"
+                  required
+                  value={editing.slug || ""}
+                  onChange={(e) => setEditing({ ...editing, slug: slugify(e.target.value) })}
+                  className="w-full rounded-xl border border-slate-200 px-3.5 py-2.5 text-sm font-mono outline-none focus:border-[#3B82F6]"
+                />
+              </div>
+            </div>
+
+            <div className="grid gap-4 sm:grid-cols-2">
+              <div>
+                <label className="block text-xs font-bold uppercase text-[#0A1F4D] mb-1">
+                  Kategori (Pilih atau Ketik Baru)
+                </label>
+                <input
+                  type="text"
+                  required
+                  list="post-category-options"
+                  placeholder="Misal: Berita Kegiatan, Pengumuman, Opini..."
+                  value={editing.category || ""}
+                  onChange={(e) => setEditing({ ...editing, category: e.target.value })}
+                  className="w-full rounded-xl border border-slate-200 bg-white px-3.5 py-2.5 text-sm"
+                />
+                <datalist id="post-category-options">
+                  {Array.from(
+                    new Set([
+                      "Berita Kegiatan",
+                      "Pengumuman",
+                      "Program Unggulan",
+                      "Artikel Edukasi",
+                      "Lingkungan",
+                      ...posts.map((p) => p.category).filter(Boolean),
+                    ])
+                  ).map((cat) => (
+                    <option key={cat} value={cat} />
+                  ))}
+                </datalist>
+              </div>
+
+              <div>
+                <label className="block text-xs font-bold uppercase text-[#0A1F4D] mb-1">
+                  Status Publikasi
+                </label>
+                <select
+                  value={editing.status || "draft"}
+                  onChange={(e) =>
+                    setEditing({ ...editing, status: e.target.value as PostStatus })
+                  }
+                  className="w-full rounded-xl border border-slate-200 bg-white px-3.5 py-2.5 text-sm"
+                >
+                  <option value="draft">Draf</option>
+                  <option value="pending_review">Ajukan Tinjauan</option>
+                  <option value="published">Terbitkan Sekarang</option>
+                  <option value="scheduled">Jadwalkan Terbit</option>
+                </select>
+              </div>
+            </div>
+
+            <ImageUploadField
+              label="Gambar Sampul Artikel *"
+              value={editing.coverImage || ""}
+              onChange={(url) => setEditing({ ...editing, coverImage: url })}
+              recommendedSize="1280 × 720 px atau 1600 × 900 px (Lanskap 16:9) • Maks. 5 MB"
+            />
+
+            {editing.status === "scheduled" && (
+              <div>
+                <label className="block text-xs font-bold uppercase text-[#0A1F4D] mb-1">
+                  Jadwal Terbit
+                </label>
+                <input
+                  type="datetime-local"
+                  value={editing.scheduledFor ? editing.scheduledFor.slice(0, 16) : ""}
+                  onChange={(e) =>
+                    setEditing({
+                      ...editing,
+                      scheduledFor: e.target.value ? new Date(e.target.value).toISOString() : "",
+                    })
+                  }
+                  className="rounded-xl border border-slate-200 px-3.5 py-2 text-sm"
+                />
+              </div>
+            )}
+
             <div>
               <label className="block text-xs font-bold uppercase text-[#0A1F4D] mb-1">
-                Jadwal Terbit
+                Ringkasan Singkat *
+              </label>
+              <textarea
+                rows={2}
+                required
+                value={editing.excerpt || ""}
+                onChange={(e) => setEditing({ ...editing, excerpt: e.target.value })}
+                className="w-full rounded-xl border border-slate-200 px-3.5 py-2 text-sm"
+              />
+            </div>
+
+            <div>
+              <label className="block text-xs font-bold uppercase text-[#0A1F4D] mb-1">
+                Tag (pisahkan dengan koma)
               </label>
               <input
-                type="datetime-local"
-                value={editing.scheduledFor ? editing.scheduledFor.slice(0, 16) : ""}
+                type="text"
+                value={(editing.tags || []).join(", ")}
                 onChange={(e) =>
                   setEditing({
                     ...editing,
-                    scheduledFor: e.target.value ? new Date(e.target.value).toISOString() : "",
+                    tags: e.target.value
+                      .split(",")
+                      .map((s) => s.trim())
+                      .filter(Boolean),
                   })
                 }
-                className="rounded-xl border border-slate-200 px-3.5 py-2 text-sm"
+                className="w-full rounded-xl border border-slate-200 px-3.5 py-2 text-sm"
               />
             </div>
-          )}
 
-          <div>
-            <label className="block text-xs font-bold uppercase text-[#0A1F4D] mb-1">
-              Ringkasan Singkat *
-            </label>
-            <textarea
-              rows={2}
-              required
-              value={editing.excerpt || ""}
-              onChange={(e) => setEditing({ ...editing, excerpt: e.target.value })}
-              className="w-full rounded-xl border border-slate-200 px-3.5 py-2 text-sm"
-            />
-          </div>
+            <div>
+              <label className="block text-xs font-bold uppercase text-[#0A1F4D] mb-1.5">
+                Konten Artikel (Rich Text Editor) *
+              </label>
+              <TiptapEditor
+                value={editing.content || ""}
+                onChange={(html) => setEditing({ ...editing, content: html })}
+              />
+            </div>
 
-          <div>
-            <label className="block text-xs font-bold uppercase text-[#0A1F4D] mb-1">
-              Tag (pisahkan dengan koma)
-            </label>
-            <input
-              type="text"
-              value={(editing.tags || []).join(", ")}
-              onChange={(e) =>
-                setEditing({
-                  ...editing,
-                  tags: e.target.value
-                    .split(",")
-                    .map((s) => s.trim())
-                    .filter(Boolean),
-                })
-              }
-              className="w-full rounded-xl border border-slate-200 px-3.5 py-2 text-sm"
-            />
-          </div>
-
-          <div>
-            <label className="block text-xs font-bold uppercase text-[#0A1F4D] mb-1.5">
-              Konten Artikel (Rich Text Editor) *
-            </label>
-            <TiptapEditor
-              value={editing.content || ""}
-              onChange={(html) => setEditing({ ...editing, content: html })}
-            />
-          </div>
-
-          <div className="flex items-center justify-end gap-3 pt-2">
-            <button
-              type="button"
-              onClick={() => setEditing(null)}
-              className="rounded-full border border-slate-200 px-5 py-2 text-xs font-semibold text-slate-700"
-            >
-              Batal
-            </button>
-            <button
-              type="submit"
-              disabled={saving}
-              className="inline-flex items-center gap-2 rounded-full btn-genbi-glow px-6 py-2.5 text-xs font-bold text-white disabled:opacity-60"
-            >
-              {saving && <Loader2 className="h-3.5 w-3.5 animate-spin" />}
-              {editing.id ? "Simpan Perubahan" : "Simpan Artikel"}
-            </button>
-          </div>
-        </form>
+            <div className="flex items-center justify-end gap-3 pt-2">
+              <button
+                type="button"
+                onClick={() => setEditing(null)}
+                className="rounded-full border border-slate-200 px-5 py-2 text-xs font-semibold text-slate-700"
+              >
+                Batal
+              </button>
+              <button
+                type="submit"
+                disabled={saving}
+                className="inline-flex items-center gap-2 rounded-full btn-genbi-glow px-6 py-2.5 text-xs font-bold text-white disabled:opacity-60"
+              >
+                {saving && <Loader2 className="h-3.5 w-3.5 animate-spin" />}
+                {editing.id ? "Simpan Perubahan" : "Simpan Artikel"}
+              </button>
+            </div>
+          </form>
         )}
       </AdminModal>
 
@@ -357,13 +357,12 @@ export function PostsManager({
                   </td>
                   <td className="px-5 py-4">
                     <span
-                      className={`inline-block rounded-full px-2.5 py-1 text-xs font-bold ${
-                        post.status === "published"
-                          ? "bg-emerald-50 text-emerald-700"
-                          : post.status === "pending_review"
-                            ? "bg-amber-50 text-amber-700"
-                            : "bg-slate-100 text-slate-600"
-                      }`}
+                      className={`inline-block rounded-full px-2.5 py-1 text-xs font-bold ${post.status === "published"
+                        ? "bg-emerald-50 text-emerald-700"
+                        : post.status === "pending_review"
+                          ? "bg-amber-50 text-amber-700"
+                          : "bg-slate-100 text-slate-600"
+                        }`}
                     >
                       {getStatusLabel(post.status)}
                     </span>

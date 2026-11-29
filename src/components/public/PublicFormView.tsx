@@ -20,6 +20,8 @@ import {
 } from "lucide-react";
 import type { FormField, FormFieldType, FormItem } from "@/lib/types";
 import type { FormAvailability } from "@/lib/cms/form-store";
+import { formatDateTimeId } from "@/lib/utils";
+import { TimeInput24 } from "@/components/ui/TimeInput24";
 
 function FieldInput({
   field,
@@ -141,12 +143,11 @@ function FieldInput({
 
   if (field.type === "time") {
     return (
-      <input
-        type="time"
+      <TimeInput24
         value={strVal}
-        onChange={(e) => onChange(e.target.value)}
+        onChange={(normalized) => onChange(normalized)}
         required={field.required}
-        className="w-full rounded-xl border border-slate-200 px-4 py-2.5 text-sm outline-none focus:border-[#3B82F6] focus:ring-2 focus:ring-[#3B82F6]/20"
+        placeholder="07:30"
       />
     );
   }
@@ -354,7 +355,7 @@ export function PublicFormView({
             )}
             {form.enableDeadline && form.closeAt && (
               <span className="rounded-full bg-white/15 px-2.5 py-0.5 font-semibold text-white">
-                Ditutup: {new Date(form.closeAt).toLocaleString("id-ID")}
+                Ditutup: {formatDateTimeId(form.closeAt)} WIB
               </span>
             )}
           </div>

@@ -6,6 +6,7 @@ import { Loader2, Pencil, Plus, Trash2 } from "lucide-react";
 import type { EventItem, EventStatus } from "@/lib/types";
 import { formatDateTimeId, getStatusLabel, slugify, sortEventsByProximity } from "@/lib/utils";
 import { ActionToast, AdminModal, ConfirmDialog } from "@/components/admin/AdminDialog";
+import { DateTimeWibField } from "@/components/ui/TimeInput24";
 
 export function EventsManager({ initialEvents }: { initialEvents: EventItem[] }) {
   const router = useRouter();
@@ -24,7 +25,7 @@ export function EventsManager({ initialEvents }: { initialEvents: EventItem[] })
       title: "",
       slug: "",
       description: "",
-      eventDate: "2026-12-20T09:00:00+07:00",
+      eventDate: "",
       endDate: "",
       location: "Politeknik Negeri Lhokseumawe",
       category: "Kegiatan",
@@ -147,37 +148,25 @@ export function EventsManager({ initialEvents }: { initialEvents: EventItem[] })
               onChange={(e) => setEditing({ ...editing, location: e.target.value })}
               className="rounded-xl border border-slate-200 px-3.5 py-2.5 text-sm"
             />
-            <div>
+            <div className="sm:col-span-2">
               <label className="block text-[11px] font-bold uppercase text-slate-500 mb-1">
-                Waktu Mulai *
+                Waktu Mulai (WIB / 24 Jam, cth: 07:30 atau 07.30) *
               </label>
-              <input
-                type="datetime-local"
+              <DateTimeWibField
                 required
-                value={editing.eventDate ? editing.eventDate.slice(0, 16) : ""}
-                onChange={(e) =>
-                  setEditing({
-                    ...editing,
-                    eventDate: e.target.value ? new Date(e.target.value).toISOString() : "",
-                  })
-                }
-                className="w-full rounded-xl border border-slate-200 px-3.5 py-2 text-sm"
+                value={editing.eventDate || ""}
+                defaultTime="07:30"
+                onChange={(nextIso) => setEditing({ ...editing, eventDate: nextIso })}
               />
             </div>
-            <div>
+            <div className="sm:col-span-2">
               <label className="block text-[11px] font-bold uppercase text-slate-500 mb-1">
-                Waktu Selesai (Opsional)
+                Waktu Selesai (Opsional, WIB / 24 Jam)
               </label>
-              <input
-                type="datetime-local"
-                value={editing.endDate ? editing.endDate.slice(0, 16) : ""}
-                onChange={(e) =>
-                  setEditing({
-                    ...editing,
-                    endDate: e.target.value ? new Date(e.target.value).toISOString() : "",
-                  })
-                }
-                className="w-full rounded-xl border border-slate-200 px-3.5 py-2 text-sm"
+              <DateTimeWibField
+                value={editing.endDate || ""}
+                defaultTime="12:00"
+                onChange={(nextIso) => setEditing({ ...editing, endDate: nextIso })}
               />
             </div>
             <select

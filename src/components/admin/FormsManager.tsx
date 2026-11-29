@@ -31,6 +31,7 @@ import type {
   FormResponse,
 } from "@/lib/types";
 import { AdminModal, ActionToast, ConfirmDialog } from "@/components/admin/AdminDialog";
+import { DateTimeWibField } from "@/components/ui/TimeInput24";
 
 function fieldTypeLabel(type: FormFieldType): string {
   const map: Record<FormFieldType, string> = {
@@ -464,20 +465,12 @@ export function FormsManager({
               {draft.enableDeadline && (
                 <div>
                   <label className="block text-[11px] text-slate-500 mb-1">
-                    Tanggal &amp; Jam Penutupan
+                    Tanggal &amp; Jam Penutupan (WIB / 24 Jam)
                   </label>
-                  <input
-                    type="datetime-local"
-                    value={draft.closeAt ? draft.closeAt.slice(0, 16) : ""}
-                    onChange={(e) =>
-                      setDraft((d) => ({
-                        ...d,
-                        closeAt: e.target.value
-                          ? new Date(e.target.value).toISOString()
-                          : "",
-                      }))
-                    }
-                    className="w-full rounded-lg border border-slate-200 px-2.5 py-1.5 text-xs outline-none focus:border-[#3B82F6]"
+                  <DateTimeWibField
+                    value={draft.closeAt ?? ""}
+                    defaultTime="23:59"
+                    onChange={(nextIso) => setDraft((d) => ({ ...d, closeAt: nextIso }))}
                   />
                 </div>
               )}
