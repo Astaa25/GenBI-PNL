@@ -5,6 +5,7 @@ import Image from "next/image";
 import { ArrowRight, Calendar, MapPin, Users } from "lucide-react";
 import { AnimatePresence, motion } from "framer-motion";
 import type { Program } from "@/lib/types";
+import { getProgramCoverImage } from "@/lib/time";
 import { formatDateId } from "@/lib/utils";
 import { TiltCard } from "@/components/ui/MotionPrimitives";
 import { SlideLink } from "@/components/ui/PageTransition";
@@ -12,10 +13,13 @@ import { SlideLink } from "@/components/ui/PageTransition";
 export function ProgramsBrowser({
   programs,
   initialCategory = "Semua",
+  nowIso,
 }: {
   programs: Program[];
   initialCategory?: string;
+  nowIso?: string;
 }) {
+  const referenceNow = useMemo(() => (nowIso ? new Date(nowIso) : new Date()), [nowIso]);
   const categories = useMemo(
     () => ["Semua", ...Array.from(new Set(programs.map((p) => p.category)))],
     [programs]
@@ -79,9 +83,10 @@ export function ProgramsBrowser({
                 >
                   <div className="relative aspect-[16/10] bg-[#0A1F4D] overflow-hidden">
                     <Image
-                      src={program.coverImage}
+                      src={getProgramCoverImage(program, referenceNow)}
                       alt={program.title}
                       fill
+                      unoptimized
                       className="object-cover group-hover:scale-105 transition-transform duration-500"
                     />
                     <span className="absolute top-2 left-2 sm:top-3 sm:left-3 max-w-[calc(100%-1rem)] truncate rounded-full bg-white/95 px-2 sm:px-3 py-0.5 sm:py-1 text-[9px] sm:text-xs font-bold text-[#0B4FA3]">

@@ -36,6 +36,7 @@ export default async function ProgramPage({
           <ProgramsBrowser
             programs={data.programs}
             initialCategory={kategori || "Semua"}
+            nowIso={new Date().toISOString()}
           />
         </div>
       </section>

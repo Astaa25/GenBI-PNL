@@ -13,6 +13,7 @@ import {
 } from "lucide-react";
 import { InstagramIcon } from "@/components/ui/BrandIcons";
 import { getPublicCmsData } from "@/lib/cms/store";
+import { getProgramCoverImage } from "@/lib/time";
 import { formatDateId } from "@/lib/utils";
 import { PublicShell } from "@/components/public/PublicShell";
 import { FuturisticBackdrop } from "@/components/ui/FuturisticBackdrop";
@@ -261,7 +262,7 @@ export default async function HomePage() {
                   >
                     <div className="relative aspect-[16/10] w-full overflow-hidden bg-[#0A1F4D]">
                       <Image
-                        src={program.coverImage}
+                        src={getProgramCoverImage(program)}
                         alt={program.title}
                         fill
                         unoptimized
@@ -423,103 +424,117 @@ export default async function HomePage() {
 
       {/* 7. PRESTASI, TESTIMONI & SOROTAN INSTAGRAM */}
       <section className="py-16 sm:py-24 bg-[#F1F5FB]">
-        <div className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8 space-y-16">
-          <div className="grid gap-8 lg:grid-cols-12 items-start">
-            <div className="lg:col-span-5 space-y-4">
-              <Reveal>
-                <span className="text-xs font-bold uppercase tracking-widest text-[#0B4FA3]">
-                  {homeText.showcaseBadge}
-                </span>
-                <h2 className="font-heading text-2xl sm:text-3xl font-extrabold text-[#0A1F4D]">
-                  {homeText.showcaseTitle}
-                </h2>
+        <div className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8 space-y-8 sm:space-y-10">
+          <Reveal>
+            <span className="text-xs font-bold uppercase tracking-widest text-[#0B4FA3]">
+              {homeText.showcaseBadge}
+            </span>
+            <h2 className="mt-1 font-heading text-2xl sm:text-3xl font-extrabold text-[#0A1F4D]">
+              {homeText.showcaseTitle}
+            </h2>
+          </Reveal>
+
+          <div className="grid grid-cols-1 lg:grid-cols-2 gap-6 items-stretch">
+            {/* Kolom Kiri – Prestasi (1 Card Utama) */}
+            {achievements[0] && (
+              <Reveal delay={0.05} className="h-full">
+                <TapBox className="h-full">
+                  <div className="h-full rounded-3xl bg-white p-6 sm:p-8 border border-[#0B4FA3]/10 shadow-sm flex flex-col justify-between gap-6">
+                    <div>
+                      <div className="flex flex-wrap items-center justify-between gap-2 text-xs font-bold text-[#0B4FA3]">
+                        <span className="inline-flex items-center gap-1.5 rounded-full bg-amber-50 border border-amber-200/70 px-3 py-1 text-[#0A1F4D]">
+                          <Award className="h-4 w-4 text-[#F5A800] shrink-0" />
+                          <span>{achievements[0].level}</span>
+                        </span>
+                        <span className="rounded-full bg-[#F1F5FB] px-3 py-1 text-[#0B4FA3]">
+                          {achievements[0].year}
+                        </span>
+                      </div>
+                      <h3 className="mt-4 font-heading text-lg sm:text-xl font-bold text-[#0A1F4D] leading-snug">
+                        {achievements[0].title}
+                      </h3>
+                      <p className="mt-2.5 text-sm leading-relaxed text-slate-600">
+                        {achievements[0].description}
+                      </p>
+                    </div>
+                    <div className="pt-4 border-t border-slate-100">
+                      <SlideLink
+                        href="/prestasi"
+                        className="tap-scale inline-flex items-center gap-2 rounded-full bg-[#F1F5FB] px-5 py-2.5 text-xs sm:text-sm font-bold text-[#0B4FA3] border border-[#0B4FA3]/15 hover:bg-[#0B4FA3] hover:text-white transition-colors"
+                      >
+                        {homeText.showcaseCtaLabel}
+                        <ArrowRight className="h-4 w-4" />
+                      </SlideLink>
+                    </div>
+                  </div>
+                </TapBox>
               </Reveal>
-              <div className="grid grid-cols-2 gap-2.5 sm:gap-4 pt-2">
-                {achievements.map((ach, idx) => (
-                  <Reveal key={ach.id} delay={idx * 0.06}>
-                    <TapBox className="h-full">
-                      <div className="h-full rounded-2xl bg-white p-3 sm:p-5 border border-slate-200/80 shadow-sm">
-                        <div className="flex flex-wrap items-center justify-between gap-1 text-[10px] sm:text-xs font-bold text-[#0B4FA3]">
-                          <span className="inline-flex items-center gap-1">
-                            <Award className="h-3.5 w-3.5 sm:h-4 sm:w-4 text-[#F5A800] shrink-0" />
-                            <span className="truncate">{ach.level}</span>
-                          </span>
-                          <span className="rounded-full bg-[#F1F5FB] px-2 py-0.5">
-                            {ach.year}
-                          </span>
-                        </div>
-                        <h3 className="mt-1.5 sm:mt-2 font-heading text-xs sm:text-base font-bold text-[#0A1F4D] line-clamp-2">
-                          {ach.title}
-                        </h3>
-                        <p className="mt-1 text-[11px] sm:text-sm text-slate-600 line-clamp-3">{ach.description}</p>
-                      </div>
-                    </TapBox>
-                  </Reveal>
-                ))}
-              </div>
-              <div className="pt-2">
-                <SlideLink
-                  href="/prestasi"
-                  className="tap-scale inline-flex items-center gap-2 rounded-full bg-white px-5 py-2.5 text-sm font-bold text-[#0B4FA3] border border-[#0B4FA3]/15 shadow-xs hover:bg-[#0B4FA3] hover:text-white transition-colors"
-                >
-                  {homeText.showcaseCtaLabel}
-                  <ArrowRight className="h-4 w-4" />
-                </SlideLink>
-              </div>
-            </div>
+            )}
 
-            <div className="lg:col-span-7 space-y-6">
-              <div className="grid grid-cols-2 gap-2.5 sm:gap-5">
-                {testimonials.map((t, idx) => (
-                  <Reveal key={t.id} delay={idx * 0.08}>
-                    <TapBox className="h-full">
-                      <div className="h-full rounded-2xl sm:rounded-3xl bg-white p-3.5 sm:p-6 border border-[#0B4FA3]/10 shadow-sm flex flex-col justify-between">
-                        <div>
-                          <Quote className="h-4 w-4 sm:h-6 sm:w-6 text-[#38BDF8]" />
-                          <p className="mt-2 sm:mt-3 text-[11px] sm:text-sm leading-relaxed text-slate-700 italic line-clamp-4">
-                            &ldquo;{t.quote}&rdquo;
-                          </p>
-                        </div>
-                        <div className="mt-3 sm:mt-5 pt-2.5 sm:pt-4 border-t border-slate-100">
-                          <p className="font-heading text-xs sm:text-sm font-bold text-[#0A1F4D] truncate">
-                            {t.personName}
-                          </p>
-                          <p className="text-[10px] sm:text-xs text-[#0B4FA3] truncate">{t.roleLabel}</p>
-                          <p className="text-[10px] sm:text-[11px] text-slate-500">{t.cohort}</p>
-                        </div>
+            {/* Kolom Kanan – Testimoni (1 Card Utama) */}
+            {testimonials[0] && (
+              <Reveal delay={0.1} className="h-full">
+                <TapBox className="h-full">
+                  <div className="h-full rounded-3xl bg-white p-6 sm:p-8 border border-[#0B4FA3]/10 shadow-sm flex flex-col justify-between gap-6">
+                    <div>
+                      <div className="inline-flex h-10 w-10 items-center justify-center rounded-2xl bg-[#F1F5FB] text-[#38BDF8]">
+                        <Quote className="h-5 w-5" />
                       </div>
-                    </TapBox>
-                  </Reveal>
-                ))}
-              </div>
+                      <p className="mt-4 text-sm sm:text-base leading-relaxed text-slate-700 italic">
+                        &ldquo;{testimonials[0].quote}&rdquo;
+                      </p>
+                    </div>
+                    <div className="pt-4 border-t border-slate-100">
+                      <p className="font-heading text-sm sm:text-base font-bold text-[#0A1F4D]">
+                        {testimonials[0].personName}
+                      </p>
+                      <p className="text-xs sm:text-sm font-medium text-[#0B4FA3]">
+                        {testimonials[0].roleLabel}
+                      </p>
+                      <p className="text-xs text-slate-500 mt-0.5">{testimonials[0].cohort}</p>
+                    </div>
+                  </div>
+                </TapBox>
+              </Reveal>
+            )}
+          </div>
 
-              <Reveal delay={0.12}>
-                <div className="rounded-3xl bg-gradient-to-r from-[#0A1F4D] via-[#0B4FA3] to-[#2563EB] p-6 sm:p-7 text-white shadow-lg flex flex-col sm:flex-row sm:items-center justify-between gap-5">
+          {/* Feed Resmi Instagram – 1 Card Horizontal Lebar Penuh */}
+          <Reveal delay={0.14}>
+            <div className="relative overflow-hidden w-full rounded-3xl bg-gradient-to-r from-[#0A1F4D] via-[#2563EB] to-[#6D28D9] p-6 sm:p-8 text-white shadow-lg">
+              <div className="pointer-events-none absolute -right-12 -top-12 h-44 w-44 rounded-full bg-white/10 blur-2xl" />
+              <div className="relative flex flex-col md:flex-row md:items-center justify-between gap-6">
+                <div className="flex items-start sm:items-center gap-4">
+                  <div className="hidden sm:flex h-14 w-14 shrink-0 items-center justify-center rounded-2xl bg-white/15 backdrop-blur-md border border-white/20 text-white shadow-inner">
+                    <InstagramIcon className="h-7 w-7" />
+                  </div>
                   <div className="space-y-1.5">
                     <div className="inline-flex items-center gap-2 text-xs font-bold uppercase tracking-wider text-[#BAE6FD]">
-                      <InstagramIcon className="h-4 w-4" />
-                      {homeText.instagramBannerBadge} {general.instagramHandle}
+                      <InstagramIcon className="h-4 w-4 sm:hidden" />
+                      <span>
+                        {homeText.instagramBannerBadge} {general.instagramHandle}
+                      </span>
                     </div>
-                    <h3 className="font-heading text-lg sm:text-xl font-bold">
+                    <h3 className="font-heading text-lg sm:text-2xl font-bold text-white">
                       {homeText.instagramBannerTitle}
                     </h3>
-                    <p className="text-xs sm:text-sm text-blue-100/85">
+                    <p className="text-xs sm:text-sm text-blue-100/90 max-w-2xl">
                       {homeText.instagramBannerSubtitle}
                     </p>
                   </div>
-                  <a
-                    href={general.instagramUrl}
-                    target="_blank"
-                    rel="noopener noreferrer"
-                    className="tap-scale inline-flex items-center justify-center gap-2 rounded-full bg-white px-5 py-3 text-sm font-bold text-[#0A1F4D] hover:bg-[#BAE6FD] transition-colors shrink-0"
-                  >
-                    <InstagramIcon className="h-4 w-4" />
-                    {homeText.instagramBannerCta}
-                  </a>
                 </div>
-              </Reveal>
+                <a
+                  href={general.instagramUrl}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="tap-scale inline-flex items-center justify-center gap-2 rounded-full bg-white px-6 py-3 text-sm font-bold text-[#0A1F4D] shadow-md hover:bg-[#BAE6FD] transition-colors shrink-0 w-full md:w-auto"
+                >
+                  <InstagramIcon className="h-4 w-4" />
+                  {homeText.instagramBannerCta}
+                </a>
+              </div>
             </div>
-          </div>
+          </Reveal>
         </div>
       </section>
 

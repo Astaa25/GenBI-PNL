@@ -106,3 +106,51 @@ export function combineWibDateAndTime(date: string, time: string): string {
   return `${cleanDate}T${safeTime}:00+07:00`;
 }
 
+export const PROGRAM_UPCOMING_PLACEHOLDER = "/images/covers/akan-datang.png";
+
+/**
+ * Menentukan apakah program kerja belum berlangsung berdasarkan tanggal/waktu WIB (Asia/Jakarta).
+ * - Jika status sudah "completed" / "selesai", selalu dianggap sudah selesai (tampilkan gambar asli).
+ * - Jika eventDate hanya tanggal (YYYY-MM-DD), bandingkan terhadap tanggal hari ini di WIB.
+ * - Jika eventDate memiliki waktu, bandingkan terhadap timestamp saat ini.
+ */
+export function isProgramUpcomingWib(
+  program: { eventDate?: string; status?: string },
+  now: Date = new Date()
+): boolean {
+  const status = program.status?.trim().toLowerCase();
+  if (status === "completed" || status === "selesai") {
+    return false;
+  }
+
+  const rawDate = program.eventDate?.trim();
+  if (!rawDate) return false;
+
+  if (/^\d{4}-\d{2}-\d{2}$/.test(rawDate)) {
+    const { date: todayWib } = extractWibDateAndTime(now.toISOString());
+    return rawDate > todayWib;
+  }
+
+  const hasTimezone = /(?:Z|[+-]\d{2}:\d{2})$/i.test(rawDate);
+  const normalizedIso = hasTimezone ? rawDate : `${rawDate}+07:00`;
+  const targetMs = new Date(normalizedIso).getTime();
+  if (Number.isNaN(targetMs)) return false;
+
+  return targetMs > now.getTime();
+}
+
+/**
+ * Mengembalikan gambar sampul program kerja untuk tampilan frontend:
+ * placeholder "Akan Datang" jika kegiatan belum berlangsung dan belum selesai,
+ * atau gambar asli jika sudah berlangsung / berstatus selesai.
+ */
+export function getProgramCoverImage(
+  program: { coverImage?: string; eventDate?: string; status?: string },
+  now: Date = new Date()
+): string {
+  if (isProgramUpcomingWib(program, now)) {
+    return PROGRAM_UPCOMING_PLACEHOLDER;
+  }
+  return program.coverImage || "/images/covers/genbi-mengajar.svg";
+}
+

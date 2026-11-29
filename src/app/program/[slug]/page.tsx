@@ -4,6 +4,7 @@ import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 import { ArrowLeft, Calendar, MapPin, Users } from "lucide-react";
 import { getPublicCmsData } from "@/lib/cms/store";
+import { getProgramCoverImage } from "@/lib/time";
 import { formatDateId } from "@/lib/utils";
 import { PublicShell } from "@/components/public/PublicShell";
 import { RichHtmlContent } from "@/components/public/RichHtmlContent";
@@ -20,13 +21,14 @@ export async function generateMetadata({
   const data = await getPublicCmsData();
   const program = data.programs.find((p) => p.slug === slug);
   if (!program) return { title: "Program Tidak Ditemukan" };
+  const coverImage = getProgramCoverImage(program);
   return {
     title: program.title,
     description: program.summary,
     openGraph: {
       title: program.title,
       description: program.summary,
-      images: program.coverImage ? [{ url: program.coverImage }] : undefined,
+      images: coverImage ? [{ url: coverImage }] : undefined,
     },
   };
 }
@@ -85,9 +87,10 @@ export default async function ProgramDetailPage({
         <div className="mx-auto max-w-5xl px-4 sm:px-6 lg:px-8 space-y-10">
           <div className="relative aspect-[16/9] overflow-hidden rounded-3xl shadow-xl bg-[#0A1F4D]">
             <Image
-              src={program.coverImage}
+              src={getProgramCoverImage(program)}
               alt={program.title}
               fill
+              unoptimized
               className="object-cover"
               priority
             />
