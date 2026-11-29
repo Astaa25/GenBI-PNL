@@ -64,7 +64,7 @@ export default async function HomePage() {
               </Reveal>
 
               <Reveal delay={0.14} y={18}>
-                <p className="max-w-2xl text-sm sm:text-lg leading-relaxed text-blue-100/90">
+                <p className="max-w-2xl text-sm sm:text-lg leading-relaxed text-blue-100/90 text-left sm:text-justify">
                   {hero.subheadline}
                 </p>
               </Reveal>
@@ -453,7 +453,7 @@ export default async function HomePage() {
                       <h3 className="font-heading text-base sm:text-lg font-bold text-[#0A1F4D] leading-snug">
                         {ach.title}
                       </h3>
-                      <p className="text-sm leading-relaxed text-slate-600">{ach.description}</p>
+                      <p className="text-sm leading-relaxed text-slate-600 text-left sm:text-justify">{ach.description}</p>
                     </div>
                   </TapBox>
                 ))}
@@ -478,7 +478,7 @@ export default async function HomePage() {
                       <div className="inline-flex h-10 w-10 items-center justify-center rounded-2xl bg-[#F1F5FB] text-[#38BDF8]">
                         <Quote className="h-5 w-5" />
                       </div>
-                      <p className="text-sm sm:text-base leading-relaxed text-slate-700 italic">
+                      <p className="text-sm sm:text-base leading-relaxed text-slate-700 italic text-left sm:text-justify">
                         &ldquo;{testi.quote}&rdquo;
                       </p>
                       <div className="pt-3 border-t border-slate-100">

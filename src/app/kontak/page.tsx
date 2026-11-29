@@ -141,7 +141,7 @@ export default async function KontakPage() {
                 <h3 className="font-heading text-base font-bold text-[#0A1F4D]">
                   {pageText.hoursTitle}
                 </h3>
-                <p className="text-sm text-slate-600">{pageText.hoursDescription}</p>
+                <p className="text-sm text-slate-600 text-left sm:text-justify">{pageText.hoursDescription}</p>
               </div>
             </Reveal>
           </div>

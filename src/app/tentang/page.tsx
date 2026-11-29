@@ -46,7 +46,7 @@ export default async function TentangPage() {
               </h2>
               <div className="space-y-4 text-slate-700 leading-relaxed text-sm sm:text-base">
                 {about.historyParagraphs.map((paragraph, idx) => (
-                  <p key={idx}>{paragraph}</p>
+                  <p key={idx} className="text-left sm:text-justify">{paragraph}</p>
                 ))}
               </div>
             </Reveal>
@@ -138,7 +138,7 @@ export default async function TentangPage() {
                     <span className="flex h-7 w-7 shrink-0 items-center justify-center rounded-full bg-[#0B4FA3] text-xs font-bold text-white mt-0.5">
                       {idx + 1}
                     </span>
-                    <p className="text-sm sm:text-base text-slate-700 leading-relaxed">{mission}</p>
+                    <p className="text-sm sm:text-base text-slate-700 leading-relaxed text-left sm:text-justify">{mission}</p>
                   </li>
                 ))}
               </ul>
@@ -177,7 +177,7 @@ export default async function TentangPage() {
                     <h3 className="mt-2 sm:mt-3 font-heading text-xs sm:text-lg font-bold text-[#0A1F4D]">
                       {item.title}
                     </h3>
-                    <p className="mt-1 sm:mt-2 text-[11px] sm:text-sm leading-relaxed text-slate-600">
+                    <p className="mt-1 sm:mt-2 text-[11px] sm:text-sm leading-relaxed text-slate-600 text-left sm:text-justify">
                       {item.description}
                     </p>
                   </div>

@@ -87,7 +87,7 @@ export default async function BeritaDetailPage({
               />
             </div>
 
-            <p className="rounded-2xl bg-[#F1F5FB] p-6 text-base sm:text-lg font-medium text-[#0A1F4D] border border-[#0B4FA3]/10">
+            <p className="rounded-2xl bg-[#F1F5FB] p-6 text-base sm:text-lg font-medium text-[#0A1F4D] border border-[#0B4FA3]/10 text-left sm:text-justify">
               {post.excerpt}
             </p>
 

@@ -122,7 +122,7 @@ export default async function RekrutmenPage() {
                         <h4 className="mt-1 font-heading text-base font-bold text-[#0A1F4D]">
                           {req.title}
                         </h4>
-                        <p className="mt-1 text-xs sm:text-sm text-slate-600 leading-relaxed">
+                        <p className="mt-1 text-xs sm:text-sm text-slate-600 leading-relaxed text-left sm:text-justify">
                           {req.detail}
                         </p>
                       </div>
@@ -181,7 +181,7 @@ export default async function RekrutmenPage() {
                         {step.phase}
                       </h4>
                       <p
-                        className={`mt-2 text-xs sm:text-sm leading-relaxed ${
+                        className={`mt-2 text-xs sm:text-sm leading-relaxed text-left sm:text-justify ${
                           step.isCurrent ? "text-blue-100/90" : "text-slate-600"
                         }`}
                       >

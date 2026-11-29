@@ -205,6 +205,14 @@ h1, h2, h3, h4, .font-heading {
 
 .genbi-prose p {
   margin-bottom: 1.1rem;
+  text-align: left;
+}
+
+@media (min-width: 640px) {
+  .genbi-prose p {
+    text-align: justify;
+    hyphens: auto;
+  }
 }
 
 .genbi-prose ul, .genbi-prose ol {

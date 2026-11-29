@@ -45,7 +45,7 @@ export function PageHeroHeader({
             {title}{" "}
             {highlight && <span className="text-gradient-cyan">{highlight}</span>}
           </h1>
-          <p className="mt-3 sm:mt-4 text-sm sm:text-lg leading-relaxed text-blue-100/90">
+          <p className="mt-3 sm:mt-4 text-sm sm:text-lg leading-relaxed text-blue-100/90 text-left sm:text-justify">
             {subtitle}
           </p>
         </div>

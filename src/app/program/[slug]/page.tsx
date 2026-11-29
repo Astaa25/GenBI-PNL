@@ -97,7 +97,7 @@ export default async function ProgramDetailPage({
           </div>
 
           <div className="rounded-2xl bg-[#F1F5FB] p-6 border border-[#0B4FA3]/10">
-            <p className="text-base sm:text-lg font-medium text-[#0A1F4D]">
+            <p className="text-base sm:text-lg font-medium text-[#0A1F4D] text-left sm:text-justify">
               {program.summary}
             </p>
           </div>

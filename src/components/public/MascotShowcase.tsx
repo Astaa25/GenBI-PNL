@@ -118,7 +118,7 @@ export function MascotShowcase({ mascot }: { mascot: MascotSettings }) {
             <h3 className="font-heading text-xl font-bold text-[#0A1F4D]">
               {current.label}
             </h3>
-            <p className="text-slate-700 leading-relaxed text-sm sm:text-base">
+            <p className="text-slate-700 leading-relaxed text-sm sm:text-base text-left sm:text-justify">
               {current.detail}
             </p>
           </motion.div>
@@ -130,14 +130,14 @@ export function MascotShowcase({ mascot }: { mascot: MascotSettings }) {
             className="rounded-2xl border border-slate-200 p-4"
           >
             <span className="text-xs font-bold text-[#0B4FA3]">{mascot.philosophyTitle}</span>
-            <p className="mt-1 text-sm text-slate-600">{mascot.philosophyText}</p>
+            <p className="mt-1 text-sm text-slate-600 text-left sm:text-justify">{mascot.philosophyText}</p>
           </motion.div>
           <motion.div
             whileHover={{ y: -3 }}
             className="rounded-2xl border border-slate-200 p-4"
           >
             <span className="text-xs font-bold text-[#0B4FA3]">{mascot.uniformTitle}</span>
-            <p className="mt-1 text-sm text-slate-600">{mascot.uniformText}</p>
+            <p className="mt-1 text-sm text-slate-600 text-left sm:text-justify">{mascot.uniformText}</p>
           </motion.div>
         </div>
       </div>

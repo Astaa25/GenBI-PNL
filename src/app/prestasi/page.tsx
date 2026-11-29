@@ -73,7 +73,7 @@ export default async function PrestasiPage() {
                         <p className="mt-1 text-xs font-semibold text-[#3B82F6]">
                           {ach.recipient}
                         </p>
-                        <p className="mt-2 text-sm text-slate-600 leading-relaxed">
+                        <p className="mt-2 text-sm text-slate-600 leading-relaxed text-left sm:text-justify">
                           {ach.description}
                         </p>
                       </div>
@@ -102,7 +102,7 @@ export default async function PrestasiPage() {
                     <div className="h-full rounded-3xl border border-[#0B4FA3]/15 bg-white p-6 sm:p-7 shadow-sm flex flex-col justify-between gap-5">
                       <div>
                         <Quote className="h-7 w-7 text-[#38BDF8]" />
-                        <p className="mt-3 text-base leading-relaxed text-slate-700 italic">
+                        <p className="mt-3 text-base leading-relaxed text-slate-700 italic text-left sm:text-justify">
                           &ldquo;{t.quote}&rdquo;
                         </p>
                       </div>
