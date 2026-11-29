@@ -4,7 +4,7 @@ import { useCallback, useState } from "react";
 import { useRouter } from "next/navigation";
 import { Loader2, Pencil, Plus, Trash2 } from "lucide-react";
 import type { EventItem, EventStatus } from "@/lib/types";
-import { formatDateTimeId, getStatusLabel, slugify, sortEventsByProximity } from "@/lib/utils";
+import { formatEventDateTimeId, getStatusLabel, slugify, sortEventsByProximity } from "@/lib/utils";
 import { ActionToast, AdminModal, ConfirmDialog } from "@/components/admin/AdminDialog";
 import { DateTimeWibField } from "@/components/ui/TimeInput24";
 
@@ -257,7 +257,7 @@ export function EventsManager({ initialEvents }: { initialEvents: EventItem[] })
                 {ev.title}
               </h3>
               <p className="mt-1 text-xs text-slate-500">
-                {formatDateTimeId(ev.eventDate)} • {ev.location}
+                {formatEventDateTimeId(ev.eventDate)} • {ev.location}
               </p>
             </div>
             <div className="flex items-center justify-end gap-2 pt-3 border-t border-slate-100 shrink-0">

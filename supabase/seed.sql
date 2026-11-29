@@ -680,10 +680,24 @@ on conflict (slug) do update set
 
 -- Events
 insert into public.events (title, slug, description, event_date, end_date, location, category, status, registration_url, is_highlight, is_published) values
-('Sharing Session Persiapan Beasiswa Bank Indonesia — GenBI PNL', 'sharing-session-persiapan-beasiswa-bi-2026', 'Sesi berbagi informasi seputar persyaratan resmi D3/D4, tips menyusun motivation letter, serta pengenalan komunitas GenBI Komisariat PNL. Pengumuman resmi pendaftaran tetap melalui IG Bank Indonesia Lhokseumawe.', '2026-12-12T09:00:00+07:00', '2026-12-12T12:00:00+07:00', 'Auditorium Lantai 3, Politeknik Negeri Lhokseumawe', 'Sosialisasi & Edukasi', 'upcoming', '/rekrutmen', true, true),
-('GenBI QRIS Experience & Klinik UMKM Kampus', 'genbi-qris-experience-klinik-umkm', 'Lokakarya praktis pembayaran digital QRIS, pembukuan UMKM mahasiswa, dan bazar kewirausahaan muda di pelataran Gedung Kuliah PNL.', '2026-12-19T08:30:00+07:00', '2026-12-19T15:30:00+07:00', 'Pelataran Gedung Utama PNL, Buketrata', 'Kewirausahaan', 'upcoming', '/kontak', false, true),
-('GenBI Mengajar Jilid IV: Sekolah Cerdas Finansial', 'genbi-mengajar-jilid-iv', 'Kunjungan edukatif tim pengajar GenBI PNL untuk membekali siswa sekolah menengah pemahaman Rupiah Digital dan pencegahan pinjaman daring ilegal.', '2027-01-16T08:00:00+07:00', '2027-01-16T13:00:00+07:00', 'SMA Negeri Modal Bangsa Arun, Lhokseumawe', 'Pendidikan', 'upcoming', '', false, true)
-on conflict (slug) do nothing;
+('One Minute with GenBI #1', 'one-minute-with-genbi-1', 'Kegiatan One Minute with GenBI #1 GenBI Komisariat Politeknik Negeri Lhokseumawe.', '2026-09-13T00:00:00+07:00', null, '-', 'Publikasi & Sosialisasi', 'completed', '', false, true),
+('Explore With GenBI', 'explore-with-genbi', 'Kegiatan Explore With GenBI GenBI Komisariat Politeknik Negeri Lhokseumawe.', '2026-11-07T00:00:00+07:00', null, '-', 'Kegiatan', 'completed', '', false, true),
+('GenBI EduPlay', 'genbi-eduplay', 'Kegiatan GenBI EduPlay GenBI Komisariat Politeknik Negeri Lhokseumawe.', '2026-11-07T00:00:00+07:00', null, '-', 'Pendidikan', 'completed', '', false, true),
+('GenMarket #1', 'genmarket-1', 'Kegiatan GenMarket #1 GenBI Komisariat Politeknik Negeri Lhokseumawe.', '2026-11-19T00:00:00+07:00', null, '-', 'Kewirausahaan', 'completed', '', false, true),
+('Green School', 'green-school', 'Kegiatan Green School GenBI Komisariat Politeknik Negeri Lhokseumawe.', '2026-11-27T00:00:00+07:00', null, '-', 'Lingkungan Hidup', 'completed', '', false, true),
+('Kuliah Umum Kebanksentralan 2026', 'kuliah-umum-kebanksentralan-2026', 'Kegiatan Kuliah Umum Kebanksentralan 2026 GenBI Komisariat Politeknik Negeri Lhokseumawe.', '2026-12-02T07:30:00+07:00', null, 'Politeknik Negeri Lhokseumawe', 'Kegiatan', 'upcoming', '', true, true)
+on conflict (slug) do update set
+  title = excluded.title,
+  description = excluded.description,
+  event_date = excluded.event_date,
+  end_date = excluded.end_date,
+  location = excluded.location,
+  category = excluded.category,
+  status = excluded.status,
+  registration_url = excluded.registration_url,
+  is_highlight = excluded.is_highlight,
+  is_published = excluded.is_published,
+  updated_at = now();
 
 -- Posts
 insert into public.posts (title, slug, excerpt, content, category, tags, cover_image, status, published_at, author_name, views_count) values

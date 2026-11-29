@@ -5,19 +5,29 @@ import { Calendar, ChevronLeft, ChevronRight, MapPin } from "lucide-react";
 import Link from "next/link";
 import { AnimatePresence, motion } from "framer-motion";
 import type { EventItem } from "@/lib/types";
-import { formatDateTimeId, getStatusLabel, sortEventsByProximity } from "@/lib/utils";
+import { extractWibDateAndTime } from "@/lib/time";
+import { formatEventDateTimeId, getStatusLabel, sortEventsByProximity } from "@/lib/utils";
 
 const MONTH_NAMES = [
   "Januari", "Februari", "Maret", "April", "Mei", "Juni",
   "Juli", "Agustus", "September", "Oktober", "November", "Desember",
 ];
 
+function getWibYearMonthDay(iso: string): { year: number; month: number; day: number } | null {
+  const { date } = extractWibDateAndTime(iso);
+  if (!date) return null;
+  const [y, m, d] = date.split("-").map(Number);
+  if (!y || !m || !d) return null;
+  return { year: y, month: m - 1, day: d };
+}
+
 export function AgendaCalendarView({ events }: { events: EventItem[] }) {
   const orderedEvents = useMemo(() => sortEventsByProximity(events), [events]);
 
   const initialDate = useMemo(() => {
     const upcoming = orderedEvents.find((e) => e.status === "upcoming") ?? orderedEvents[0];
-    return upcoming ? new Date(upcoming.eventDate) : new Date("2026-12-01T00:00:00+07:00");
+    const parts = upcoming ? getWibYearMonthDay(upcoming.eventDate) : null;
+    return parts ? new Date(parts.year, parts.month, 1) : new Date(2026, 11, 1);
   }, [orderedEvents]);
 
   const [cursor, setCursor] = useState(
@@ -36,10 +46,9 @@ export function AgendaCalendarView({ events }: { events: EventItem[] }) {
     const targetMonth = cursor.getMonth();
     const byDay = new Map<number, EventItem[]>();
     for (const ev of orderedEvents) {
-      const d = new Date(ev.eventDate);
-      if (d.getFullYear() === targetYear && d.getMonth() === targetMonth) {
-        const day = d.getDate();
-        byDay.set(day, [...(byDay.get(day) ?? []), ev]);
+      const parts = getWibYearMonthDay(ev.eventDate);
+      if (parts && parts.year === targetYear && parts.month === targetMonth) {
+        byDay.set(parts.day, [...(byDay.get(parts.day) ?? []), ev]);
       }
     }
     return byDay;
@@ -48,8 +57,8 @@ export function AgendaCalendarView({ events }: { events: EventItem[] }) {
   const filteredList = orderedEvents.filter((e) => {
     if (filter !== "all" && e.status !== filter) return false;
     if (selectedDay !== null) {
-      const d = new Date(e.eventDate);
-      return d.getFullYear() === year && d.getMonth() === month && d.getDate() === selectedDay;
+      const parts = getWibYearMonthDay(e.eventDate);
+      return parts !== null && parts.year === year && parts.month === month && parts.day === selectedDay;
     }
     return true;
   });
@@ -227,7 +236,7 @@ export function AgendaCalendarView({ events }: { events: EventItem[] }) {
                   <div className="space-y-1">
                     <div className="flex items-center gap-1 font-medium text-[#0A1F4D]">
                       <Calendar className="h-3 w-3 sm:h-3.5 sm:w-3.5 shrink-0 text-[#0B4FA3]" />
-                      <span className="truncate">{formatDateTimeId(ev.eventDate)} WIB</span>
+                      <span className="truncate">{formatEventDateTimeId(ev.eventDate)}</span>
                     </div>
                     <div className="flex items-center gap-1">
                       <MapPin className="h-3 w-3 sm:h-3.5 sm:w-3.5 shrink-0 text-[#0B4FA3]" />

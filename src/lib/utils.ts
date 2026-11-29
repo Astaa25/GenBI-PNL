@@ -17,6 +17,20 @@ export function slugify(text: string): string {
     .replace(/-+/g, "-");
 }
 
+function parseWibSafeDate(dateInput: string | Date | undefined): Date | null {
+  if (!dateInput) return null;
+  if (typeof dateInput === "string") {
+    const trimmed = dateInput.trim();
+    if (!trimmed) return null;
+    const normalized = /^\d{4}-\d{2}-\d{2}$/.test(trimmed)
+      ? `${trimmed}T00:00:00+07:00`
+      : trimmed;
+    const parsed = new Date(normalized);
+    return Number.isNaN(parsed.getTime()) ? null : parsed;
+  }
+  return Number.isNaN(dateInput.getTime()) ? null : dateInput;
+}
+
 export function formatDateId(
   dateInput: string | Date | undefined,
   options: Intl.DateTimeFormatOptions = {
@@ -25,9 +39,8 @@ export function formatDateId(
     year: "numeric",
   }
 ): string {
-  if (!dateInput) return "-";
-  const date = typeof dateInput === "string" ? new Date(dateInput) : dateInput;
-  if (Number.isNaN(date.getTime())) return "-";
+  const date = parseWibSafeDate(dateInput);
+  if (!date) return "-";
   return new Intl.DateTimeFormat("id-ID", {
     timeZone: "Asia/Jakarta",
     ...options,
@@ -35,9 +48,8 @@ export function formatDateId(
 }
 
 export function formatDateTimeId(dateInput: string | Date | undefined): string {
-  if (!dateInput) return "-";
-  const date = typeof dateInput === "string" ? new Date(dateInput) : dateInput;
-  if (Number.isNaN(date.getTime())) return "-";
+  const date = parseWibSafeDate(dateInput);
+  if (!date) return "-";
   const datePart = new Intl.DateTimeFormat("id-ID", {
     timeZone: "Asia/Jakarta",
     weekday: "long",
@@ -57,6 +69,41 @@ export function formatDateTimeId(dateInput: string | Date | undefined): string {
   }
   const hour = map.hour === "24" ? "00" : (map.hour ?? "00");
   return `${datePart}, ${hour}:${map.minute ?? "00"}`;
+}
+
+/**
+ * Memformat tanggal agenda dalam zona waktu WIB (Asia/Jakarta).
+ * Jika waktu belum ditentukan (tanggal saja atau 00:00 WIB), hanya menampilkan tanggal tanpa jam.
+ */
+export function formatEventDateTimeId(dateInput: string | Date | undefined): string {
+  const date = parseWibSafeDate(dateInput);
+  if (!date) return "-";
+  const datePart = new Intl.DateTimeFormat("id-ID", {
+    timeZone: "Asia/Jakarta",
+    weekday: "long",
+    day: "numeric",
+    month: "long",
+    year: "numeric",
+  }).format(date);
+  if (typeof dateInput === "string" && /^\d{4}-\d{2}-\d{2}$/.test(dateInput.trim())) {
+    return datePart;
+  }
+  const timeParts = new Intl.DateTimeFormat("en-GB", {
+    timeZone: "Asia/Jakarta",
+    hour: "2-digit",
+    minute: "2-digit",
+    hour12: false,
+  }).formatToParts(date);
+  const map: Record<string, string> = {};
+  for (const p of timeParts) {
+    if (p.type !== "literal") map[p.type] = p.value;
+  }
+  const hour = map.hour === "24" ? "00" : (map.hour ?? "00");
+  const minute = map.minute ?? "00";
+  if (hour === "00" && minute === "00") {
+    return datePart;
+  }
+  return `${datePart}, ${hour}:${minute} WIB`;
 }
 
 export function getInitials(name: string): string {
