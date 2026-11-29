@@ -279,18 +279,6 @@ export const INITIAL_CMS_DATA: CmsDatabase = {
     },
     partners: [
       {
-        id: "partner-pnl",
-        name: "Politeknik Negeri Lhokseumawe",
-        shortName: "PNL",
-        role: "Institusi Kampus Komisariat",
-        description:
-          "Perguruan tinggi vokasi negeri tempat bernaungnya Komisariat GenBI PNL dan pembinaan kemahasiswaan.",
-        logoUrl: "",
-        isPlaceholder: true,
-        placeholderBadgeText: "Belum ada file logo",
-        websiteUrl: "https://pnl.ac.id",
-      },
-      {
         id: "partner-bi",
         name: "Bank Indonesia (KPwBI Lhokseumawe)",
         shortName: "Bank Indonesia",
@@ -301,6 +289,18 @@ export const INITIAL_CMS_DATA: CmsDatabase = {
         isPlaceholder: true,
         placeholderBadgeText: "Belum ada file logo",
         websiteUrl: "https://www.bi.go.id",
+      },
+      {
+        id: "partner-pnl",
+        name: "Politeknik Negeri Lhokseumawe",
+        shortName: "PNL",
+        role: "Institusi Kampus Komisariat",
+        description:
+          "Perguruan tinggi vokasi negeri tempat bernaungnya Komisariat GenBI PNL dan pembinaan kemahasiswaan.",
+        logoUrl: "",
+        isPlaceholder: true,
+        placeholderBadgeText: "Belum ada file logo",
+        websiteUrl: "https://pnl.ac.id",
       },
     ],
     mascot: {
