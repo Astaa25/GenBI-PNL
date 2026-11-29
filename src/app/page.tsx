@@ -434,67 +434,65 @@ export default async function HomePage() {
             </h2>
           </Reveal>
 
-          <div className="grid grid-cols-1 lg:grid-cols-2 gap-6 items-stretch">
-            {/* Kolom Kiri – Prestasi (1 Card Utama) */}
-            {achievements[0] && (
-              <Reveal delay={0.05} className="h-full">
-                <TapBox className="h-full">
-                  <div className="h-full rounded-3xl bg-white p-6 sm:p-8 border border-[#0B4FA3]/10 shadow-sm flex flex-col justify-between gap-6">
-                    <div>
+          <div className="grid grid-cols-1 lg:grid-cols-2 gap-6 items-start">
+            {/* Kolom Kiri – Prestasi (maks 3) */}
+            {achievements.length > 0 && (
+              <Reveal delay={0.05} className="flex flex-col gap-4">
+                {achievements.slice(0, 3).map((ach, idx) => (
+                  <TapBox key={ach.id ?? idx}>
+                    <div className="rounded-3xl bg-white p-6 sm:p-7 border border-[#0B4FA3]/10 shadow-sm flex flex-col gap-3">
                       <div className="flex flex-wrap items-center justify-between gap-2 text-xs font-bold text-[#0B4FA3]">
                         <span className="inline-flex items-center gap-1.5 rounded-full bg-amber-50 border border-amber-200/70 px-3 py-1 text-[#0A1F4D]">
                           <Award className="h-4 w-4 text-[#F5A800] shrink-0" />
-                          <span>{achievements[0].level}</span>
+                          <span>{ach.level}</span>
                         </span>
                         <span className="rounded-full bg-[#F1F5FB] px-3 py-1 text-[#0B4FA3]">
-                          {achievements[0].year}
+                          {ach.year}
                         </span>
                       </div>
-                      <h3 className="mt-4 font-heading text-lg sm:text-xl font-bold text-[#0A1F4D] leading-snug">
-                        {achievements[0].title}
+                      <h3 className="font-heading text-base sm:text-lg font-bold text-[#0A1F4D] leading-snug">
+                        {ach.title}
                       </h3>
-                      <p className="mt-2.5 text-sm leading-relaxed text-slate-600">
-                        {achievements[0].description}
-                      </p>
+                      <p className="text-sm leading-relaxed text-slate-600">{ach.description}</p>
                     </div>
-                    <div className="pt-4 border-t border-slate-100">
-                      <SlideLink
-                        href="/prestasi"
-                        className="tap-scale inline-flex items-center gap-2 rounded-full bg-[#F1F5FB] px-5 py-2.5 text-xs sm:text-sm font-bold text-[#0B4FA3] border border-[#0B4FA3]/15 hover:bg-[#0B4FA3] hover:text-white transition-colors"
-                      >
-                        {homeText.showcaseCtaLabel}
-                        <ArrowRight className="h-4 w-4" />
-                      </SlideLink>
-                    </div>
-                  </div>
-                </TapBox>
+                  </TapBox>
+                ))}
+                <div>
+                  <SlideLink
+                    href="/prestasi"
+                    className="tap-scale inline-flex items-center gap-2 rounded-full bg-[#F1F5FB] px-5 py-2.5 text-xs sm:text-sm font-bold text-[#0B4FA3] border border-[#0B4FA3]/15 hover:bg-[#0B4FA3] hover:text-white transition-colors"
+                  >
+                    {homeText.showcaseCtaLabel}
+                    <ArrowRight className="h-4 w-4" />
+                  </SlideLink>
+                </div>
               </Reveal>
             )}
 
-            {/* Kolom Kanan – Testimoni (1 Card Utama) */}
-            {testimonials[0] && (
-              <Reveal delay={0.1} className="h-full">
-                <TapBox className="h-full">
-                  <div className="h-full rounded-3xl bg-white p-6 sm:p-8 border border-[#0B4FA3]/10 shadow-sm flex flex-col justify-between gap-6">
-                    <div>
+            {/* Kolom Kanan – Testimoni (maks 3) */}
+            {testimonials.length > 0 && (
+              <Reveal delay={0.1} className="flex flex-col gap-4">
+                {testimonials.slice(0, 3).map((testi, idx) => (
+                  <TapBox key={testi.id ?? idx}>
+                    <div className="rounded-3xl bg-white p-6 sm:p-7 border border-[#0B4FA3]/10 shadow-sm flex flex-col gap-4">
                       <div className="inline-flex h-10 w-10 items-center justify-center rounded-2xl bg-[#F1F5FB] text-[#38BDF8]">
                         <Quote className="h-5 w-5" />
                       </div>
-                      <p className="mt-4 text-sm sm:text-base leading-relaxed text-slate-700 italic">
-                        &ldquo;{testimonials[0].quote}&rdquo;
+                      <p className="text-sm sm:text-base leading-relaxed text-slate-700 italic">
+                        &ldquo;{testi.quote}&rdquo;
                       </p>
+                      <div className="pt-3 border-t border-slate-100">
+                        <p className="font-heading text-sm sm:text-base font-bold text-[#0A1F4D]">
+                          {testi.personName}
+                        </p>
+                        <p className="text-xs sm:text-sm font-medium text-[#0B4FA3]">
+                          {testi.roleLabel}
+                        </p>
+                        <p className="text-xs text-slate-500 mt-0.5">{testi.cohort}</p>
+                      </div>
                     </div>
-                    <div className="pt-4 border-t border-slate-100">
-                      <p className="font-heading text-sm sm:text-base font-bold text-[#0A1F4D]">
-                        {testimonials[0].personName}
-                      </p>
-                      <p className="text-xs sm:text-sm font-medium text-[#0B4FA3]">
-                        {testimonials[0].roleLabel}
-                      </p>
-                      <p className="text-xs text-slate-500 mt-0.5">{testimonials[0].cohort}</p>
-                    </div>
-                  </div>
-                </TapBox>
+                  </TapBox>
+                ))}
               </Reveal>
             )}
           </div>
