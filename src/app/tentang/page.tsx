@@ -80,49 +80,65 @@ export default async function TentangPage() {
       </section>
 
       {/* Visi & Misi */}
-      <section className="py-14 sm:py-20 bg-[#F1F5FB] bg-tech-grid-light">
-        <div className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8 grid grid-cols-2 gap-2.5 sm:gap-8">
-          <Reveal className="h-full">
-            <TapBox className="h-full">
-              <div className="h-full rounded-2xl sm:rounded-3xl bg-night-gradient p-3.5 sm:p-8 text-white shadow-xl flex flex-col justify-between">
-                <div>
-                  <div className="inline-flex items-center gap-1.5 sm:gap-2 rounded-full bg-white/10 px-2.5 sm:px-3.5 py-1 text-[10px] sm:text-xs font-bold uppercase tracking-wider text-[#7DD3FC]">
-                    <Target className="h-3 w-3 sm:h-4 sm:w-4 shrink-0" />
-                    <span className="truncate">{pageText.visionBadge}</span>
+      <section className="py-14 sm:py-20 bg-[#F1F5FB] bg-tech-grid-light overflow-hidden">
+        <div className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8 grid grid-cols-1 md:grid-cols-12 gap-8 items-stretch">
+          <div className="md:col-span-5 flex flex-col justify-between gap-6">
+            <Reveal>
+              <TapBox>
+                <div className="h-fit rounded-3xl bg-night-gradient p-6 sm:p-8 text-white shadow-xl">
+                  <div>
+                    <div className="inline-flex items-center gap-2 rounded-full bg-white/10 px-3.5 py-1 text-xs font-bold uppercase tracking-wider text-[#7DD3FC]">
+                      <Target className="h-4 w-4 shrink-0" />
+                      <span>{pageText.visionBadge}</span>
+                    </div>
+                    <p className="mt-5 font-heading text-lg sm:text-2xl font-bold leading-relaxed text-white">
+                      &ldquo;{about.vision}&rdquo;
+                    </p>
                   </div>
-                  <p className="mt-3 sm:mt-5 font-heading text-xs sm:text-2xl font-bold leading-relaxed text-white">
-                    &ldquo;{about.vision}&rdquo;
-                  </p>
+                  <div className="mt-8 pt-6 border-t border-white/15 flex flex-wrap items-center justify-between gap-2 text-xs text-blue-100">
+                    <span>{pageText.visionFooterTag}</span>
+                    <SlideLink
+                      href="/pengurus"
+                      className="tap-scale font-bold text-[#38BDF8] hover:text-white"
+                    >
+                      {pageText.visionFooterLinkLabel}
+                    </SlideLink>
+                  </div>
                 </div>
-                <div className="mt-4 sm:mt-8 pt-3 sm:pt-6 border-t border-white/15 flex flex-wrap items-center justify-between gap-1 text-[10px] sm:text-xs text-blue-100">
-                  <span className="truncate">{pageText.visionFooterTag}</span>
-                  <SlideLink
-                    href="/pengurus"
-                    className="tap-scale font-bold text-[#38BDF8] hover:text-white"
-                  >
-                    {pageText.visionFooterLinkLabel}
-                  </SlideLink>
-                </div>
-              </div>
-            </TapBox>
-          </Reveal>
+              </TapBox>
+            </Reveal>
 
-          <Reveal delay={0.08} className="h-full">
-            <div className="h-full rounded-2xl sm:rounded-3xl bg-white p-3.5 sm:p-8 border border-slate-200/80 shadow-sm">
-              <div className="inline-flex items-center gap-1.5 sm:gap-2 rounded-full bg-[#F1F5FB] px-2.5 sm:px-3.5 py-1 text-[10px] sm:text-xs font-bold uppercase tracking-wider text-[#0B4FA3]">
-                <Sparkles className="h-3 w-3 sm:h-4 sm:w-4 shrink-0" />
-                <span className="truncate">{pageText.missionBadge}</span>
+            <Reveal delay={0.06} className="flex-1 flex items-end justify-center pt-2">
+              <div className="relative flex items-end justify-center w-full">
+                <div className="pointer-events-none absolute bottom-2 h-8 w-44 rounded-full bg-[#0A1F4D]/15 blur-md" />
+                <Image
+                  src="/images/mascot-point-right.png"
+                  alt="Maskot GenBI PNL menunjuk ke Misi"
+                  width={346}
+                  height={504}
+                  unoptimized
+                  className="relative z-10 w-44 sm:w-56 md:w-64 lg:w-72 h-auto object-contain drop-shadow-[0_14px_24px_rgba(10,31,77,0.18)] select-none"
+                />
               </div>
-              <h3 className="mt-2 sm:mt-3 font-heading text-sm sm:text-2xl font-extrabold text-[#0A1F4D]">
+            </Reveal>
+          </div>
+
+          <Reveal delay={0.08} className="md:col-span-7">
+            <div className="h-full rounded-3xl bg-white p-6 sm:p-8 border border-slate-200/80 shadow-sm">
+              <div className="inline-flex items-center gap-2 rounded-full bg-[#F1F5FB] px-3.5 py-1 text-xs font-bold uppercase tracking-wider text-[#0B4FA3]">
+                <Sparkles className="h-4 w-4 shrink-0" />
+                <span>{pageText.missionBadge}</span>
+              </div>
+              <h3 className="mt-3 font-heading text-xl sm:text-2xl font-extrabold text-[#0A1F4D]">
                 {pageText.missionHeading}
               </h3>
-              <ul className="mt-3 sm:mt-6 space-y-2.5 sm:space-y-4">
+              <ul className="mt-6 space-y-4">
                 {about.missions.map((mission, idx) => (
-                  <li key={idx} className="flex items-start gap-2 sm:gap-3.5">
-                    <span className="flex h-5 w-5 sm:h-7 sm:w-7 shrink-0 items-center justify-center rounded-full bg-[#0B4FA3] text-[10px] sm:text-xs font-bold text-white mt-0.5">
+                  <li key={idx} className="flex items-start gap-3.5">
+                    <span className="flex h-7 w-7 shrink-0 items-center justify-center rounded-full bg-[#0B4FA3] text-xs font-bold text-white mt-0.5">
                       {idx + 1}
                     </span>
-                    <p className="text-[11px] sm:text-base text-slate-700 leading-relaxed">{mission}</p>
+                    <p className="text-sm sm:text-base text-slate-700 leading-relaxed">{mission}</p>
                   </li>
                 ))}
               </ul>
