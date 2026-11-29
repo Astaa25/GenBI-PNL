@@ -153,174 +153,174 @@ export function ProgramsManager({
         maxWidthClass="max-w-3xl"
       >
         {editing && (
-        <form onSubmit={handleSave} className="space-y-4">
-          {error && <p className="text-xs text-rose-600">{error}</p>}
+          <form onSubmit={handleSave} className="space-y-4">
+            {error && <p className="text-xs text-rose-600">{error}</p>}
 
-          <div className="grid gap-4 sm:grid-cols-2">
-            <input
-              type="text"
-              required
-              placeholder="Judul Program"
-              value={editing.title || ""}
-              onChange={(e) =>
-                setEditing({
-                  ...editing,
-                  title: e.target.value,
-                  slug: editing.id ? editing.slug : slugify(e.target.value),
-                })
-              }
-              className="rounded-xl border border-slate-200 px-3.5 py-2.5 text-sm"
-            />
-            <input
-              type="text"
-              required
-              placeholder="Slug URL"
-              value={editing.slug || ""}
-              onChange={(e) => setEditing({ ...editing, slug: slugify(e.target.value) })}
-              className="rounded-xl border border-slate-200 px-3.5 py-2.5 text-sm font-mono"
-            />
-            <input
-              type="text"
-              required
-              list="program-category-options"
-              placeholder="Kategori (Pendidikan, Lingkungan, dll)"
-              value={editing.category || ""}
-              onChange={(e) => setEditing({ ...editing, category: e.target.value })}
-              className="rounded-xl border border-slate-200 px-3.5 py-2.5 text-sm"
-            />
-            <datalist id="program-category-options">
-              {categoryOptions.map((cat) => (
-                <option key={cat} value={cat} />
-              ))}
-            </datalist>
-            <input
-              type="text"
-              required
-              list="program-division-options"
-              placeholder="Divisi Pelaksana"
-              value={editing.divisionName || ""}
-              onChange={(e) => setEditing({ ...editing, divisionName: e.target.value })}
-              className="rounded-xl border border-slate-200 px-3.5 py-2.5 text-sm"
-            />
-            <datalist id="program-division-options">
-              {divisionOptions.map((div) => (
-                <option key={div} value={div} />
-              ))}
-            </datalist>
-            <input
-              type="text"
-              required
-              placeholder="Lokasi"
-              value={editing.location || ""}
-              onChange={(e) => setEditing({ ...editing, location: e.target.value })}
-              className="rounded-xl border border-slate-200 px-3.5 py-2.5 text-sm"
-            />
-            <input
-              type="date"
-              required
-              value={editing.eventDate || ""}
-              onChange={(e) => setEditing({ ...editing, eventDate: e.target.value })}
-              className="rounded-xl border border-slate-200 px-3.5 py-2.5 text-sm"
-            />
-            <input
-              type="number"
-              min={0}
-              required
-              placeholder="Jumlah Peserta"
-              value={editing.participantCount ?? 0}
-              onChange={(e) =>
-                setEditing({ ...editing, participantCount: Number(e.target.value) || 0 })
-              }
-              className="rounded-xl border border-slate-200 px-3.5 py-2.5 text-sm"
-            />
-            <input
-              type="text"
-              required
-              placeholder="Indikator Dampak (misal 340+ Siswa Teredukasi)"
-              value={editing.impactMetric || ""}
-              onChange={(e) => setEditing({ ...editing, impactMetric: e.target.value })}
-              className="rounded-xl border border-slate-200 px-3.5 py-2.5 text-sm"
-            />
-          </div>
-
-          <ImageUploadField
-            label="Foto Sampul Program *"
-            value={editing.coverImage || ""}
-            onChange={(url) => setEditing({ ...editing, coverImage: url })}
-            recommendedSize="1280 × 800 px (Lanskap 16:10 / 16:9) • Maks. 5 MB"
-          />
-
-          <MultiImageUploadField
-            photos={(editing.galleryUrls || []).map((url, idx) => ({
-              id: `prog-img-${idx}`,
-              url,
-              caption: `Dokumentasi ${idx + 1}`,
-              mediaType: "image",
-            }))}
-            coverUrl={editing.coverImage || ""}
-            onChange={(nextPhotos: GalleryPhoto[]) =>
-              setEditing({ ...editing, galleryUrls: nextPhotos.map((p) => p.url) })
-            }
-            onSetCover={(url) => setEditing({ ...editing, coverImage: url })}
-            recommendedSize="1280 × 800 px (Lanskap 16:10) • Foto dokumentasi tambahan program"
-          />
-
-          <textarea
-            rows={2}
-            required
-            placeholder="Ringkasan program"
-            value={editing.summary || ""}
-            onChange={(e) => setEditing({ ...editing, summary: e.target.value })}
-            className="w-full rounded-xl border border-slate-200 px-3.5 py-2 text-sm"
-          />
-
-          <TiptapEditor
-            value={editing.description || ""}
-            onChange={(html) => setEditing({ ...editing, description: html })}
-          />
-
-          <div className="flex flex-wrap items-center justify-between gap-4">
-            <div className="flex items-center gap-4 text-xs font-semibold text-[#0A1F4D]">
-              <label className="inline-flex items-center gap-2">
-                <input
-                  type="checkbox"
-                  checked={Boolean(editing.isFeatured)}
-                  onChange={(e) => setEditing({ ...editing, isFeatured: e.target.checked })}
-                />
-                Tampilkan di Beranda (Unggulan)
-              </label>
-              <label className="inline-flex items-center gap-2">
-                <input
-                  type="checkbox"
-                  checked={Boolean(editing.isPublished)}
-                  onChange={(e) => setEditing({ ...editing, isPublished: e.target.checked })}
-                />
-                Publikasikan
-              </label>
+            <div className="grid gap-4 sm:grid-cols-2">
+              <input
+                type="text"
+                required
+                placeholder="Judul Program"
+                value={editing.title || ""}
+                onChange={(e) =>
+                  setEditing({
+                    ...editing,
+                    title: e.target.value,
+                    slug: editing.id ? editing.slug : slugify(e.target.value),
+                  })
+                }
+                className="rounded-xl border border-slate-200 px-3.5 py-2.5 text-sm"
+              />
+              <input
+                type="text"
+                required
+                placeholder="Slug URL"
+                value={editing.slug || ""}
+                onChange={(e) => setEditing({ ...editing, slug: slugify(e.target.value) })}
+                className="rounded-xl border border-slate-200 px-3.5 py-2.5 text-sm font-mono"
+              />
+              <input
+                type="text"
+                required
+                list="program-category-options"
+                placeholder="Kategori (Pendidikan, Lingkungan, dll)"
+                value={editing.category || ""}
+                onChange={(e) => setEditing({ ...editing, category: e.target.value })}
+                className="rounded-xl border border-slate-200 px-3.5 py-2.5 text-sm"
+              />
+              <datalist id="program-category-options">
+                {categoryOptions.map((cat) => (
+                  <option key={cat} value={cat} />
+                ))}
+              </datalist>
+              <input
+                type="text"
+                required
+                list="program-division-options"
+                placeholder="Divisi Pelaksana"
+                value={editing.divisionName || ""}
+                onChange={(e) => setEditing({ ...editing, divisionName: e.target.value })}
+                className="rounded-xl border border-slate-200 px-3.5 py-2.5 text-sm"
+              />
+              <datalist id="program-division-options">
+                {divisionOptions.map((div) => (
+                  <option key={div} value={div} />
+                ))}
+              </datalist>
+              <input
+                type="text"
+                required
+                placeholder="Lokasi"
+                value={editing.location || ""}
+                onChange={(e) => setEditing({ ...editing, location: e.target.value })}
+                className="rounded-xl border border-slate-200 px-3.5 py-2.5 text-sm"
+              />
+              <input
+                type="date"
+                required
+                value={editing.eventDate || ""}
+                onChange={(e) => setEditing({ ...editing, eventDate: e.target.value })}
+                className="rounded-xl border border-slate-200 px-3.5 py-2.5 text-sm"
+              />
+              <input
+                type="number"
+                min={0}
+                required
+                placeholder="Jumlah Peserta"
+                value={editing.participantCount ?? 0}
+                onChange={(e) =>
+                  setEditing({ ...editing, participantCount: Number(e.target.value) || 0 })
+                }
+                className="rounded-xl border border-slate-200 px-3.5 py-2.5 text-sm"
+              />
+              <input
+                type="text"
+                required
+                placeholder="Indikator Dampak (misal 340+ Siswa Teredukasi)"
+                value={editing.impactMetric || ""}
+                onChange={(e) => setEditing({ ...editing, impactMetric: e.target.value })}
+                className="rounded-xl border border-slate-200 px-3.5 py-2.5 text-sm"
+              />
             </div>
-            <div className="flex items-center gap-2">
-              <button
-                type="button"
-                onClick={() => setEditing(null)}
-                className="rounded-full border border-slate-200 px-5 py-2.5 text-xs font-bold text-slate-600 hover:bg-slate-50"
-              >
-                Batal
-              </button>
-              <button
-                type="submit"
-                disabled={saving}
-                className="inline-flex items-center gap-2 rounded-full btn-genbi-glow px-6 py-2.5 text-xs font-bold text-white"
-              >
-                {saving && <Loader2 className="h-3.5 w-3.5 animate-spin" />}
-                {editing.id ? "Simpan Perubahan" : "Simpan Program"}
-              </button>
+
+            <ImageUploadField
+              label="Foto Sampul Program *"
+              value={editing.coverImage || ""}
+              onChange={(url) => setEditing({ ...editing, coverImage: url })}
+              recommendedSize="1280 × 800 px (Lanskap 16:10 / 16:9) • Maks. 5 MB"
+            />
+
+            <MultiImageUploadField
+              photos={(editing.galleryUrls || []).map((url, idx) => ({
+                id: `prog-img-${idx}`,
+                url,
+                caption: `Dokumentasi ${idx + 1}`,
+                mediaType: "image",
+              }))}
+              coverUrl={editing.coverImage || ""}
+              onChange={(nextPhotos: GalleryPhoto[]) =>
+                setEditing({ ...editing, galleryUrls: nextPhotos.map((p) => p.url) })
+              }
+              onSetCover={(url) => setEditing({ ...editing, coverImage: url })}
+              recommendedSize="1280 × 800 px (Lanskap 16:10) • Foto dokumentasi tambahan program"
+            />
+
+            <textarea
+              rows={2}
+              required
+              placeholder="Ringkasan program"
+              value={editing.summary || ""}
+              onChange={(e) => setEditing({ ...editing, summary: e.target.value })}
+              className="w-full rounded-xl border border-slate-200 px-3.5 py-2 text-sm"
+            />
+
+            <TiptapEditor
+              value={editing.description || ""}
+              onChange={(html) => setEditing({ ...editing, description: html })}
+            />
+
+            <div className="flex flex-wrap items-center justify-between gap-4">
+              <div className="flex items-center gap-4 text-xs font-semibold text-[#0A1F4D]">
+                <label className="inline-flex items-center gap-2">
+                  <input
+                    type="checkbox"
+                    checked={Boolean(editing.isFeatured)}
+                    onChange={(e) => setEditing({ ...editing, isFeatured: e.target.checked })}
+                  />
+                  Tampilkan di Beranda (Unggulan)
+                </label>
+                <label className="inline-flex items-center gap-2">
+                  <input
+                    type="checkbox"
+                    checked={Boolean(editing.isPublished)}
+                    onChange={(e) => setEditing({ ...editing, isPublished: e.target.checked })}
+                  />
+                  Publikasikan
+                </label>
+              </div>
+              <div className="flex items-center gap-2">
+                <button
+                  type="button"
+                  onClick={() => setEditing(null)}
+                  className="rounded-full border border-slate-200 px-5 py-2.5 text-xs font-bold text-slate-600 hover:bg-slate-50"
+                >
+                  Batal
+                </button>
+                <button
+                  type="submit"
+                  disabled={saving}
+                  className="inline-flex items-center gap-2 rounded-full btn-genbi-glow px-6 py-2.5 text-xs font-bold text-white"
+                >
+                  {saving && <Loader2 className="h-3.5 w-3.5 animate-spin" />}
+                  {editing.id ? "Simpan Perubahan" : "Simpan Program"}
+                </button>
+              </div>
             </div>
-          </div>
-        </form>
+          </form>
         )}
       </AdminModal>
 
-      <div className="grid gap-4 grid-cols-1 sm:grid-cols-2">
+      <div className="grid grid-cols-2 gap-2.5 sm:gap-4">
         {programs.map((p) => (
           <div
             key={p.id}

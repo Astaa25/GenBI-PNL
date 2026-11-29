@@ -89,7 +89,7 @@ export function GalleryBrowser({ items }: { items: GalleryItem[] }) {
       </div>
 
       {/* Album Cards */}
-      <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 sm:gap-5">
+      <div className="grid grid-cols-2 gap-2.5 sm:gap-5">
         {filtered.map((item) => {
           const photos = getAlbumPhotos(item);
           return (

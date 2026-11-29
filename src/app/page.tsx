@@ -251,7 +251,7 @@ export default async function HomePage() {
             </SlideLink>
           </div>
 
-          <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 sm:gap-6">
+          <div className="grid grid-cols-2 gap-2.5 sm:gap-6">
             {featuredPrograms.map((program, idx) => (
               <Reveal key={program.id} delay={idx * 0.08}>
                 <TiltCard className="h-full">
@@ -319,13 +319,13 @@ export default async function HomePage() {
             </SlideLink>
           </div>
 
-          <div className="grid gap-6 grid-cols-1 sm:grid-cols-2">
+          <div className="grid grid-cols-2 gap-2.5 sm:gap-6">
             {latestPosts.map((post, idx) => (
               <Reveal key={post.id} delay={idx * 0.08}>
                 <TapBox className="h-full">
                   <SlideLink
                     href={`/berita/${post.slug}`}
-                    className="group flex h-full flex-col overflow-hidden rounded-3xl border border-slate-200/90 bg-white shadow-sm hover:shadow-xl hover:border-[#3B82F6]/40 transition-all"
+                    className="group flex h-full flex-col overflow-hidden rounded-2xl sm:rounded-3xl border border-slate-200/90 bg-white shadow-sm hover:shadow-xl hover:border-[#3B82F6]/40 transition-all"
                   >
                     <div className="relative aspect-[16/9] overflow-hidden bg-[#0A1F4D]">
                       <Image
@@ -336,25 +336,25 @@ export default async function HomePage() {
                         className="object-cover group-hover:scale-105 transition-transform duration-500"
                       />
                     </div>
-                    <div className="flex flex-1 flex-col p-5 sm:p-6">
-                      <div className="flex flex-wrap items-center justify-between gap-1.5 text-[11px] sm:text-xs text-slate-500">
-                        <span className="max-w-full truncate rounded-full bg-[#F1F5FB] px-2.5 py-0.5 sm:py-1 font-semibold text-[#0B4FA3]">
+                    <div className="flex flex-1 flex-col p-3 sm:p-6">
+                      <div className="flex flex-wrap items-center justify-between gap-1 text-[10px] sm:text-xs text-slate-500">
+                        <span className="max-w-full truncate rounded-full bg-[#F1F5FB] px-2 sm:px-2.5 py-0.5 sm:py-1 font-semibold text-[#0B4FA3]">
                           {post.category}
                         </span>
                         <span className="inline-flex items-center gap-1">
-                          <Calendar className="h-3.5 w-3.5" />
+                          <Calendar className="h-3 w-3 sm:h-3.5 sm:w-3.5" />
                           {formatDateId(post.publishedAt ?? post.createdAt)}
                         </span>
                       </div>
-                      <h3 className="mt-3 font-heading text-lg font-bold text-[#0A1F4D] group-hover:text-[#0B4FA3] transition-colors line-clamp-2">
+                      <h3 className="mt-2 sm:mt-3 font-heading text-xs sm:text-lg font-bold text-[#0A1F4D] group-hover:text-[#0B4FA3] transition-colors line-clamp-2">
                         {post.title}
                       </h3>
-                      <p className="mt-2 text-sm text-slate-600 line-clamp-3 flex-1">
+                      <p className="mt-1 sm:mt-2 text-[11px] sm:text-sm text-slate-600 line-clamp-2 sm:line-clamp-3 flex-1">
                         {post.excerpt}
                       </p>
-                      <span className="mt-4 inline-flex items-center gap-1.5 text-xs font-bold text-[#0B4FA3]">
+                      <span className="mt-2.5 sm:mt-4 inline-flex items-center gap-1 text-[11px] sm:text-xs font-bold text-[#0B4FA3]">
                         Baca Selengkapnya
-                        <ArrowRight className="h-3.5 w-3.5 group-hover:translate-x-1 transition-transform" />
+                        <ArrowRight className="h-3 w-3 sm:h-3.5 sm:w-3.5 group-hover:translate-x-1 transition-transform" />
                       </span>
                     </div>
                   </SlideLink>
@@ -392,7 +392,7 @@ export default async function HomePage() {
             </SlideLink>
           </div>
 
-          <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 sm:gap-5">
+          <div className="grid grid-cols-2 gap-2.5 sm:gap-5">
             {literacyPreview.map((item, idx) => (
               <Reveal key={item.id} delay={idx * 0.06}>
                 <TapBox className="h-full">
@@ -434,24 +434,24 @@ export default async function HomePage() {
                   {homeText.showcaseTitle}
                 </h2>
               </Reveal>
-              <div className="space-y-4 pt-2">
+              <div className="grid grid-cols-2 gap-2.5 sm:gap-4 pt-2">
                 {achievements.map((ach, idx) => (
                   <Reveal key={ach.id} delay={idx * 0.06}>
-                    <TapBox>
-                      <div className="rounded-2xl bg-white p-5 border border-slate-200/80 shadow-sm">
-                        <div className="flex items-center justify-between gap-2 text-xs font-bold text-[#0B4FA3]">
-                          <span className="inline-flex items-center gap-1.5">
-                            <Award className="h-4 w-4 text-[#F5A800]" />
-                            {ach.level}
+                    <TapBox className="h-full">
+                      <div className="h-full rounded-2xl bg-white p-3 sm:p-5 border border-slate-200/80 shadow-sm">
+                        <div className="flex flex-wrap items-center justify-between gap-1 text-[10px] sm:text-xs font-bold text-[#0B4FA3]">
+                          <span className="inline-flex items-center gap-1">
+                            <Award className="h-3.5 w-3.5 sm:h-4 sm:w-4 text-[#F5A800] shrink-0" />
+                            <span className="truncate">{ach.level}</span>
                           </span>
-                          <span className="rounded-full bg-[#F1F5FB] px-2.5 py-0.5">
+                          <span className="rounded-full bg-[#F1F5FB] px-2 py-0.5">
                             {ach.year}
                           </span>
                         </div>
-                        <h3 className="mt-2 font-heading text-base font-bold text-[#0A1F4D]">
+                        <h3 className="mt-1.5 sm:mt-2 font-heading text-xs sm:text-base font-bold text-[#0A1F4D] line-clamp-2">
                           {ach.title}
                         </h3>
-                        <p className="mt-1 text-sm text-slate-600">{ach.description}</p>
+                        <p className="mt-1 text-[11px] sm:text-sm text-slate-600 line-clamp-3">{ach.description}</p>
                       </div>
                     </TapBox>
                   </Reveal>
@@ -469,23 +469,23 @@ export default async function HomePage() {
             </div>
 
             <div className="lg:col-span-7 space-y-6">
-              <div className="grid gap-5 sm:grid-cols-2">
+              <div className="grid grid-cols-2 gap-2.5 sm:gap-5">
                 {testimonials.map((t, idx) => (
                   <Reveal key={t.id} delay={idx * 0.08}>
                     <TapBox className="h-full">
-                      <div className="h-full rounded-3xl bg-white p-6 border border-[#0B4FA3]/10 shadow-sm flex flex-col justify-between">
+                      <div className="h-full rounded-2xl sm:rounded-3xl bg-white p-3.5 sm:p-6 border border-[#0B4FA3]/10 shadow-sm flex flex-col justify-between">
                         <div>
-                          <Quote className="h-6 w-6 text-[#38BDF8]" />
-                          <p className="mt-3 text-sm leading-relaxed text-slate-700 italic">
+                          <Quote className="h-4 w-4 sm:h-6 sm:w-6 text-[#38BDF8]" />
+                          <p className="mt-2 sm:mt-3 text-[11px] sm:text-sm leading-relaxed text-slate-700 italic line-clamp-4">
                             &ldquo;{t.quote}&rdquo;
                           </p>
                         </div>
-                        <div className="mt-5 pt-4 border-t border-slate-100">
-                          <p className="font-heading text-sm font-bold text-[#0A1F4D]">
+                        <div className="mt-3 sm:mt-5 pt-2.5 sm:pt-4 border-t border-slate-100">
+                          <p className="font-heading text-xs sm:text-sm font-bold text-[#0A1F4D] truncate">
                             {t.personName}
                           </p>
-                          <p className="text-xs text-[#0B4FA3]">{t.roleLabel}</p>
-                          <p className="text-[11px] text-slate-500">{t.cohort}</p>
+                          <p className="text-[10px] sm:text-xs text-[#0B4FA3] truncate">{t.roleLabel}</p>
+                          <p className="text-[10px] sm:text-[11px] text-slate-500">{t.cohort}</p>
                         </div>
                       </div>
                     </TapBox>
@@ -535,7 +535,7 @@ export default async function HomePage() {
                 {homeText.partnersTitle}
               </h2>
             </Reveal>
-            <div className="grid gap-5 grid-cols-1 sm:grid-cols-2">
+            <div className="grid grid-cols-2 gap-2.5 sm:gap-5">
               {partners.map((partner) => (
                 <TapBox key={partner.id}>
                   <PartnerLogoSlot partner={partner} />

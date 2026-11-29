@@ -239,7 +239,7 @@ export function ShowcaseManager({
           )}
         </AdminModal>
 
-        <div className="grid gap-4 grid-cols-1 sm:grid-cols-2">
+        <div className="grid grid-cols-2 gap-2.5 sm:gap-4">
           {achievements.map((ach) => (
             <div
               key={ach.id}
@@ -377,7 +377,7 @@ export function ShowcaseManager({
           )}
         </AdminModal>
 
-        <div className="grid gap-4 grid-cols-1 sm:grid-cols-2">
+        <div className="grid grid-cols-2 gap-2.5 sm:gap-4">
           {testimonials.map((t) => (
             <div
               key={t.id}

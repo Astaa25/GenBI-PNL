@@ -40,7 +40,7 @@ export function AlbumPhotoGrid({
 
   return (
     <>
-      <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 gap-2 sm:gap-4">
+      <div className="grid grid-cols-2 gap-2.5 sm:gap-4">
         {photos.map((photo, idx) => (
           <motion.button
             key={photo.id}

@@ -81,21 +81,21 @@ export default async function TentangPage() {
 
       {/* Visi & Misi */}
       <section className="py-14 sm:py-20 bg-[#F1F5FB] bg-tech-grid-light">
-        <div className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8 grid gap-8 lg:grid-cols-12">
-          <Reveal className="lg:col-span-5">
+        <div className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8 grid grid-cols-2 gap-2.5 sm:gap-8">
+          <Reveal className="h-full">
             <TapBox className="h-full">
-              <div className="h-full rounded-3xl bg-night-gradient p-6 sm:p-8 text-white shadow-xl flex flex-col justify-between">
+              <div className="h-full rounded-2xl sm:rounded-3xl bg-night-gradient p-3.5 sm:p-8 text-white shadow-xl flex flex-col justify-between">
                 <div>
-                  <div className="inline-flex items-center gap-2 rounded-full bg-white/10 px-3.5 py-1 text-xs font-bold uppercase tracking-wider text-[#7DD3FC]">
-                    <Target className="h-4 w-4" />
-                    {pageText.visionBadge}
+                  <div className="inline-flex items-center gap-1.5 sm:gap-2 rounded-full bg-white/10 px-2.5 sm:px-3.5 py-1 text-[10px] sm:text-xs font-bold uppercase tracking-wider text-[#7DD3FC]">
+                    <Target className="h-3 w-3 sm:h-4 sm:w-4 shrink-0" />
+                    <span className="truncate">{pageText.visionBadge}</span>
                   </div>
-                  <p className="mt-5 font-heading text-lg sm:text-2xl font-bold leading-relaxed text-white">
+                  <p className="mt-3 sm:mt-5 font-heading text-xs sm:text-2xl font-bold leading-relaxed text-white">
                     &ldquo;{about.vision}&rdquo;
                   </p>
                 </div>
-                <div className="mt-8 pt-6 border-t border-white/15 flex items-center justify-between text-xs text-blue-100">
-                  <span>{pageText.visionFooterTag}</span>
+                <div className="mt-4 sm:mt-8 pt-3 sm:pt-6 border-t border-white/15 flex flex-wrap items-center justify-between gap-1 text-[10px] sm:text-xs text-blue-100">
+                  <span className="truncate">{pageText.visionFooterTag}</span>
                   <SlideLink
                     href="/pengurus"
                     className="tap-scale font-bold text-[#38BDF8] hover:text-white"
@@ -107,22 +107,22 @@ export default async function TentangPage() {
             </TapBox>
           </Reveal>
 
-          <Reveal delay={0.08} className="lg:col-span-7">
-            <div className="h-full rounded-3xl bg-white p-6 sm:p-8 border border-slate-200/80 shadow-sm">
-              <div className="inline-flex items-center gap-2 rounded-full bg-[#F1F5FB] px-3.5 py-1 text-xs font-bold uppercase tracking-wider text-[#0B4FA3]">
-                <Sparkles className="h-4 w-4" />
-                {pageText.missionBadge}
+          <Reveal delay={0.08} className="h-full">
+            <div className="h-full rounded-2xl sm:rounded-3xl bg-white p-3.5 sm:p-8 border border-slate-200/80 shadow-sm">
+              <div className="inline-flex items-center gap-1.5 sm:gap-2 rounded-full bg-[#F1F5FB] px-2.5 sm:px-3.5 py-1 text-[10px] sm:text-xs font-bold uppercase tracking-wider text-[#0B4FA3]">
+                <Sparkles className="h-3 w-3 sm:h-4 sm:w-4 shrink-0" />
+                <span className="truncate">{pageText.missionBadge}</span>
               </div>
-              <h3 className="mt-3 font-heading text-xl sm:text-2xl font-extrabold text-[#0A1F4D]">
+              <h3 className="mt-2 sm:mt-3 font-heading text-sm sm:text-2xl font-extrabold text-[#0A1F4D]">
                 {pageText.missionHeading}
               </h3>
-              <ul className="mt-6 space-y-4">
+              <ul className="mt-3 sm:mt-6 space-y-2.5 sm:space-y-4">
                 {about.missions.map((mission, idx) => (
-                  <li key={idx} className="flex items-start gap-3.5">
-                    <span className="flex h-7 w-7 shrink-0 items-center justify-center rounded-full bg-[#0B4FA3] text-xs font-bold text-white mt-0.5">
+                  <li key={idx} className="flex items-start gap-2 sm:gap-3.5">
+                    <span className="flex h-5 w-5 sm:h-7 sm:w-7 shrink-0 items-center justify-center rounded-full bg-[#0B4FA3] text-[10px] sm:text-xs font-bold text-white mt-0.5">
                       {idx + 1}
                     </span>
-                    <p className="text-sm sm:text-base text-slate-700 leading-relaxed">{mission}</p>
+                    <p className="text-[11px] sm:text-base text-slate-700 leading-relaxed">{mission}</p>
                   </li>
                 ))}
               </ul>
@@ -144,24 +144,24 @@ export default async function TentangPage() {
             </h2>
           </Reveal>
 
-          <div className="grid gap-5 grid-cols-1 sm:grid-cols-2">
+          <div className="grid grid-cols-2 gap-2.5 sm:gap-5">
             {about.logoMeanings.map((item, idx) => (
               <Reveal key={item.id} delay={idx * 0.06}>
                 <TapBox className="h-full">
-                  <div className="h-full rounded-3xl border border-slate-200/80 bg-[#F1F5FB]/60 p-6 hover:bg-white hover:shadow-lg transition-all">
-                    <div className="flex items-center gap-3">
+                  <div className="h-full rounded-2xl sm:rounded-3xl border border-slate-200/80 bg-[#F1F5FB]/60 p-3.5 sm:p-6 hover:bg-white hover:shadow-lg transition-all">
+                    <div className="flex items-center gap-2 sm:gap-3">
                       <span
-                        className="h-3.5 w-3.5 rounded-full shrink-0"
+                        className="h-3 w-3 sm:h-3.5 sm:w-3.5 rounded-full shrink-0"
                         style={{ backgroundColor: item.accentColor }}
                       />
-                      <span className="text-xs font-bold uppercase tracking-wider text-[#0B4FA3]">
+                      <span className="text-[10px] sm:text-xs font-bold uppercase tracking-wider text-[#0B4FA3] truncate">
                         {item.symbol}
                       </span>
                     </div>
-                    <h3 className="mt-3 font-heading text-lg font-bold text-[#0A1F4D]">
+                    <h3 className="mt-2 sm:mt-3 font-heading text-xs sm:text-lg font-bold text-[#0A1F4D]">
                       {item.title}
                     </h3>
-                    <p className="mt-2 text-sm leading-relaxed text-slate-600">
+                    <p className="mt-1 sm:mt-2 text-[11px] sm:text-sm leading-relaxed text-slate-600">
                       {item.description}
                     </p>
                   </div>
@@ -192,7 +192,7 @@ export default async function TentangPage() {
               {pageText.partnersCtaLabel}
             </SlideLink>
           </div>
-          <div className="grid gap-5 grid-cols-1 sm:grid-cols-2">
+          <div className="grid grid-cols-2 gap-2.5 sm:gap-5">
             {partners.map((partner) => (
               <TapBox key={partner.id}>
                 <PartnerLogoSlot partner={partner} />
@@ -210,17 +210,17 @@ export default async function TentangPage() {
                   Pembina GenBI Lhokseumawe &amp; Komisariat PNL
                 </h3>
               </div>
-              <div className="grid gap-4 grid-cols-1 sm:grid-cols-2">
+              <div className="grid grid-cols-2 gap-2.5 sm:gap-4">
                 {sortAdvisors(about.advisors).map((adv) => (
                   <TapBox key={adv.id}>
-                    <div className="h-full rounded-2xl border border-[#0B4FA3]/15 bg-white p-5 sm:p-6 shadow-xs text-center flex flex-col items-center justify-center space-y-1.5">
-                      <span className="inline-block rounded-full bg-[#F1F5FB] px-3 py-0.5 text-[11px] font-bold text-[#0B4FA3]">
+                    <div className="h-full rounded-2xl border border-[#0B4FA3]/15 bg-white p-3.5 sm:p-6 shadow-xs text-center flex flex-col items-center justify-center space-y-1 sm:space-y-1.5">
+                      <span className="inline-block max-w-full truncate rounded-full bg-[#F1F5FB] px-2 sm:px-3 py-0.5 text-[10px] sm:text-[11px] font-bold text-[#0B4FA3]">
                         {adv.institution}
                       </span>
-                      <h4 className="font-heading text-base sm:text-lg font-extrabold text-[#0A1F4D]">
+                      <h4 className="font-heading text-xs sm:text-lg font-extrabold text-[#0A1F4D]">
                         {adv.name}
                       </h4>
-                      <p className="text-xs sm:text-sm font-medium text-slate-600">
+                      <p className="text-[11px] sm:text-sm font-medium text-slate-600">
                         {adv.roleLabel}
                       </p>
                     </div>

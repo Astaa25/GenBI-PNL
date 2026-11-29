@@ -219,7 +219,7 @@ export function LiteracyManager({ initialArticles }: { initialArticles: Literacy
         )}
       </AdminModal>
 
-      <div className="grid gap-4 grid-cols-1 sm:grid-cols-2">
+      <div className="grid grid-cols-2 gap-2.5 sm:gap-4">
         {articles.map((a) => (
           <div
             key={a.id}

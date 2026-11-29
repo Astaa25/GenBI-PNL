@@ -50,7 +50,7 @@ export default async function PublicFormsIndexPage() {
               </p>
             </div>
           ) : (
-            <div className="grid gap-5 grid-cols-1 sm:grid-cols-2">
+            <div className="grid grid-cols-2 gap-2.5 sm:gap-5">
               {publicForms.map(({ form, availability }) => (
                 <Link
                   key={form.id}

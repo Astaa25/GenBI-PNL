@@ -62,7 +62,7 @@ export function ProgramsBrowser({
       </div>
 
       <AnimatePresence mode="popLayout" initial={false}>
-        <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 sm:gap-6">
+        <div className="grid grid-cols-2 gap-2.5 sm:gap-6">
           {filtered.map((program) => (
             <motion.div
               key={program.id}

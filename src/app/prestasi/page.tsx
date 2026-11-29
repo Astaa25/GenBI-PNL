@@ -42,7 +42,7 @@ export default async function PrestasiPage() {
               </h2>
             </Reveal>
 
-            <div className="grid gap-6 md:grid-cols-2">
+            <div className="grid grid-cols-2 gap-2.5 sm:gap-6">
               {data.achievements.map((ach, idx) => (
                 <Reveal key={ach.id} delay={idx * 0.06}>
                   <TapBox className="h-full">
@@ -95,7 +95,7 @@ export default async function PrestasiPage() {
               </h2>
             </Reveal>
 
-            <div className="grid gap-6 md:grid-cols-2">
+            <div className="grid grid-cols-2 gap-2.5 sm:gap-6">
               {data.testimonials.map((t, idx) => (
                 <Reveal key={t.id} delay={idx * 0.06}>
                   <TapBox className="h-full">

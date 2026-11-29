@@ -53,7 +53,7 @@ export function LiteracyBrowser({ articles }: { articles: LiteracyArticle[] }) {
       </div>
 
       <AnimatePresence mode="popLayout" initial={false}>
-        <div className="space-y-8">
+        <div className="grid grid-cols-2 gap-2.5 sm:gap-6">
           {filtered.map((article) => (
             <motion.div
               key={article.id}
@@ -62,49 +62,42 @@ export function LiteracyBrowser({ articles }: { articles: LiteracyArticle[] }) {
               animate={{ opacity: 1, y: 0 }}
               exit={{ opacity: 0, scale: 0.97 }}
               transition={{ duration: 0.25 }}
+              className="h-full"
             >
-              <TapBox>
+              <TapBox className="h-full">
                 <article
                   id={article.slug}
-                  className="scroll-mt-24 rounded-3xl border border-slate-200/90 bg-white overflow-hidden shadow-sm hover:shadow-lg transition-shadow"
+                  className="scroll-mt-24 h-full flex flex-col rounded-2xl sm:rounded-3xl border border-slate-200/90 bg-white overflow-hidden shadow-sm hover:shadow-lg transition-shadow"
                 >
-                  <div className="grid lg:grid-cols-12">
-                    {article.infographicUrl && (
-                      <div className="lg:col-span-4 relative min-h-[200px] sm:min-h-[240px] bg-[#0A1F4D]">
-                        <Image
-                          src={article.infographicUrl}
-                          alt={article.title}
-                          fill
-                          className="object-cover"
-                        />
-                      </div>
-                    )}
-                    <div
-                      className={
-                        article.infographicUrl
-                          ? "lg:col-span-8 p-5 sm:p-8"
-                          : "lg:col-span-12 p-5 sm:p-8"
-                      }
-                    >
-                      <div className="flex flex-wrap items-center justify-between gap-2 mb-3">
-                        <span className="inline-flex items-center gap-1.5 rounded-full bg-[#F1F5FB] px-3 py-1 text-xs font-bold text-[#0B4FA3]">
-                          <BookOpen className="h-3.5 w-3.5" />
-                          {article.topic}
-                        </span>
-                        <span className="inline-flex items-center gap-1 text-xs text-slate-500">
-                          <Clock className="h-3.5 w-3.5" />
-                          {article.readTimeMinutes} menit baca
-                        </span>
-                      </div>
-                      <h3 className="font-heading text-xl sm:text-2xl font-extrabold text-[#0A1F4D]">
-                        {article.title}
-                      </h3>
-                      <p className="mt-2 text-sm sm:text-base font-medium text-slate-600">
-                        {article.summary}
-                      </p>
-                      <div className="mt-5 pt-5 border-t border-slate-100">
-                        <RichHtmlContent html={article.content} />
-                      </div>
+                  {article.infographicUrl && (
+                    <div className="relative aspect-[16/10] w-full bg-[#0A1F4D]">
+                      <Image
+                        src={article.infographicUrl}
+                        alt={article.title}
+                        fill
+                        className="object-cover"
+                      />
+                    </div>
+                  )}
+                  <div className="flex-1 flex flex-col p-3 sm:p-6">
+                    <div className="flex flex-wrap items-center justify-between gap-1.5 mb-2">
+                      <span className="inline-flex items-center gap-1 rounded-full bg-[#F1F5FB] px-2 sm:px-3 py-0.5 sm:py-1 text-[10px] sm:text-xs font-bold text-[#0B4FA3] max-w-full truncate">
+                        <BookOpen className="h-3 w-3 sm:h-3.5 sm:w-3.5 shrink-0" />
+                        <span className="truncate">{article.topic}</span>
+                      </span>
+                      <span className="inline-flex items-center gap-1 text-[10px] sm:text-xs text-slate-500">
+                        <Clock className="h-3 w-3 sm:h-3.5 sm:w-3.5" />
+                        {article.readTimeMinutes} mnt
+                      </span>
+                    </div>
+                    <h3 className="font-heading text-xs sm:text-xl font-extrabold text-[#0A1F4D] line-clamp-2">
+                      {article.title}
+                    </h3>
+                    <p className="mt-1 sm:mt-2 text-[11px] sm:text-sm font-medium text-slate-600 line-clamp-3">
+                      {article.summary}
+                    </p>
+                    <div className="mt-3 sm:mt-4 pt-3 border-t border-slate-100 text-[11px] sm:text-sm">
+                      <RichHtmlContent html={article.content} />
                     </div>
                   </div>
                 </article>

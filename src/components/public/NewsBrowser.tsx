@@ -78,7 +78,7 @@ export function NewsBrowser({ posts }: { posts: Post[] }) {
           Tidak ditemukan berita yang sesuai dengan kata kunci &ldquo;{query}&rdquo;.
         </div>
       ) : (
-        <div className="grid gap-6 grid-cols-1 sm:grid-cols-2">
+        <div className="grid grid-cols-2 gap-2.5 sm:gap-6">
           {filtered.map((post) => (
             <motion.div
               key={post.id}
@@ -89,7 +89,7 @@ export function NewsBrowser({ posts }: { posts: Post[] }) {
             >
               <SlideLink
                 href={`/berita/${post.slug}`}
-                className="group flex h-full flex-col overflow-hidden rounded-3xl border border-slate-200/80 bg-white shadow-sm hover:shadow-xl hover:border-[#3B82F6]/40 transition-all"
+                className="group flex h-full flex-col overflow-hidden rounded-2xl sm:rounded-3xl border border-slate-200/80 bg-white shadow-sm hover:shadow-xl hover:border-[#3B82F6]/40 transition-all"
               >
                 <div className="relative aspect-[16/9] overflow-hidden bg-[#0A1F4D]">
                   <Image
@@ -99,24 +99,24 @@ export function NewsBrowser({ posts }: { posts: Post[] }) {
                     className="object-cover group-hover:scale-105 transition-transform duration-500"
                   />
                 </div>
-                <div className="flex flex-1 flex-col p-5 sm:p-6">
-                  <div className="flex items-center justify-between gap-2 text-xs text-slate-500">
-                    <span className="rounded-full bg-[#F1F5FB] px-2.5 py-1 font-bold text-[#0B4FA3]">
+                <div className="flex flex-1 flex-col p-3 sm:p-6">
+                  <div className="flex flex-wrap items-center justify-between gap-1 text-[10px] sm:text-xs text-slate-500">
+                    <span className="max-w-full truncate rounded-full bg-[#F1F5FB] px-2 sm:px-2.5 py-0.5 sm:py-1 font-bold text-[#0B4FA3]">
                       {post.category}
                     </span>
                     <span className="inline-flex items-center gap-1">
-                      <Calendar className="h-3.5 w-3.5" />
+                      <Calendar className="h-3 w-3 sm:h-3.5 sm:w-3.5" />
                       {formatDateId(post.publishedAt ?? post.createdAt)}
                     </span>
                   </div>
-                  <h2 className="mt-3 font-heading text-lg font-bold text-[#0A1F4D] group-hover:text-[#0B4FA3] line-clamp-2">
+                  <h2 className="mt-2 sm:mt-3 font-heading text-xs sm:text-lg font-bold text-[#0A1F4D] group-hover:text-[#0B4FA3] line-clamp-2">
                     {post.title}
                   </h2>
-                  <p className="mt-2 text-sm text-slate-600 line-clamp-3 flex-1">
+                  <p className="mt-1 sm:mt-2 text-[11px] sm:text-sm text-slate-600 line-clamp-2 sm:line-clamp-3 flex-1">
                     {post.excerpt}
                   </p>
                   {post.tags.length > 0 && (
-                    <div className="mt-4 flex flex-wrap gap-1.5">
+                    <div className="mt-2.5 sm:mt-4 hidden sm:flex flex-wrap gap-1.5">
                       {post.tags.slice(0, 3).map((tag) => (
                         <span
                           key={tag}
@@ -128,9 +128,9 @@ export function NewsBrowser({ posts }: { posts: Post[] }) {
                       ))}
                     </div>
                   )}
-                  <div className="mt-4 pt-3 border-t border-slate-100 flex items-center justify-between text-xs font-bold text-[#0B4FA3]">
-                    <span>Oleh {post.authorName}</span>
-                    <ArrowRight className="h-4 w-4 group-hover:translate-x-1 transition-transform" />
+                  <div className="mt-2.5 sm:mt-4 pt-2 sm:pt-3 border-t border-slate-100 flex items-center justify-between text-[10px] sm:text-xs font-bold text-[#0B4FA3]">
+                    <span className="truncate">Oleh {post.authorName}</span>
+                    <ArrowRight className="h-3.5 w-3.5 sm:h-4 sm:w-4 shrink-0 group-hover:translate-x-1 transition-transform" />
                   </div>
                 </div>
               </SlideLink>

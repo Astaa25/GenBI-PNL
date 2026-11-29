@@ -125,7 +125,7 @@ export default async function AdminDashboardPage() {
         {/* Metrics Cards */}
         <div>
           <h2 className="mb-4 font-heading text-base font-bold text-[#0A1F4D]">Ringkasan Konten</h2>
-          <div className="grid gap-4 grid-cols-1 sm:grid-cols-2">
+          <div className="grid grid-cols-2 gap-2.5 sm:gap-4">
             {cards.map((card) => {
               const Icon = card.icon;
               return (
@@ -151,7 +151,7 @@ export default async function AdminDashboardPage() {
         {/* Quick Actions */}
         <div className="rounded-3xl bg-white p-6 border border-slate-200/80 shadow-sm space-y-4">
           <h2 className="font-heading text-lg font-bold text-[#0A1F4D]">Aksi Cepat</h2>
-          <div className="grid gap-3 grid-cols-1 sm:grid-cols-2">
+          <div className="grid grid-cols-2 gap-2.5 sm:gap-3">
             {quickActions.map((action) => {
               const Icon = action.icon;
               return (
