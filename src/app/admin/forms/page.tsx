@@ -1,7 +1,7 @@
 import { redirect } from "next/navigation";
 import { getCurrentAdmin } from "@/lib/cms/auth";
+import { getAdminFormsWithCounts } from "@/lib/cms/form-store";
 import { isSupabaseSchemaReady } from "@/lib/supabase/health";
-import { readLocalDatabase } from "@/lib/cms/local-store";
 import { AdminShell } from "@/components/admin/AdminShell";
 import { FormsManager } from "@/components/admin/FormsManager";
 
@@ -11,25 +11,23 @@ export default async function AdminFormsPage() {
   const admin = await getCurrentAdmin();
   if (!admin) redirect("/admin/login");
 
-  const [db, isSupabase] = await Promise.all([
-    readLocalDatabase(),
+  const [formsData, isSupabase] = await Promise.all([
+    getAdminFormsWithCounts(),
     isSupabaseSchemaReady(),
   ]);
-
-  const responseCounts: Record<string, number> = {};
-  for (const r of db.formResponses ?? []) {
-    responseCounts[r.formId] = (responseCounts[r.formId] ?? 0) + 1;
-  }
 
   return (
     <AdminShell
       admin={admin}
       isSupabase={isSupabase}
       title="Formulir"
-      subtitle="Buat dan kelola formulir online untuk pendataan, pendaftaran, atau survei pengunjung website."
+      subtitle="Buat formulir mandiri dengan kode unik, kelola respons, lihat grafik analisis, dan ekspor ke Excel."
     >
-      <FormsManager initialForms={db.forms ?? []} responseCounts={responseCounts} />
+      <FormsManager
+        initialForms={formsData.forms}
+        responseCounts={formsData.responseCounts}
+        storageMode={formsData.storageMode}
+      />
     </AdminShell>
   );
 }
-

@@ -1,6 +1,6 @@
+import { cookies } from "next/headers";
 import { NextResponse } from "next/server";
-import { readLocalDatabase } from "@/lib/cms/local-store";
-import { evaluateFormAvailability } from "@/lib/cms/form-store";
+import { getPublicFormByCode } from "@/lib/cms/form-store";
 
 // GET /api/public/forms/[slug]
 export async function GET(
@@ -9,16 +9,24 @@ export async function GET(
 ) {
   try {
     const { slug } = await params;
-    const db = await readLocalDatabase();
-    const form = (db.forms ?? []).find((f) => f.slug === slug && f.isActive);
-    if (!form) {
-      return NextResponse.json({ error: "Formulir tidak ditemukan." }, { status: 404 });
+    const cookieStore = await cookies();
+    const responderKey = cookieStore.get("genbi_form_responder")?.value;
+    const found = await getPublicFormByCode(slug, responderKey);
+    if (!found) {
+      return NextResponse.json(
+        { error: "Formulir tidak ditemukan atau belum dipublikasikan." },
+        { status: 404 }
+      );
     }
-    const availability = evaluateFormAvailability(form, db.formResponses ?? []);
-    const { spreadsheetUrl: _s, ...publicForm } = form;
-    void _s;
-    return NextResponse.json({ data: publicForm, availability });
+
+    return NextResponse.json({
+      data: found.form,
+      availability: found.availability,
+    });
   } catch {
-    return NextResponse.json({ error: "Gagal memuat formulir." }, { status: 500 });
+    return NextResponse.json(
+      { error: "Gagal memuat formulir." },
+      { status: 500 }
+    );
   }
 }

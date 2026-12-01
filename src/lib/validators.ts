@@ -129,3 +129,78 @@ export const loginSchema = z.object({
   password: z.string().min(6, "Kata sandi minimal 6 karakter"),
 });
 
+export const formFieldOptionSchema = z.object({
+  id: z.string().min(1).max(120),
+  label: z.string().trim().min(1, "Label pilihan wajib diisi").max(300),
+});
+
+export const formFieldSchema = z
+  .object({
+    id: z.string().min(1).max(120),
+    type: z.enum([
+      "short_text",
+      "paragraph",
+      "multiple_choice",
+      "checkbox",
+      "dropdown",
+      "date",
+      "time",
+      "number",
+      "file",
+      "section_header",
+    ]),
+    label: z.string().trim().min(1, "Label pertanyaan wajib diisi").max(500),
+    description: z.string().max(1000).optional().default(""),
+    required: z.boolean().default(false),
+    options: z.array(formFieldOptionSchema).optional(),
+    sortOrder: z.coerce.number().int().min(0),
+  })
+  .superRefine((field, ctx) => {
+    if (["multiple_choice", "checkbox", "dropdown"].includes(field.type)) {
+      if (!field.options || field.options.length === 0) {
+        ctx.addIssue({
+          code: "custom",
+          message: `Pertanyaan "${field.label}" harus memiliki minimal 1 pilihan jawaban.`,
+        });
+      }
+    }
+  });
+
+export const adminFormSaveSchema = z.object({
+  id: z.string().optional(),
+  title: z.string().trim().min(2, "Judul formulir minimal 2 karakter").max(200),
+  description: z.string().max(2000).optional().default(""),
+  status: z.enum(["draft", "published", "closed"]).optional(),
+  fields: z.array(formFieldSchema).default([]),
+  isActive: z.boolean().optional(),
+  acceptingResponses: z.boolean().optional(),
+  confirmationMessage: z
+    .string()
+    .max(1000)
+    .optional()
+    .default("Terima kasih! Respons Anda telah tercatat."),
+  closedMessage: z
+    .string()
+    .max(1000)
+    .optional()
+    .default("Formulir ini sudah ditutup dan tidak lagi menerima jawaban."),
+  limitOneResponsePerUser: z.boolean().optional().default(false),
+  showProgressBar: z.boolean().optional().default(false),
+  shuffleQuestions: z.boolean().optional().default(false),
+  enableDeadline: z.boolean().optional().default(false),
+  closeAt: z.string().optional().default(""),
+  enableResponseLimit: z.boolean().optional().default(false),
+  maxResponses: z.coerce.number().int().min(1).max(1000000).optional().nullable(),
+  emailCollectionMode: z
+    .enum(["none", "input", "google_verified"])
+    .optional()
+    .default("none"),
+  allowResponseCopy: z.boolean().optional().default(false),
+  autoSendResponseCopy: z.boolean().optional().default(false),
+});
+
+export const adminFormStatusPatchSchema = z.object({
+  id: z.string().min(1, "ID formulir wajib disertakan"),
+  status: z.enum(["draft", "published", "closed"]),
+});
+

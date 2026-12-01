@@ -14,6 +14,7 @@ import {
 } from "lucide-react";
 import { getCurrentAdmin } from "@/lib/cms/auth";
 import { getAdminCmsData } from "@/lib/cms/store";
+import { getAdminFormsWithCounts } from "@/lib/cms/form-store";
 import { isSupabaseSchemaReady } from "@/lib/supabase/health";
 import { AdminShell } from "@/components/admin/AdminShell";
 import { getStatusLabel } from "@/lib/utils";
@@ -24,9 +25,10 @@ export default async function AdminDashboardPage() {
   const admin = await getCurrentAdmin();
   if (!admin) redirect("/admin/login");
 
-  const [data, isSupabase] = await Promise.all([
+  const [data, isSupabase, formsResult] = await Promise.all([
     getAdminCmsData(),
     isSupabaseSchemaReady(),
+    getAdminFormsWithCounts(),
   ]);
 
   const activeMembers = data.members.filter((m) => m.isPublished);
@@ -38,7 +40,8 @@ export default async function AdminDashboardPage() {
   const upcomingEvents = data.events.filter((e) => e.status === "upcoming");
   const unreadMessages = data.messages.filter((m) => m.status === "unread").length;
   const galleryCount = data.galleryItems.length;
-  const activeFormsCount = (data.forms ?? []).filter((f) => f.isActive).length;
+  const allForms = formsResult.forms;
+  const activeFormsCount = allForms.filter((f) => f.status === "published").length;
 
   const cards = [
     {
@@ -84,7 +87,7 @@ export default async function AdminDashboardPage() {
     {
       label: "Formulir Aktif",
       value: activeFormsCount,
-      sub: `${(data.forms ?? []).length} total formulir dinamis`,
+      sub: `${allForms.length} total formulir dinamis`,
       href: "/admin/forms",
       icon: ClipboardList,
       color: "bg-indigo-50 text-indigo-700",

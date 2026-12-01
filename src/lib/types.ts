@@ -499,8 +499,11 @@ export type FormFieldType =
   | "dropdown"
   | "date"
   | "time"
+  | "number"
   | "file"
   | "section_header";
+
+export type FormStatus = "draft" | "published" | "closed";
 
 export interface FormFieldOption {
   id: string;
@@ -521,9 +524,11 @@ export type EmailCollectionMode = "none" | "input" | "google_verified";
 
 export interface FormItem {
   id: string;
+  code?: string;
   slug: string;
   title: string;
   description?: string;
+  status: FormStatus;
   fields: FormField[];
   isActive: boolean;
   acceptingResponses: boolean;
@@ -531,7 +536,6 @@ export interface FormItem {
   limitOneResponsePerUser: boolean;
   showProgressBar: boolean;
   shuffleQuestions: boolean;
-  spreadsheetUrl?: string;
   enableDeadline?: boolean;
   closeAt?: string;
   enableResponseLimit?: boolean;
@@ -540,6 +544,7 @@ export interface FormItem {
   emailCollectionMode?: EmailCollectionMode;
   allowResponseCopy?: boolean;
   autoSendResponseCopy?: boolean;
+  publishedAt?: string;
   createdAt: string;
   updatedAt: string;
 }
@@ -550,6 +555,7 @@ export interface FormResponse {
   answers: Record<string, string | string[]>;
   submitterName?: string;
   submitterEmail?: string;
+  responderKey?: string;
   emailVerified?: boolean;
   copyRequested?: boolean;
   copySent?: boolean;

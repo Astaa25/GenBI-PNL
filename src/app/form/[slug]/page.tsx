@@ -1,6 +1,7 @@
+import crypto from "node:crypto";
+import { cookies } from "next/headers";
 import { notFound } from "next/navigation";
-import { readLocalDatabase } from "@/lib/cms/local-store";
-import { evaluateFormAvailability } from "@/lib/cms/form-store";
+import { getPublicFormByCode } from "@/lib/cms/form-store";
 import { getServerVerifiedGoogleEmail } from "@/lib/cms/form-email-auth";
 import { PublicFormView } from "@/components/public/PublicFormView";
 
@@ -12,11 +13,13 @@ export async function generateMetadata({
   params: Promise<{ slug: string }>;
 }) {
   const { slug } = await params;
-  const db = await readLocalDatabase();
-  const form = (db.forms ?? []).find((f) => f.slug === slug && f.isActive);
+  const found = await getPublicFormByCode(slug);
   return {
-    title: form ? `${form.title} — GenBI Komisariat PNL` : "Formulir — GenBI Komisariat PNL",
-    description: form?.description ?? "Isi formulir dari GenBI Komisariat PNL.",
+    title: found
+      ? `${found.form.title} — GenBI Komisariat PNL`
+      : "Formulir — GenBI Komisariat PNL",
+    description:
+      found?.form.description || "Isi formulir resmi GenBI Komisariat PNL.",
   };
 }
 
@@ -26,22 +29,22 @@ export default async function PublicFormSlugPage({
   params: Promise<{ slug: string }>;
 }) {
   const { slug } = await params;
-  const db = await readLocalDatabase();
-  const form = (db.forms ?? []).find((f) => f.slug === slug && f.isActive);
-  if (!form) notFound();
+  const cookieStore = await cookies();
+  const responderKey = cookieStore.get("genbi_form_responder")?.value;
 
-  const availability = evaluateFormAvailability(form, db.formResponses ?? []);
+  const found = await getPublicFormByCode(slug, responderKey);
+  if (!found) notFound();
+
   const verifiedGoogle = await getServerVerifiedGoogleEmail();
-  const { spreadsheetUrl: _s, ...safeForm } = form;
-  void _s;
+  const shuffleSeed = crypto.randomInt(1, 2147483647);
 
   return (
     <PublicFormView
-      form={safeForm}
-      availability={availability}
+      form={found.form}
+      availability={found.availability}
       initialVerifiedGoogle={verifiedGoogle}
-      currentPath={`/form/${slug}`}
+      currentPath={`/form/${found.form.code || found.form.slug}`}
+      shuffleSeed={shuffleSeed}
     />
   );
 }
-

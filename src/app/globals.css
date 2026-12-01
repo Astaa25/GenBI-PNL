@@ -67,11 +67,16 @@ body::-webkit-scrollbar,
   transform: scale(0.96);
 }
 
-a, button {
+a,
+button {
   touch-action: manipulation;
 }
 
-h1, h2, h3, h4, .font-heading {
+h1,
+h2,
+h3,
+h4,
+.font-heading {
   font-family: var(--font-heading);
 }
 
@@ -152,23 +157,24 @@ h1, h2, h3, h4, .font-heading {
 }
 
 .aceh-motif-divider {
-  background-image: repeating-linear-gradient(
-    45deg,
-    rgba(56, 189, 248, 0.25) 0px,
-    rgba(56, 189, 248, 0.25) 6px,
-    transparent 6px,
-    transparent 12px,
-    rgba(245, 168, 0, 0.35) 12px,
-    rgba(245, 168, 0, 0.35) 14px,
-    transparent 14px,
-    transparent 24px
-  );
+  background-image: repeating-linear-gradient(45deg,
+      rgba(56, 189, 248, 0.25) 0px,
+      rgba(56, 189, 248, 0.25) 6px,
+      transparent 6px,
+      transparent 12px,
+      rgba(245, 168, 0, 0.35) 12px,
+      rgba(245, 168, 0, 0.35) 14px,
+      transparent 14px,
+      transparent 24px);
 }
 
 @keyframes floatSlow {
-  0%, 100% {
+
+  0%,
+  100% {
     transform: translateY(0px);
   }
+
   50% {
     transform: translateY(-10px);
   }
@@ -215,7 +221,8 @@ h1, h2, h3, h4, .font-heading {
   }
 }
 
-.genbi-prose ul, .genbi-prose ol {
+.genbi-prose ul,
+.genbi-prose ol {
   padding-left: 1.5rem;
   margin-bottom: 1.25rem;
 }
@@ -259,9 +266,11 @@ h1, h2, h3, h4, .font-heading {
   html {
     scroll-behavior: auto;
   }
+
   .animate-float-slow {
     animation: none;
   }
+
   ::view-transition-old(*),
   ::view-transition-new(*),
   ::view-transition-group(*) {
@@ -336,6 +345,7 @@ h1, h2, h3, h4, .font-heading {
     transform: translateX(0);
     opacity: 1;
   }
+
   to {
     transform: translateX(-24%);
     opacity: 0.78;
@@ -346,6 +356,7 @@ h1, h2, h3, h4, .font-heading {
   from {
     transform: translateX(100%);
   }
+
   to {
     transform: translateX(0);
   }
@@ -355,6 +366,7 @@ h1, h2, h3, h4, .font-heading {
   from {
     transform: translateX(0);
   }
+
   to {
     transform: translateX(100%);
   }
@@ -365,6 +377,7 @@ h1, h2, h3, h4, .font-heading {
     transform: translateX(-24%);
     opacity: 0.78;
   }
+
   to {
     transform: translateX(0);
     opacity: 1;
