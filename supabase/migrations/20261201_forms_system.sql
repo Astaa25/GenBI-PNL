@@ -9,6 +9,49 @@
 
 create extension if not exists "pgcrypto";
 
+-- Pastikan fungsi helper trigger & RLS tersedia secara mandiri
+create or replace function public.handle_updated_at()
+returns trigger
+language plpgsql
+as $$
+begin
+  new.updated_at = now();
+  return new;
+end;
+$$;
+
+create or replace function public.current_admin_role()
+returns text
+language sql
+stable
+security definer
+set search_path = public
+as $$
+  select role from public.profiles
+  where id = auth.uid() and is_active = true
+  limit 1;
+$$;
+
+create or replace function public.is_admin_member()
+returns boolean
+language sql
+stable
+security definer
+set search_path = public
+as $$
+  select public.current_admin_role() in ('super_admin', 'editor');
+$$;
+
+create or replace function public.is_editor_or_super()
+returns boolean
+language sql
+stable
+security definer
+set search_path = public
+as $$
+  select public.current_admin_role() in ('super_admin', 'editor');
+$$;
+
 -- 1. FORMS
 create table if not exists public.forms (
   id uuid primary key default gen_random_uuid(),
@@ -684,6 +727,9 @@ grant select on public.forms, public.form_questions to anon;
 grant all on public.forms, public.form_questions, public.form_responses, public.form_response_answers to authenticated, service_role;
 
 grant execute on function
+  public.current_admin_role(),
+  public.is_admin_member(),
+  public.is_editor_or_super(),
   public.is_form_publicly_available(uuid),
   public.get_public_forms_catalog(),
   public.get_public_form_by_code(text, text),
