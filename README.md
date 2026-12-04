@@ -16,11 +16,16 @@ Portal digital resmi Generasi Baru Indonesia (GenBI) Komisariat Politeknik Neger
 - **Galeri (`/galeri`)**: Dokumentasi dengan filter kegiatan dan pratinjau lightbox.
 - **Maskot (`/maskot`)**: Eksplorasi 3 pose maskot resmi dengan efek 3D tilt dan unduhan PNG.
 - **Kontak & Aspirasi (`/kontak`)**: Formulir aspirasi & buku tamu bervalidasi Zod, anti-spam honeypot, serta rate limiting.
+- **Formulir Mandiri (`/form`, `/form/[kode]`)**: Formulir dengan kode unik `[A-Z0-9]` 10 karakter, analitik grafik SVG, dan ekspor Excel.
+- **E-Voting (`/vote`, `/vote/[kode]`)**: Pemilihan/voting publik berkode unik dengan pencegahan suara ganda, opsi autocomplete dari daftar anggota aktif, batas waktu/kuota atomik, dan hasil rahasia khusus Super Admin.
+- **Absensi Cepat (`/absen`, `/absen/[kode]`)**: Pencatatan kehadiran 3 ketukan (Hadir / Izin / Sakit), pencarian peserta terkelompok per divisi, dukungan PIN sesi, foto bukti, dan penanda keterlambatan (WIB).
 
 ### Panel Admin (`/admin`)
 - Tersembunyi dari navigasi publik (`/admin/login`).
 - Hanya memiliki 2 akun peran pengurus: **BPH (`super_admin`)** dan **Pubsos (`editor`)**.
-- Editor berita berbasis **Tiptap**, pratinjau sebelum terbit, penjadwalan terbit, manajemen program/agenda/pengurus/galeri/literasi, pengaturan info Beasiswa BI (mengarah ke IG KPwBI Lhokseumawe) & hero, kotak masuk aspirasi + ekspor CSV, pustaka media, serta audit log.
+- Editor berita berbasis **Tiptap**, pratinjau sebelum terbit, penjadwalan terbit, manajemen program/agenda/pengurus/galeri/literasi, pengaturan info Beasiswa BI (mengarah ke IG KPwBI Lhokseumawe) & hero, kotak masuk aspirasi + ekspor CSV, pustaka media, formulir mandiri, serta audit log.
+- **Voting Rahasia (`/admin/votes`) — khusus BPH (`super_admin`)**: Pembuat sesi voting, QR Code lokal, grafik SVG hasil real-time, deteksi otomatis respons mencurigakan, moderasi (hapus/pulihkan/permanen), serta ekspor Excel (`.xlsx`) & CSV.
+- **Absensi Cepat (`/admin/attendance`, `/admin/attendance/recap`) — BPH & Pubsos**: Pembuat sesi absensi dengan QR proyektor layar penuh, pantauan kehadiran live, edit manual, salin rekap teks siap tempel WhatsApp, rekap persentase kehadiran lintas sesi, serta ekspor Excel & CSV.
 
 ## Menjalankan Secara Lokal (Mode Demo Tanpa Setup Supabase)
 
@@ -29,12 +34,18 @@ pnpm install
 pnpm dev
 ```
 
+Pengujian logika inti dapat dijalankan dengan:
+
+```bash
+pnpm test
+```
+
 Buka `http://localhost:3000`. Saat variabel `.env.local` belum diisi, aplikasi otomatis berjalan menggunakan `data/local-cms.json` dan akun pengujian lokal tersedia langsung di halaman `/admin/login`.
 
 ## Menghubungkan ke Supabase (Produksi)
 
 1. Buat project baru di Supabase.
-2. Jalankan isi [`supabase/schema.sql`](./supabase/schema.sql) diikuti [`supabase/seed.sql`](./supabase/seed.sql) di SQL Editor Supabase.
+2. Jalankan isi [`supabase/schema.sql`](./supabase/schema.sql) diikuti [`supabase/seed.sql`](./supabase/seed.sql) di SQL Editor Supabase (atau jalankan file migrasi berurutan di `supabase/migrations/`: `20261201_forms_system.sql`, `20261204_votes_system.sql`, dan `20261204_attendance_system.sql` bila database sudah aktif sebelumnya).
 3. Salin `.env.example` menjadi `.env.local` lalu isi:
    - `NEXT_PUBLIC_SUPABASE_URL`
    - `NEXT_PUBLIC_SUPABASE_ANON_KEY`

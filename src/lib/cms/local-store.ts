@@ -4,8 +4,13 @@ import { INITIAL_CMS_DATA } from "@/lib/seed-data";
 import { mergeSiteSettings } from "@/lib/cms/settings-merge";
 import type { CmsDatabase } from "@/lib/types";
 
-const DATA_DIR = path.join(process.cwd(), "data");
-const DATA_FILE = path.join(DATA_DIR, "local-cms.json");
+function getDataPaths() {
+  const dir = process.env.GENBI_LOCAL_DATA_DIR || path.join(process.cwd(), "data");
+  return {
+    dataDir: dir,
+    dataFile: path.join(dir, "local-cms.json"),
+  };
+}
 
 let writeQueue: Promise<void> = Promise.resolve();
 let memoryFallback: CmsDatabase | null = null;
@@ -19,8 +24,9 @@ export async function readLocalDatabase(): Promise<CmsDatabase> {
     return structuredClone(memoryFallback);
   }
 
+  const { dataDir, dataFile } = getDataPaths();
   try {
-    const raw = await fs.readFile(DATA_FILE, "utf-8");
+    const raw = await fs.readFile(/*turbopackIgnore: true*/ dataFile, "utf-8");
     const parsed = JSON.parse(raw) as Partial<CmsDatabase>;
     const seed = cloneSeed();
     return {
@@ -40,12 +46,16 @@ export async function readLocalDatabase(): Promise<CmsDatabase> {
       auditLogs: parsed.auditLogs ?? seed.auditLogs,
       forms: parsed.forms ?? seed.forms,
       formResponses: parsed.formResponses ?? seed.formResponses,
+      votes: parsed.votes ?? seed.votes,
+      voteResponses: parsed.voteResponses ?? seed.voteResponses,
+      attendanceSessions: parsed.attendanceSessions ?? seed.attendanceSessions,
+      attendanceRecords: parsed.attendanceRecords ?? seed.attendanceRecords,
     };
   } catch {
     const seed = cloneSeed();
     try {
-      await fs.mkdir(DATA_DIR, { recursive: true });
-      await fs.writeFile(DATA_FILE, JSON.stringify(seed, null, 2), "utf-8");
+      await fs.mkdir(/*turbopackIgnore: true*/ dataDir, { recursive: true });
+      await fs.writeFile(/*turbopackIgnore: true*/ dataFile, JSON.stringify(seed, null, 2), "utf-8");
     } catch {
       memoryFallback = seed;
     }
@@ -55,11 +65,12 @@ export async function readLocalDatabase(): Promise<CmsDatabase> {
 
 export async function writeLocalDatabase(nextData: CmsDatabase): Promise<void> {
   writeQueue = writeQueue.then(async () => {
+    const { dataDir, dataFile } = getDataPaths();
     try {
-      await fs.mkdir(DATA_DIR, { recursive: true });
-      const tmpFile = path.join(DATA_DIR, `local-cms.${Date.now()}.tmp`);
-      await fs.writeFile(tmpFile, JSON.stringify(nextData, null, 2), "utf-8");
-      await fs.rename(tmpFile, DATA_FILE);
+      await fs.mkdir(/*turbopackIgnore: true*/ dataDir, { recursive: true });
+      const tmpFile = path.join(dataDir, `local-cms.${Date.now()}.tmp`);
+      await fs.writeFile(/*turbopackIgnore: true*/ tmpFile, JSON.stringify(nextData, null, 2), "utf-8");
+      await fs.rename(/*turbopackIgnore: true*/ tmpFile, dataFile);
       memoryFallback = null;
     } catch {
       memoryFallback = structuredClone(nextData);

@@ -152,6 +152,10 @@ export async function getPublicCmsData(): Promise<
       testimonials: db.testimonials.filter((t) => t.isPublished),
       forms: (db.forms ?? []).filter((f) => f.isActive),
       formResponses: [],
+      votes: [],
+      voteResponses: [],
+      attendanceSessions: [],
+      attendanceRecords: [],
     };
   }
 
@@ -310,6 +314,10 @@ export async function getPublicCmsData(): Promise<
     })),
     forms: [],
     formResponses: [],
+    votes: [],
+    voteResponses: [],
+    attendanceSessions: [],
+    attendanceRecords: [],
   };
 }
 
@@ -494,6 +502,10 @@ export async function getAdminCmsData(): Promise<CmsDatabase> {
     })),
     forms: [],
     formResponses: [],
+    votes: [],
+    voteResponses: [],
+    attendanceSessions: [],
+    attendanceRecords: [],
   };
 }
 

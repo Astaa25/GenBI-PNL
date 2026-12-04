@@ -562,6 +562,140 @@ export interface FormResponse {
   submittedAt: string;
 }
 
+// ─────────── Voting System ───────────
+export type VoteStatus = "draft" | "published" | "closed";
+export type VoteSelectionMode = "single" | "multiple";
+export type VoteNameInputMode = "free" | "member_required" | "free_flag_non_member";
+
+export interface VoteOption {
+  id: string;
+  label: string;
+  photoUrl?: string;
+  description?: string;
+  sortOrder: number;
+}
+
+export interface VoteItem {
+  id: string;
+  code?: string;
+  slug: string;
+  title: string;
+  description?: string;
+  coverImage?: string;
+  status: VoteStatus;
+  selectionMode: VoteSelectionMode;
+  maxSelections: number;
+  nameInputMode: VoteNameInputMode;
+  shuffleOptions: boolean;
+  announceWinner: boolean;
+  opensAt?: string;
+  closesAt?: string;
+  maxRespondents?: number;
+  options: VoteOption[];
+  publishedAt?: string;
+  createdBy?: string;
+  createdAt: string;
+  updatedAt: string;
+}
+
+export interface VoteResponseItem {
+  id: string;
+  voteId: string;
+  voterName: string;
+  normalizedName: string;
+  memberId?: string;
+  isMemberMatch: boolean;
+  optionIds: string[];
+  responderToken?: string;
+  deviceHash?: string;
+  status: "valid" | "removed";
+  flagged: boolean;
+  flagReason?: string;
+  createdAt: string;
+  removedAt?: string;
+  removedBy?: string;
+}
+
+export interface VoteMemberSuggestion {
+  id: string;
+  fullName: string;
+  divisionName: string;
+}
+
+// ─────────── Attendance System ───────────
+export type AttendanceSessionStatus = "draft" | "published" | "closed";
+export type AttendanceStatus = "hadir" | "izin" | "sakit";
+export type AttendanceParticipantSource = "active_members" | "divisions" | "manual";
+
+export interface AttendanceParticipantItem {
+  participantKey: string;
+  memberId?: string;
+  participantId?: string;
+  fullName: string;
+  divisionName: string;
+  roleTitle: string;
+  sortOrder?: number;
+}
+
+export interface AttendanceSession {
+  id: string;
+  code?: string;
+  slug: string;
+  title: string;
+  description?: string;
+  eventDate: string;
+  location?: string;
+  opensAt?: string;
+  closesAt?: string;
+  lateAfter?: string;
+  pinEnabled: boolean;
+  pinHash?: string;
+  requireProof: boolean;
+  allowEdit: boolean;
+  participantSource: AttendanceParticipantSource;
+  selectedDivisions: string[];
+  activePeriod: string;
+  status: AttendanceSessionStatus;
+  manualParticipants?: AttendanceParticipantItem[];
+  publishedAt?: string;
+  createdBy?: string;
+  createdAt: string;
+  updatedAt: string;
+}
+
+export interface AttendanceHistoryEntry {
+  id: string;
+  recordId: string;
+  sessionId: string;
+  previousStatus?: AttendanceStatus;
+  nextStatus: AttendanceStatus;
+  previousNotes?: string;
+  nextNotes?: string;
+  changedByAdmin: boolean;
+  actorName?: string;
+  changedAt: string;
+}
+
+export interface AttendanceRecord {
+  id: string;
+  sessionId: string;
+  memberId?: string;
+  participantId?: string;
+  participantKey: string;
+  participantName: string;
+  divisionName: string;
+  roleTitle: string;
+  status: AttendanceStatus;
+  notes: string;
+  proofUrl?: string;
+  isLate: boolean;
+  deviceHash?: string;
+  editedByAdmin: boolean;
+  history?: AttendanceHistoryEntry[];
+  createdAt: string;
+  updatedAt: string;
+}
+
 export interface CmsDatabase {
   settings: SiteSettings;
   profiles: AdminProfile[];
@@ -579,5 +713,9 @@ export interface CmsDatabase {
   auditLogs: AuditLog[];
   forms: FormItem[];
   formResponses: FormResponse[];
+  votes: VoteItem[];
+  voteResponses: VoteResponseItem[];
+  attendanceSessions: AttendanceSession[];
+  attendanceRecords: AttendanceRecord[];
 }
 

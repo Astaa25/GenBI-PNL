@@ -773,6 +773,226 @@ insert into public.testimonials (person_name, role_label, cohort, quote, is_publ
 ('Raisha Fathia', 'Ketua Divisi Pendidikan GenBI PNL', 'Periode 2025/2026', 'Melihat antusiasme pelajar Lhokseumawe saat GenBI Mengajar memberi energi luar biasa. Beasiswa Bank Indonesia bukan hanya dukungan studi, tapi ruang tumbuh bersama orang-orang hebat.', true);
 
 -- ============================================================================
+-- Seed Data Contoh: Sistem Voting & Absensi Cepat (Idempoten)
+-- Membutuhkan migrasi 20261204_votes_system.sql & 20261204_attendance_system.sql
+-- ============================================================================
+
+do $$
+declare
+  v_vote_id uuid;
+  v_resp_id uuid;
+  v_mem record;
+  v_sess_open_id uuid;
+  v_sess_closed_id uuid;
+begin
+  -- 1. VOTING CONTOH (VOTE26PNL1)
+  if to_regclass('public.votes') is not null then
+    select id into v_vote_id from public.votes where code = 'VOTE26PNL1' limit 1;
+    if v_vote_id is null then
+      insert into public.votes (
+        code, slug, title, description, cover_image, status,
+        selection_mode, max_selections, name_input_mode,
+        shuffle_options, announce_winner, opens_at, closes_at,
+        max_respondents, published_at
+      ) values (
+        'VOTE26PNL1',
+        'VOTE26PNL1',
+        'Pemilihan Fokus Program Unggulan GenBI PNL Semester Genap 2026/2027',
+        'Salurkan suara Anda untuk menentukan prioritas program kolaborasi lintas divisi GenBI Komisariat PNL pada semester genap.',
+        '/images/covers/capacity-building.svg',
+        'published',
+        'single',
+        1,
+        'free_flag_non_member',
+        false,
+        false,
+        '2026-12-01T08:00:00+07:00',
+        '2027-01-31T23:59:00+07:00',
+        100,
+        '2026-12-01T08:00:00+07:00'
+      )
+      returning id into v_vote_id;
+    end if;
+
+    insert into public.vote_options (id, vote_id, label, photo_url, description, sort_order) values
+      ('vopt-seed-1', v_vote_id, 'GenBI Mengajar & Edukasi CBP Rupiah 10 Sekolah', '/images/covers/genbi-mengajar.svg', 'Perluasan jangkauan edukasi kebanksentralan & QRIS ke SMA/SMK wilayah Lhokseumawe dan Aceh Utara.', 0),
+      ('vopt-seed-2', v_vote_id, 'Akselerasi Ekosistem UMKM QRIS & Kemasan Digital', '/images/covers/qris-umkm.svg', 'Pendampingan menyeluruh merchant QRIS baru serta pelatihan pemasaran digital bagi UMKM sekitar kampus.', 1),
+      ('vopt-seed-3', v_vote_id, 'GenBI Hijau: Konservasi Mangrove & Sekolah Adiwiyata', '/images/covers/hijau-pesisir.svg', 'Aksi pelestarian pesisir Rancong terpadu dengan kampanye bebas plastik sekali pakai di sekolah binaan.', 2)
+    on conflict (id) do nothing;
+
+    -- Contoh suara sah dari anggota (dinamis mencari UUID dari tabel members)
+    for v_mem in
+      select id, full_name,
+        case
+          when full_name = 'Abrar Astafaraiz' then 'vopt-seed-2'
+          else 'vopt-seed-1'
+        end as chosen_opt
+      from public.members
+      where full_name in ('Bintang Ramadhan', 'Abrar Astafaraiz', 'Cut Thalia Adzikra')
+        and cohort_period = '2025-2026'
+    loop
+      if not exists (
+        select 1 from public.vote_responses
+        where vote_id = v_vote_id
+          and normalized_name = lower(regexp_replace(trim(v_mem.full_name), '\s+', ' ', 'g'))
+          and status = 'valid'
+      ) then
+        insert into public.vote_responses (
+          vote_id, voter_name, normalized_name, member_id, is_member_match, status, flagged
+        ) values (
+          v_vote_id,
+          v_mem.full_name,
+          lower(regexp_replace(trim(v_mem.full_name), '\s+', ' ', 'g')),
+          v_mem.id,
+          true,
+          'valid',
+          false
+        )
+        returning id into v_resp_id;
+
+        insert into public.vote_response_choices (response_id, option_id, vote_id)
+        values (v_resp_id, v_mem.chosen_opt, v_vote_id)
+        on conflict do nothing;
+      end if;
+    end loop;
+
+    -- Contoh suara terflag non-anggota untuk uji moderasi Super Admin
+    if not exists (
+      select 1 from public.vote_responses
+      where vote_id = v_vote_id and normalized_name = 'pengunjung tamu' and status = 'valid'
+    ) then
+      insert into public.vote_responses (
+        vote_id, voter_name, normalized_name, is_member_match, status, flagged, flag_reason
+      ) values (
+        v_vote_id, 'Pengunjung Tamu', 'pengunjung tamu', false, 'valid', true, 'Tidak cocok dengan daftar anggota'
+      )
+      returning id into v_resp_id;
+
+      insert into public.vote_response_choices (response_id, option_id, vote_id)
+      values (v_resp_id, 'vopt-seed-3', v_vote_id)
+      on conflict do nothing;
+    end if;
+  end if;
+
+  -- 2. ABSENSI CEPAT CONTOH (ABSEN26PNL & RAPAT26NOV)
+  if to_regclass('public.attendance_sessions') is not null then
+    select id into v_sess_open_id from public.attendance_sessions where code = 'ABSEN26PNL' limit 1;
+    if v_sess_open_id is null then
+      insert into public.attendance_sessions (
+        code, slug, title, description, event_date, location,
+        opens_at, closes_at, late_after, pin_enabled, require_proof,
+        allow_edit, participant_source, active_period, status, published_at
+      ) values (
+        'ABSEN26PNL',
+        'ABSEN26PNL',
+        'Rapat Koordinasi Bulanan & Evaluasi Program Kerja GenBI PNL',
+        'Silakan pilih nama Anda dan tandai status kehadiran untuk rapat koordinasi komisariat.',
+        '2026-12-04',
+        'Aula Gedung Utama Lt. 2, Politeknik Negeri Lhokseumawe',
+        '2026-12-04T08:00:00+07:00',
+        '2027-01-31T23:59:00+07:00',
+        '2026-12-31T20:00:00+07:00',
+        false,
+        false,
+        true,
+        'active_members',
+        '2025-2026',
+        'published',
+        '2026-12-04T07:50:00+07:00'
+      )
+      returning id into v_sess_open_id;
+    end if;
+
+    select id into v_sess_closed_id from public.attendance_sessions where code = 'RAPAT26NOV' limit 1;
+    if v_sess_closed_id is null then
+      insert into public.attendance_sessions (
+        code, slug, title, description, event_date, location,
+        opens_at, closes_at, late_after, pin_enabled, require_proof,
+        allow_edit, participant_source, active_period, status, published_at
+      ) values (
+        'RAPAT26NOV',
+        'RAPAT26NOV',
+        'Briefing Persiapan Kuliah Umum Kebanksentralan 2026',
+        'Rapat teknis panitia dan seluruh pengurus komisariat.',
+        '2026-11-28',
+        'Sekretariat GenBI Komisariat PNL',
+        '2026-11-28T13:30:00+07:00',
+        '2026-11-28T17:00:00+07:00',
+        '2026-11-28T14:15:00+07:00',
+        false,
+        false,
+        false,
+        'active_members',
+        '2025-2026',
+        'closed',
+        '2026-11-28T13:00:00+07:00'
+      )
+      returning id into v_sess_closed_id;
+    end if;
+
+    for v_mem in
+      select id, full_name, division_name, role_title
+      from public.members
+      where full_name in ('Bintang Ramadhan', 'Zaki Habibi Akbar Gurandhi', 'Raisha Fathia', 'Adam Fahmi Aulia')
+        and cohort_period = '2025-2026'
+    loop
+      insert into public.attendance_records (
+        session_id, member_id, participant_key, participant_name, division_name, role_title,
+        status, notes, is_late, edited_by_admin, created_at, updated_at
+      ) values (
+        v_sess_open_id,
+        v_mem.id,
+        'member:' || v_mem.id::text,
+        v_mem.full_name,
+        v_mem.division_name,
+        v_mem.role_title,
+        case
+          when v_mem.full_name = 'Raisha Fathia' then 'izin'
+          when v_mem.full_name = 'Adam Fahmi Aulia' then 'sakit'
+          else 'hadir'
+        end,
+        case
+          when v_mem.full_name = 'Raisha Fathia' then 'Sedang mengikuti praktikum laboratorium terjadwal'
+          when v_mem.full_name = 'Adam Fahmi Aulia' then 'Demam dan istirahat di rumah'
+          else ''
+        end,
+        false,
+        false,
+        '2026-12-04T08:10:00+07:00',
+        '2026-12-04T08:10:00+07:00'
+      )
+      on conflict (session_id, participant_key) do nothing;
+    end loop;
+
+    for v_mem in
+      select id, full_name, division_name, role_title
+      from public.members
+      where full_name in ('Bintang Ramadhan', 'Abrar Astafaraiz')
+        and cohort_period = '2025-2026'
+    loop
+      insert into public.attendance_records (
+        session_id, member_id, participant_key, participant_name, division_name, role_title,
+        status, notes, is_late, edited_by_admin, created_at, updated_at
+      ) values (
+        v_sess_closed_id,
+        v_mem.id,
+        'member:' || v_mem.id::text,
+        v_mem.full_name,
+        v_mem.division_name,
+        v_mem.role_title,
+        'hadir',
+        '',
+        (v_mem.full_name = 'Abrar Astafaraiz'),
+        false,
+        case when v_mem.full_name = 'Abrar Astafaraiz' then '2026-11-28T14:22:00+07:00'::timestamptz else '2026-11-28T13:40:00+07:00'::timestamptz end,
+        case when v_mem.full_name = 'Abrar Astafaraiz' then '2026-11-28T14:22:00+07:00'::timestamptz else '2026-11-28T13:40:00+07:00'::timestamptz end
+      )
+      on conflict (session_id, participant_key) do nothing;
+    end loop;
+  end if;
+end $$;
+
+-- ============================================================================
 -- Cara Membuat Akun Admin (BPH = super_admin & Pubsos = editor) TANPA COPY UUID:
 -- 1. Buka Supabase Dashboard -> Authentication -> Users -> Add user -> Create new user
 --    (Contoh email: bph@genbi-pnl.org, centang "Auto Confirm User")

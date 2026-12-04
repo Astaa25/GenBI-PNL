@@ -2,6 +2,7 @@ import Link from "next/link";
 import { redirect } from "next/navigation";
 import {
   Calendar,
+  ClipboardCheck,
   ClipboardList,
   FileText,
   FolderKanban,
@@ -11,10 +12,13 @@ import {
   Plus,
   Settings,
   Users,
+  Vote,
 } from "lucide-react";
 import { getCurrentAdmin } from "@/lib/cms/auth";
 import { getAdminCmsData } from "@/lib/cms/store";
 import { getAdminFormsWithCounts } from "@/lib/cms/form-store";
+import { getAdminVotesWithCounts } from "@/lib/cms/vote-store";
+import { getAdminAttendanceSessionsWithStats } from "@/lib/cms/attendance-store";
 import { isSupabaseSchemaReady } from "@/lib/supabase/health";
 import { AdminShell } from "@/components/admin/AdminShell";
 import { getStatusLabel } from "@/lib/utils";
@@ -25,11 +29,16 @@ export default async function AdminDashboardPage() {
   const admin = await getCurrentAdmin();
   if (!admin) redirect("/admin/login");
 
-  const [data, isSupabase, formsResult] = await Promise.all([
-    getAdminCmsData(),
-    isSupabaseSchemaReady(),
-    getAdminFormsWithCounts(),
-  ]);
+  const [data, isSupabase, formsResult, attendanceResult, votesResult] =
+    await Promise.all([
+      getAdminCmsData(),
+      isSupabaseSchemaReady(),
+      getAdminFormsWithCounts(),
+      getAdminAttendanceSessionsWithStats(),
+      admin.role === "super_admin"
+        ? getAdminVotesWithCounts()
+        : Promise.resolve(null),
+    ]);
 
   const activeMembers = data.members.filter((m) => m.isPublished);
   const activeDivisions = data.divisions;
@@ -42,6 +51,12 @@ export default async function AdminDashboardPage() {
   const galleryCount = data.galleryItems.length;
   const allForms = formsResult.forms;
   const activeFormsCount = allForms.filter((f) => f.status === "published").length;
+  const activeAttendanceCount = attendanceResult.sessions.filter(
+    (s) => s.status === "published"
+  ).length;
+  const activeVotesCount = votesResult
+    ? votesResult.votes.filter((v) => v.status === "published").length
+    : 0;
 
   const cards = [
     {
@@ -92,6 +107,26 @@ export default async function AdminDashboardPage() {
       icon: ClipboardList,
       color: "bg-indigo-50 text-indigo-700",
     },
+    {
+      label: "Sesi Absensi Aktif",
+      value: activeAttendanceCount,
+      sub: `${attendanceResult.sessions.length} total sesi absensi cepat`,
+      href: "/admin/attendance",
+      icon: ClipboardCheck,
+      color: "bg-cyan-50 text-cyan-700",
+    },
+    ...(admin.role === "super_admin" && votesResult
+      ? [
+          {
+            label: "Voting Berlangsung",
+            value: activeVotesCount,
+            sub: `${votesResult.votes.length} total sesi voting rahasia`,
+            href: "/admin/votes",
+            icon: Vote,
+            color: "bg-sky-50 text-[#0B4FA3]",
+          },
+        ]
+      : []),
   ];
 
   const quickActions = [
@@ -101,6 +136,10 @@ export default async function AdminDashboardPage() {
       icon: Plus,
       primary: true,
     },
+    { href: "/admin/attendance", label: "Kelola Absensi Cepat", icon: ClipboardCheck, primary: false },
+    ...(admin.role === "super_admin"
+      ? [{ href: "/admin/votes", label: "Kelola Voting Rahasia", icon: Vote, primary: false }]
+      : []),
     { href: "/admin/members", label: "Tambah Pengurus", icon: Users, primary: false },
     { href: "/admin/gallery", label: "Tambah Dokumentasi", icon: Images, primary: false },
     { href: "/admin/events", label: "Tambah Agenda", icon: Calendar, primary: false },

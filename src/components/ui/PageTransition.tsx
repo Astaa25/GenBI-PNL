@@ -27,7 +27,10 @@ const ROUTE_ORDER: Array<{ prefix: string; rank: number }> = [
   { prefix: "/maskot", rank: 9 },
   { prefix: "/rekrutmen", rank: 10 },
   { prefix: "/kontak", rank: 11 },
-  { prefix: "/admin", rank: 12 },
+  { prefix: "/form", rank: 12 },
+  { prefix: "/vote", rank: 13 },
+  { prefix: "/absen", rank: 14 },
+  { prefix: "/admin", rank: 15 },
 ];
 
 function getRouteRank(path: string): number {

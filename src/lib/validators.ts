@@ -204,3 +204,172 @@ export const adminFormStatusPatchSchema = z.object({
   status: z.enum(["draft", "published", "closed"]),
 });
 
+// ─────────── Voting System Validators ───────────
+export const voteOptionSchema = z.object({
+  id: z.string().min(1).max(120),
+  label: z.string().trim().min(1, "Nama/label opsi wajib diisi").max(180),
+  photoUrl: z.string().max(500).optional().default(""),
+  description: z.string().max(600).optional().default(""),
+  sortOrder: z.coerce.number().int().min(0),
+});
+
+export const adminVoteSaveSchema = z
+  .object({
+    id: z.string().optional(),
+    title: z.string().trim().min(3, "Judul voting minimal 3 karakter").max(200),
+    description: z.string().max(2500).optional().default(""),
+    coverImage: z.string().max(500).optional().default(""),
+    status: z.enum(["draft", "published", "closed"]).default("draft"),
+    selectionMode: z.enum(["single", "multiple"]).default("single"),
+    maxSelections: z.coerce.number().int().min(1).max(20).default(1),
+    nameInputMode: z
+      .enum(["free", "member_required", "free_flag_non_member"])
+      .default("free"),
+    shuffleOptions: z.boolean().optional().default(false),
+    announceWinner: z.boolean().optional().default(false),
+    opensAt: z.string().optional().default(""),
+    closesAt: z.string().optional().default(""),
+    maxRespondents: z.coerce.number().int().min(1).max(100000).optional().nullable(),
+    options: z
+      .array(voteOptionSchema)
+      .min(2, "Voting harus memiliki minimal 2 opsi pilihan."),
+  })
+  .superRefine((v, ctx) => {
+    if (v.selectionMode === "multiple" && v.maxSelections > v.options.length) {
+      ctx.addIssue({
+        code: "custom",
+        message: "Maksimal pilihan tidak boleh melebihi jumlah opsi.",
+      });
+    }
+    if (v.opensAt && v.closesAt) {
+      const o = new Date(v.opensAt).getTime();
+      const c = new Date(v.closesAt).getTime();
+      if (!Number.isNaN(o) && !Number.isNaN(c) && o >= c) {
+        ctx.addIssue({
+          code: "custom",
+          message: "Waktu tutup voting harus lebih akhir daripada waktu buka.",
+        });
+      }
+    }
+  });
+
+export const adminVoteStatusPatchSchema = z.object({
+  id: z.string().min(1, "ID voting wajib disertakan"),
+  status: z.enum(["draft", "published", "closed"]),
+});
+
+export const publicVoteSubmitSchema = z.object({
+  voteId: z.string().min(1, "ID voting wajib diisi"),
+  voterName: z.string().min(3, "Nama lengkap minimal 3 karakter").max(80),
+  optionIds: z
+    .array(z.string().min(1))
+    .min(1, "Pilih minimal satu opsi.")
+    .max(20),
+  memberId: z.string().optional().nullable(),
+  website: z.string().max(0, "Permintaan ditolak").optional().default(""), // honeypot
+});
+
+// ─────────── Attendance System Validators ───────────
+export const attendanceManualParticipantSchema = z.object({
+  participantKey: z.string().min(1).max(140).optional(),
+  memberId: z.string().optional(),
+  fullName: z.string().trim().min(2, "Nama peserta minimal 2 karakter").max(120),
+  divisionName: z.string().trim().max(100).optional().default("Umum"),
+  roleTitle: z.string().trim().max(100).optional().default("Peserta"),
+  sortOrder: z.coerce.number().int().min(0).optional().default(0),
+});
+
+export const adminAttendanceSaveSchema = z
+  .object({
+    id: z.string().optional(),
+    title: z.string().trim().min(3, "Nama kegiatan minimal 3 karakter").max(200),
+    description: z.string().max(2000).optional().default(""),
+    eventDate: z
+      .string()
+      .regex(/^\d{4}-\d{2}-\d{2}$/, "Tanggal kegiatan wajib dipilih (YYYY-MM-DD)"),
+    location: z.string().max(200).optional().default(""),
+    opensAt: z.string().optional().default(""),
+    closesAt: z.string().optional().default(""),
+    lateAfter: z.string().optional().default(""),
+    pin: z
+      .string()
+      .trim()
+      .refine((v) => v === "" || /^\d{4,6}$/.test(v), "PIN sesi harus 4 sampai 6 digit angka.")
+      .optional()
+      .default(""),
+    clearPin: z.boolean().optional().default(false),
+    requireProof: z.boolean().optional().default(false),
+    allowEdit: z.boolean().optional().default(true),
+    participantSource: z
+      .enum(["active_members", "divisions", "manual"])
+      .default("active_members"),
+    selectedDivisions: z.array(z.string()).optional().default([]),
+    manualParticipants: z.array(attendanceManualParticipantSchema).optional().default([]),
+    status: z.enum(["draft", "published", "closed"]).default("draft"),
+  })
+  .superRefine((s, ctx) => {
+    if (s.participantSource === "divisions" && s.selectedDivisions.length === 0) {
+      ctx.addIssue({
+        code: "custom",
+        message: "Pilih minimal satu divisi peserta.",
+      });
+    }
+    if (s.participantSource === "manual" && s.manualParticipants.length === 0) {
+      ctx.addIssue({
+        code: "custom",
+        message: "Tambahkan minimal satu peserta pada daftar manual.",
+      });
+    }
+    if (s.opensAt && s.closesAt) {
+      const o = new Date(s.opensAt).getTime();
+      const c = new Date(s.closesAt).getTime();
+      if (!Number.isNaN(o) && !Number.isNaN(c) && o >= c) {
+        ctx.addIssue({
+          code: "custom",
+          message: "Waktu tutup absen harus lebih akhir daripada waktu buka.",
+        });
+      }
+    }
+  });
+
+export const adminAttendanceStatusPatchSchema = z.object({
+  id: z.string().min(1, "ID sesi absensi wajib disertakan"),
+  status: z.enum(["draft", "published", "closed"]),
+});
+
+export const adminAttendanceManualRecordSchema = z
+  .object({
+    sessionId: z.string().min(1, "ID sesi wajib disertakan"),
+    participantKey: z.string().min(1, "Peserta wajib dipilih"),
+    status: z.enum(["hadir", "izin", "sakit"]),
+    notes: z.string().max(200, "Keterangan maksimal 200 karakter").optional().default(""),
+    isLate: z.boolean().optional().default(false),
+  })
+  .superRefine((r, ctx) => {
+    if ((r.status === "izin" || r.status === "sakit") && !r.notes.trim()) {
+      ctx.addIssue({
+        code: "custom",
+        message: "Keterangan wajib diisi untuk status Izin atau Sakit.",
+      });
+    }
+  });
+
+export const publicAttendanceSubmitSchema = z
+  .object({
+    sessionId: z.string().min(1, "ID sesi absensi wajib diisi"),
+    participantKey: z.string().min(1, "Pilih nama Anda dari daftar terlebih dahulu"),
+    status: z.enum(["hadir", "izin", "sakit"]),
+    notes: z.string().max(200, "Keterangan maksimal 200 karakter").optional().default(""),
+    proofUrl: z.string().max(500).optional().default(""),
+    pin: z.string().max(12).optional().default(""),
+    website: z.string().max(0, "Permintaan ditolak").optional().default(""), // honeypot
+  })
+  .superRefine((r, ctx) => {
+    if ((r.status === "izin" || r.status === "sakit") && !r.notes.trim()) {
+      ctx.addIssue({
+        code: "custom",
+        message: "Keterangan / alasan wajib diisi untuk status Izin atau Sakit.",
+      });
+    }
+  });
+

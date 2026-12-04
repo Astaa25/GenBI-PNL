@@ -8,6 +8,7 @@ import {
   Award,
   BookOpen,
   Calendar,
+  ClipboardCheck,
   ClipboardList,
   ExternalLink,
   FileText,
@@ -21,6 +22,7 @@ import {
   Settings,
   Shield,
   Users,
+  Vote,
   X,
 } from "lucide-react";
 import type { AdminProfile } from "@/lib/types";
@@ -89,6 +91,18 @@ const ADMIN_NAV: NavItem[] = [
     href: "/admin/forms",
     label: "Formulir",
     icon: ClipboardList,
+    roles: ["super_admin", "editor"],
+  },
+  {
+    href: "/admin/votes",
+    label: "Voting Rahasia",
+    icon: Vote,
+    roles: ["super_admin"],
+  },
+  {
+    href: "/admin/attendance",
+    label: "Absensi Cepat",
+    icon: ClipboardCheck,
     roles: ["super_admin", "editor"],
   },
   {
