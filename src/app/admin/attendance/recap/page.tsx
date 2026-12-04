@@ -19,11 +19,12 @@ export default async function AdminAttendanceRecapPage({
         .filter(Boolean)
     : undefined;
 
-  const { sessions, membersRecap } = await getCrossSessionAttendanceRecap({
-    fromDate: from || undefined,
-    toDate: to || undefined,
-    sessionIds: parsedSessionIds,
-  });
+  const { sessions, membersRecap, activeMembers } =
+    await getCrossSessionAttendanceRecap({
+      fromDate: from || undefined,
+      toDate: to || undefined,
+      sessionIds: parsedSessionIds,
+    });
 
   return (
     <AdminShell
@@ -35,6 +36,8 @@ export default async function AdminAttendanceRecapPage({
       <AttendanceRecapView
         initialSessions={sessions}
         initialRecap={membersRecap}
+        activeMembers={activeMembers}
+        isSuperAdmin={admin.role === "super_admin"}
         initialFrom={from}
         initialTo={to}
         initialSessionIds={parsedSessionIds}

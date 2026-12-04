@@ -7,6 +7,7 @@ import {
   AlertTriangle,
   ArrowLeft,
   Check,
+  ClipboardEdit,
   Clock,
   Copy,
   Download,
@@ -48,6 +49,11 @@ import {
   ConfirmDialog,
 } from "@/components/admin/AdminDialog";
 import { QrCodeModal } from "@/components/admin/QrCodeModal";
+import {
+  type BatchRosterRow,
+  SuperAdminBatchRosterModal,
+  normalizeStartAction,
+} from "@/components/admin/SuperAdminBatchRosterModal";
 
 type StatusTab = "hadir" | "sakit" | "izin" | "alpa" | "belum";
 
@@ -82,11 +88,15 @@ export function AttendanceLiveDetail({
   initialSession,
   initialParticipants,
   initialRecords,
+  activeMembers = [],
+  isSuperAdmin = false,
   isSupabase = false,
 }: {
   initialSession: AttendanceSession;
   initialParticipants: AttendanceParticipantItem[];
   initialRecords: AttendanceRecord[];
+  activeMembers?: AttendanceParticipantItem[];
+  isSuperAdmin?: boolean;
   isSupabase?: boolean;
 }) {
   const router = useRouter();
@@ -121,6 +131,7 @@ export function AttendanceLiveDetail({
   const [deleting, setDeleting] = useState(false);
   const [bulkAlpaConfirmOpen, setBulkAlpaConfirmOpen] = useState(false);
   const [markingBulkAlpa, setMarkingBulkAlpa] = useState(false);
+  const [batchModalOpen, setBatchModalOpen] = useState(false);
   const [toast, setToast] = useState<{ type: "ok" | "err"; text: string } | null>(
     null
   );
@@ -130,6 +141,45 @@ export function AttendanceLiveDetail({
     () => aggregateAttendanceStats(participants, records),
     [participants, records]
   );
+
+  const getBatchRowsForCurrentSession = useCallback((): BatchRosterRow[] => {
+    const recByKey = new Map(records.map((r) => [r.participantKey, r]));
+    const merged = new Map<string, BatchRosterRow>();
+
+    participants.forEach((p, idx) => {
+      const rec = recByKey.get(p.participantKey);
+      merged.set(p.participantKey, {
+        participantKey: p.participantKey,
+        memberId: p.memberId,
+        fullName: p.fullName,
+        divisionName: p.divisionName,
+        roleTitle: p.roleTitle,
+        sortOrder: p.sortOrder ?? idx + 1,
+        initialAction: rec ? rec.status : "belum",
+        initialNotes: rec?.notes ?? "",
+      });
+    });
+
+    activeMembers.forEach((m, idx) => {
+      if (merged.has(m.participantKey)) return;
+      const rec = recByKey.get(m.participantKey);
+      merged.set(m.participantKey, {
+        participantKey: m.participantKey,
+        memberId: m.memberId,
+        fullName: m.fullName,
+        divisionName: m.divisionName,
+        roleTitle: m.roleTitle,
+        sortOrder: m.sortOrder ?? participants.length + idx + 1,
+        initialAction: rec ? normalizeStartAction(rec.status) : "tidak_ada",
+        initialNotes: rec?.notes ?? "",
+      });
+    });
+
+    return Array.from(merged.values()).sort(
+      (a, b) =>
+        a.sortOrder - b.sortOrder || a.fullName.localeCompare(b.fullName, "id")
+    );
+  }, [participants, records, activeMembers]);
 
   const fetchLive = useCallback(async (silent = true) => {
     if (!silent) setRefreshing(true);
@@ -476,6 +526,16 @@ export function AttendanceLiveDetail({
         </div>
 
         <div className="flex flex-wrap items-center gap-2">
+          {isSuperAdmin && (
+            <button
+              type="button"
+              onClick={() => setBatchModalOpen(true)}
+              className="inline-flex items-center gap-1.5 rounded-full bg-[#0A1F4D] px-4 py-2 text-xs font-bold text-white hover:bg-[#0B4FA3]"
+            >
+              <ClipboardEdit className="h-3.5 w-3.5 text-[#38BDF8]" />
+              Isi Manual Semua Anggota &amp; Keterangan
+            </button>
+          )}
           {code && (
             <button
               type="button"
@@ -1185,6 +1245,26 @@ export function AttendanceLiveDetail({
         onConfirm={confirmDeleteRecord}
         onCancel={() => !deleting && setDeleteTarget(null)}
       />
+
+      {isSuperAdmin && (
+        <SuperAdminBatchRosterModal
+          open={batchModalOpen}
+          sessions={[session]}
+          selectedSessionId={session.id}
+          getInitialRows={getBatchRowsForCurrentSession}
+          onSaved={(payload) => {
+            setBatchModalOpen(false);
+            setToast({
+              type: "ok",
+              text: `${payload.updatedCount} perubahan anggota & keterangan berhasil disimpan!`,
+            });
+            void fetchLive(false);
+            router.refresh();
+          }}
+          onError={(err) => setToast({ type: "err", text: err })}
+          onClose={() => setBatchModalOpen(false)}
+        />
+      )}
     </div>
   );
 }

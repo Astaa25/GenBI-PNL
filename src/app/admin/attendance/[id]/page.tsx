@@ -1,6 +1,9 @@
 import { notFound } from "next/navigation";
 import { requireAdminPage } from "@/lib/cms/page-guard";
-import { getAdminAttendanceSessionDetail } from "@/lib/cms/attendance-store";
+import {
+  getActivePeriodParticipants,
+  getAdminAttendanceSessionDetail,
+} from "@/lib/cms/attendance-store";
 import { AdminShell } from "@/components/admin/AdminShell";
 import { AttendanceLiveDetail } from "@/components/admin/AttendanceLiveDetail";
 
@@ -14,7 +17,10 @@ export default async function AdminAttendanceDetailPage({
   const { admin, isSupabase } = await requireAdminPage(["super_admin", "editor"]);
   const { id } = await params;
 
-  const detail = await getAdminAttendanceSessionDetail(id);
+  const [detail, activeMembers] = await Promise.all([
+    getAdminAttendanceSessionDetail(id),
+    getActivePeriodParticipants(),
+  ]);
   if (!detail.session) notFound();
 
   return (
@@ -28,6 +34,8 @@ export default async function AdminAttendanceDetailPage({
         initialSession={detail.session}
         initialParticipants={detail.participants}
         initialRecords={detail.records}
+        activeMembers={activeMembers}
+        isSuperAdmin={admin.role === "super_admin"}
         isSupabase={isSupabase}
       />
     </AdminShell>

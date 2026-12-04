@@ -18,6 +18,7 @@ import {
   formatWhatsappAttendanceSummary,
 } from "../src/lib/attendance-utils";
 import {
+  applySuperAdminRecapSessionUpdates,
   getCrossSessionAttendanceRecap,
   markRemainingBelumAsAlpa,
 } from "../src/lib/cms/attendance-store";
@@ -467,6 +468,94 @@ describe("Seed Spreadsheet & Aksi Alpa Masal (Mode Lokal)", () => {
     );
     assert.equal(bulkRecs.length, 2);
     assert.ok(bulkRecs.every((r) => r.status === "alpa"));
+  });
+
+  it("mengizinkan hanya Super Admin mengisi manual daftar anggota & keterangan di rekap", async () => {
+    const editorActor = {
+      id: "admin-ed",
+      email: "pubsos@genbi-pnl.org",
+      fullName: "Editor Pubsos",
+      role: "editor" as const,
+      isActive: true,
+      createdAt: "2026-12-01T00:00:00Z",
+      updatedAt: "2026-12-01T00:00:00Z",
+    };
+
+    await assert.rejects(
+      () =>
+        applySuperAdminRecapSessionUpdates(
+          {
+            sessionId: "att-sheet-u7",
+            updates: [
+              {
+                participantKey: "member:mem-1",
+                memberId: "mem-1",
+                fullName: "Bintang Ramadhan",
+                action: "hadir",
+              },
+            ],
+          },
+          editorActor
+        ),
+      /Hanya Super Admin/
+    );
+
+    const superActor = {
+      id: "admin-bph",
+      email: "bph@genbi-pnl.org",
+      fullName: "Ketua BPH",
+      role: "super_admin" as const,
+      isActive: true,
+      createdAt: "2026-12-01T00:00:00Z",
+      updatedAt: "2026-12-01T00:00:00Z",
+    };
+
+    const updated = await applySuperAdminRecapSessionUpdates(
+      {
+        sessionId: "att-sheet-u7",
+        updates: [
+          {
+            participantKey: "member:mem-1",
+            memberId: "mem-1",
+            fullName: "Bintang Ramadhan",
+            divisionName: "Badan Pengurus Harian",
+            roleTitle: "Ketua Umum GenBI PNL",
+            sortOrder: 1,
+            action: "izin",
+            notes: "Mengikuti forum nasional",
+          },
+          {
+            participantKey: "manual:tamu-khusus",
+            fullName: "Tamu Khusus Pembina",
+            divisionName: "Pembina",
+            roleTitle: "Tamu",
+            sortOrder: 99,
+            action: "hadir",
+          },
+        ],
+      },
+      superActor
+    );
+    assert.equal(updated, 2);
+
+    const nextRecap = await getCrossSessionAttendanceRecap();
+    const bintangAfter = nextRecap.membersRecap.find(
+      (m) => m.fullName === "Bintang Ramadhan"
+    );
+    assert.ok(bintangAfter);
+    assert.equal(bintangAfter.sessionStatuses["att-sheet-u7"], "izin");
+    assert.equal(
+      bintangAfter.sessionNotes["att-sheet-u7"],
+      "Mengikuti forum nasional"
+    );
+    assert.equal(bintangAfter.hadirCount, 10);
+    assert.equal(bintangAfter.izinCount, 2);
+
+    const guestRow = nextRecap.membersRecap.find(
+      (m) => m.fullName === "Tamu Khusus Pembina"
+    );
+    assert.ok(guestRow);
+    assert.equal(guestRow.hadirCount, 1);
   });
 });
 

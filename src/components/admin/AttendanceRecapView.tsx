@@ -1,13 +1,16 @@
 "use client";
 
-import { useMemo, useState } from "react";
+import { useCallback, useMemo, useState } from "react";
 import Link from "next/link";
+import { useRouter } from "next/navigation";
 import {
   AlertTriangle,
   ArrowLeft,
   Calendar,
+  ClipboardEdit,
   FileSpreadsheet,
   Filter,
+  Pencil,
   Search,
   Users,
 } from "lucide-react";
@@ -18,7 +21,14 @@ import {
 } from "@/lib/attendance-utils";
 import type { CrossSessionMemberRecap } from "@/lib/cms/attendance-store";
 import { formatDateId } from "@/lib/utils";
-import type { AttendanceSession } from "@/lib/types";
+import type { AttendanceParticipantItem, AttendanceSession } from "@/lib/types";
+import { ActionToast, AdminModal } from "@/components/admin/AdminDialog";
+import {
+  type BatchActionValue,
+  type BatchRosterRow,
+  SuperAdminBatchRosterModal,
+  normalizeStartAction,
+} from "@/components/admin/SuperAdminBatchRosterModal";
 
 type WarningFilter =
   | "all"
@@ -56,49 +66,78 @@ function formatShortHeaderDate(dateIso: string): string {
 export function AttendanceRecapView({
   initialSessions,
   initialRecap,
+  activeMembers = [],
+  isSuperAdmin = false,
   initialFrom,
   initialTo,
   initialSessionIds,
 }: {
   initialSessions: AttendanceSession[];
   initialRecap: CrossSessionMemberRecap[];
+  activeMembers?: AttendanceParticipantItem[];
+  isSuperAdmin?: boolean;
   initialFrom?: string;
   initialTo?: string;
   initialSessionIds?: string[];
 }) {
+  const router = useRouter();
+  const [sessions, setSessions] = useState<AttendanceSession[]>(initialSessions);
+  const [recap, setRecap] = useState<CrossSessionMemberRecap[]>(initialRecap);
+  const [rosterMembers, setRosterMembers] =
+    useState<AttendanceParticipantItem[]>(activeMembers);
+
   const [searchQuery, setSearchQuery] = useState("");
   const [divisionFilter, setDivisionFilter] = useState("all");
   const [warningFilter, setWarningFilter] = useState<WarningFilter>("all");
   const [sortMode, setSortMode] = useState<SortMode>("order");
 
+  // Super Admin: Modal isi manual seluruh daftar nama anggota & keterangan per sesi
+  const [batchModalOpen, setBatchModalOpen] = useState(false);
+  const [batchSessionId, setBatchSessionId] = useState(
+    initialSessions[0]?.id ?? ""
+  );
+
+  // Super Admin: Modal cepat edit 1 sel matriks
+  const [cellModal, setCellModal] = useState<{
+    member: CrossSessionMemberRecap;
+    session: AttendanceSession;
+  } | null>(null);
+  const [cellAction, setCellAction] = useState<BatchActionValue>("hadir");
+  const [cellNotes, setCellNotes] = useState("");
+  const [savingCell, setSavingCell] = useState(false);
+
+  const [toast, setToast] = useState<{ type: "ok" | "err"; text: string } | null>(
+    null
+  );
+  const closeToast = useCallback(() => setToast(null), []);
+
   const divisions = useMemo(
     () =>
       Array.from(
-        new Set(initialRecap.map((m) => m.divisionName).filter(Boolean))
+        new Set(recap.map((m) => m.divisionName).filter(Boolean))
       ).sort((a, b) => a.localeCompare(b, "id")),
-    [initialRecap]
+    [recap]
   );
 
   const overviewStats = useMemo(() => {
-    const total = initialRecap.length;
-    const lowCount = initialRecap.filter((m) => m.isLowAttendance).length;
-    const sp1 = initialRecap.filter((m) => m.warningLevel === "SP 1").length;
-    const sp2 = initialRecap.filter((m) => m.warningLevel === "SP 2").length;
-    const sp3 = initialRecap.filter((m) => m.warningLevel === "SP 3").length;
+    const total = recap.length;
+    const lowCount = recap.filter((m) => m.isLowAttendance).length;
+    const sp1 = recap.filter((m) => m.warningLevel === "SP 1").length;
+    const sp2 = recap.filter((m) => m.warningLevel === "SP 2").length;
+    const sp3 = recap.filter((m) => m.warningLevel === "SP 3").length;
     const avgPct =
       total > 0
         ? Math.round(
-            (initialRecap.reduce((acc, m) => acc + m.attendanceRatePercent, 0) /
-              total) *
+            (recap.reduce((acc, m) => acc + m.attendanceRatePercent, 0) / total) *
               100
           ) / 100
         : 0;
     return { total, lowCount, sp1, sp2, sp3, avgPct };
-  }, [initialRecap]);
+  }, [recap]);
 
   const filtered = useMemo(() => {
     const q = searchQuery.trim().toLowerCase();
-    const list = initialRecap.filter((m) => {
+    const list = recap.filter((m) => {
       if (divisionFilter !== "all" && m.divisionName !== divisionFilter) {
         return false;
       }
@@ -142,18 +181,153 @@ export function AttendanceRecapView({
       );
     }
     return sorted;
-  }, [initialRecap, searchQuery, divisionFilter, warningFilter, sortMode]);
+  }, [recap, searchQuery, divisionFilter, warningFilter, sortMode]);
 
-  const exportParams = new URLSearchParams();
-  if (initialFrom) exportParams.set("from", initialFrom);
-  if (initialTo) exportParams.set("to", initialTo);
+  const filterParams = new URLSearchParams();
+  if (initialFrom) filterParams.set("from", initialFrom);
+  if (initialTo) filterParams.set("to", initialTo);
   if (initialSessionIds && initialSessionIds.length > 0) {
-    exportParams.set("sessionIds", initialSessionIds.join(","));
+    filterParams.set("sessionIds", initialSessionIds.join(","));
   }
-  const exportHref = `/api/admin/attendance/recap/export?${exportParams.toString()}`;
+  const queryParamsString = filterParams.toString();
+  const exportHref = `/api/admin/attendance/recap/export?${queryParamsString}`;
+
+  const getBatchRowsForSession = useCallback(
+    (targetSessionId: string): BatchRosterRow[] => {
+      const merged = new Map<string, BatchRosterRow>();
+      const recapByKey = new Map(recap.map((m) => [m.participantKey, m]));
+
+      // Masukkan seluruh row rekap yang ada terlebih dahulu agar urutan sesuai matriks
+      for (const m of recap) {
+        merged.set(m.participantKey, {
+          participantKey: m.participantKey,
+          memberId: m.memberId,
+          fullName: m.fullName,
+          divisionName: m.divisionName,
+          roleTitle: m.roleTitle,
+          sortOrder: m.memberSortOrder,
+          initialAction: normalizeStartAction(m.sessionStatuses[targetSessionId]),
+          initialNotes: m.sessionNotes?.[targetSessionId] ?? "",
+        });
+      }
+
+      // Tambahkan anggota aktif lainnya (misal anggota baru / belum terdata di sesi mana pun)
+      for (const p of rosterMembers) {
+        if (merged.has(p.participantKey)) continue;
+        const fromRecap = recapByKey.get(p.participantKey);
+        merged.set(p.participantKey, {
+          participantKey: p.participantKey,
+          memberId: p.memberId,
+          fullName: p.fullName,
+          divisionName: p.divisionName,
+          roleTitle: p.roleTitle,
+          sortOrder: p.sortOrder ?? 9999,
+          initialAction: normalizeStartAction(
+            fromRecap?.sessionStatuses[targetSessionId]
+          ),
+          initialNotes: fromRecap?.sessionNotes?.[targetSessionId] ?? "",
+        });
+      }
+
+      return Array.from(merged.values()).sort(
+        (a, b) =>
+          a.sortOrder - b.sortOrder || a.fullName.localeCompare(b.fullName, "id")
+      );
+    },
+    [recap, rosterMembers]
+  );
+
+  function openBatchModal(targetSessionId?: string) {
+    const sid = targetSessionId || batchSessionId || sessions[0]?.id || "";
+    if (!sid) {
+      setToast({
+        type: "err",
+        text: "Belum ada sesi aktif/selesai untuk diisi. Buat sesi absensi terlebih dahulu.",
+      });
+      return;
+    }
+    setBatchSessionId(sid);
+    setBatchModalOpen(true);
+  }
+
+  function openCellEditor(
+    member: CrossSessionMemberRecap,
+    session: AttendanceSession
+  ) {
+    if (!isSuperAdmin) return;
+    const current = member.sessionStatuses[session.id];
+    setCellAction(normalizeStartAction(current));
+    setCellNotes(member.sessionNotes?.[session.id] ?? "");
+    setCellModal({ member, session });
+  }
+
+  async function saveSingleCellModal(e: React.FormEvent) {
+    e.preventDefault();
+    if (!cellModal) return;
+    setSavingCell(true);
+    try {
+      const qs = queryParamsString ? `?${queryParamsString}` : "";
+      const res = await fetch(`/api/admin/attendance/recap${qs}`, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          sessionId: cellModal.session.id,
+          updates: [
+            {
+              participantKey: cellModal.member.participantKey,
+              memberId: cellModal.member.memberId,
+              fullName: cellModal.member.fullName,
+              divisionName: cellModal.member.divisionName,
+              roleTitle: cellModal.member.roleTitle,
+              sortOrder: cellModal.member.memberSortOrder,
+              action: cellAction,
+              notes:
+                cellAction === "hadir" ||
+                cellAction === "belum" ||
+                cellAction === "tidak_ada"
+                  ? ""
+                  : cellNotes.trim(),
+            },
+          ],
+        }),
+      });
+      const json = await res.json();
+      if (!res.ok) {
+        setToast({
+          type: "err",
+          text: json.error || "Gagal menyimpan pembaruan sel absensi.",
+        });
+        return;
+      }
+      if (Array.isArray(json.sessions)) {
+        setSessions(json.sessions as AttendanceSession[]);
+      }
+      if (Array.isArray(json.membersRecap)) {
+        setRecap(json.membersRecap as CrossSessionMemberRecap[]);
+      }
+      if (Array.isArray(json.activeMembers)) {
+        setRosterMembers(json.activeMembers as AttendanceParticipantItem[]);
+      }
+      setCellModal(null);
+      setToast({
+        type: "ok",
+        text: `Kehadiran ${cellModal.member.fullName} pada ${cellModal.session.agendaCode || cellModal.session.title} diperbarui.`,
+      });
+      router.refresh();
+    } catch {
+      setToast({
+        type: "err",
+        text: "Koneksi bermasalah saat memperbarui kehadiran.",
+      });
+    } finally {
+      setSavingCell(false);
+    }
+  }
 
   return (
     <div className="space-y-6">
+      <ActionToast notice={toast} onClose={closeToast} />
+
       <div className="flex flex-wrap items-center justify-between gap-3">
         <Link
           href="/admin/attendance"
@@ -163,13 +337,25 @@ export function AttendanceRecapView({
           Kembali ke Daftar Sesi
         </Link>
 
-        <a
-          href={exportHref}
-          className="inline-flex items-center gap-1.5 rounded-full btn-genbi-glow px-5 py-2.5 text-xs font-bold text-white"
-        >
-          <FileSpreadsheet className="h-4 w-4" />
-          Export Excel Rekap Lengkap (.xlsx)
-        </a>
+        <div className="flex flex-wrap items-center gap-2">
+          {isSuperAdmin && sessions.length > 0 && (
+            <button
+              type="button"
+              onClick={() => openBatchModal()}
+              className="tap-scale inline-flex items-center gap-1.5 rounded-full bg-[#0A1F4D] px-5 py-2.5 text-xs font-bold text-white hover:bg-[#0B4FA3] shadow-sm transition-colors"
+            >
+              <ClipboardEdit className="h-4 w-4 text-[#38BDF8]" />
+              Isi Manual Daftar Anggota &amp; Keterangan
+            </button>
+          )}
+          <a
+            href={exportHref}
+            className="inline-flex items-center gap-1.5 rounded-full btn-genbi-glow px-5 py-2.5 text-xs font-bold text-white"
+          >
+            <FileSpreadsheet className="h-4 w-4" />
+            Export Excel Rekap Lengkap (.xlsx)
+          </a>
+        </div>
       </div>
 
       {/* Ringkasan Statistik Rekap */}
@@ -180,7 +366,7 @@ export function AttendanceRecapView({
             {overviewStats.total}
           </p>
           <p className="mt-1 text-[11px] text-slate-500">
-            Dari {initialSessions.length} sesi aktif/selesai
+            Dari {sessions.length} sesi aktif/selesai
           </p>
         </div>
 
@@ -326,6 +512,19 @@ export function AttendanceRecapView({
         </div>
       </div>
 
+      {/* Petunjuk Interaktif Super Admin */}
+      {isSuperAdmin && sessions.length > 0 && (
+        <div className="rounded-2xl bg-[#F1F5FB] border border-[#0B4FA3]/20 px-4 py-3 text-xs text-[#0A1F4D] flex flex-wrap items-center justify-between gap-2">
+          <span>
+            <strong>Akses Super Admin (BPH):</strong> Klik langsung sel{" "}
+            <code className="rounded bg-white px-1.5 py-0.5 font-bold">H / S / I / A</code>{" "}
+            untuk mengubah status &amp; keterangan per sel, atau klik ikon{" "}
+            <Pencil className="inline h-3 w-3 text-[#0B4FA3]" /> di kolom agenda untuk
+            mengisi daftar seluruh anggota sekaligus.
+          </span>
+        </div>
+      )}
+
       {/* Matriks Rekap Absensi Kehadiran */}
       <div className="rounded-3xl bg-white border border-slate-200/90 shadow-sm overflow-hidden">
         <div className="p-5 border-b border-slate-100 flex flex-wrap items-center justify-between gap-3">
@@ -411,9 +610,9 @@ export function AttendanceRecapView({
                 >
                   Nama Lengkap
                 </th>
-                {initialSessions.length > 0 && (
+                {sessions.length > 0 && (
                   <th
-                    colSpan={initialSessions.length}
+                    colSpan={sessions.length}
                     className="border border-slate-700/40 px-2 py-1.5 text-center"
                   >
                     Rekap Absensi Kehadiran
@@ -440,12 +639,12 @@ export function AttendanceRecapView({
                 </th>
               </tr>
 
-              {initialSessions.length > 0 && (
+              {sessions.length > 0 && (
                 <tr
                   className="text-[10px] font-bold text-[#0A1F4D]"
                   style={{ backgroundColor: ATTENDANCE_SPREADSHEET_COLORS.headerSecondary.bg }}
                 >
-                  {initialSessions.map((s) => (
+                  {sessions.map((s) => (
                     <th
                       key={`${s.id}-date`}
                       className="border border-slate-700/40 px-1.5 py-1 text-center whitespace-nowrap"
@@ -457,19 +656,31 @@ export function AttendanceRecapView({
               )}
 
               <tr className="text-[11px] font-extrabold text-[#0A1F4D]">
-                {initialSessions.map((s, idx) => (
+                {sessions.map((s, idx) => (
                   <th
                     key={`${s.id}-code`}
                     title={`${s.agendaCode || s.code || `S${idx + 1}`}: ${s.title} (${formatDateId(s.eventDate)})`}
                     className="border border-slate-700/40 px-1.5 py-1 text-center whitespace-nowrap"
                     style={{ backgroundColor: ATTENDANCE_SPREADSHEET_COLORS.headerPrimary.bg }}
                   >
-                    <Link
-                      href={`/admin/attendance/${s.id}`}
-                      className="underline-offset-2 hover:underline"
-                    >
-                      {s.agendaCode || s.code || `S${idx + 1}`}
-                    </Link>
+                    <div className="inline-flex items-center justify-center gap-1">
+                      <Link
+                        href={`/admin/attendance/${s.id}`}
+                        className="underline-offset-2 hover:underline"
+                      >
+                        {s.agendaCode || s.code || `S${idx + 1}`}
+                      </Link>
+                      {isSuperAdmin && (
+                        <button
+                          type="button"
+                          onClick={() => openBatchModal(s.id)}
+                          title={`Isi manual semua anggota kolom ${s.agendaCode || s.code || `S${idx + 1}`}`}
+                          className="rounded p-0.5 hover:bg-white/40 text-[#0A1F4D]"
+                        >
+                          <Pencil className="h-2.5 w-2.5" />
+                        </button>
+                      )}
+                    </div>
                   </th>
                 ))}
                 <th
@@ -515,7 +726,7 @@ export function AttendanceRecapView({
               {filtered.length === 0 ? (
                 <tr>
                   <td
-                    colSpan={10 + initialSessions.length}
+                    colSpan={10 + sessions.length}
                     className="px-6 py-10 text-center text-slate-500"
                   >
                     Belum ada data rekap untuk filter ini.
@@ -562,17 +773,31 @@ export function AttendanceRecapView({
                         </div>
                       </td>
 
-                      {initialSessions.map((s) => {
+                      {sessions.map((s) => {
                         const st = m.sessionStatuses[s.id] ?? "tidak_ada";
                         const token = ATTENDANCE_SPREADSHEET_COLORS[st];
+                        const note = m.sessionNotes?.[s.id];
+                        const titleText = `${m.fullName} • ${s.agendaCode || s.title}: ${token.label}${note ? ` (${note})` : ""}`;
                         return (
                           <td
                             key={`${m.participantKey}-${s.id}`}
-                            className="border border-slate-300 px-2 py-2 text-center font-bold tabular-nums"
+                            className="border border-slate-300 p-0 text-center font-bold tabular-nums"
                             style={{ backgroundColor: token.bg, color: token.text }}
-                            title={`${m.fullName} • ${s.agendaCode || s.title}: ${token.label}`}
+                            title={titleText}
                           >
-                            {getAttendanceShortCode(st)}
+                            {isSuperAdmin ? (
+                              <button
+                                type="button"
+                                onClick={() => openCellEditor(m, s)}
+                                className="w-full h-full px-2 py-2 flex items-center justify-center hover:ring-2 hover:ring-inset hover:ring-[#0A1F4D] focus:outline-none focus:ring-2 focus:ring-inset focus:ring-[#0A1F4D]"
+                              >
+                                {getAttendanceShortCode(st)}
+                              </button>
+                            ) : (
+                              <span className="block px-2 py-2">
+                                {getAttendanceShortCode(st)}
+                              </span>
+                            )}
                           </td>
                         );
                       })}
@@ -658,14 +883,14 @@ export function AttendanceRecapView({
         <div className="p-5 border-b border-slate-100 flex flex-wrap items-center justify-between gap-2">
           <h2 className="font-heading text-sm sm:text-base font-extrabold text-[#0A1F4D] inline-flex items-center gap-2">
             <Calendar className="h-4 w-4 text-[#0B4FA3]" />
-            Daftar Agenda Kegiatan ({initialSessions.length})
+            Daftar Agenda Kegiatan ({sessions.length})
           </h2>
           <span className="text-[11px] font-semibold text-slate-500">
             U[Nomor] = Kegiatan Umum • D[Nomor] = Kegiatan Divisi
           </span>
         </div>
 
-        {initialSessions.length === 0 ? (
+        {sessions.length === 0 ? (
           <p className="p-6 text-xs text-slate-500">
             Tidak ada sesi absensi pada rentang tanggal tersebut.
           </p>
@@ -680,11 +905,11 @@ export function AttendanceRecapView({
                   <th className="px-4 py-2.5 w-20 text-center">Kode</th>
                   <th className="px-4 py-2.5 w-40">Tanggal</th>
                   <th className="px-4 py-2.5">Agenda</th>
-                  <th className="px-4 py-2.5 w-28 text-center">Detail</th>
+                  <th className="px-4 py-2.5 w-44 text-center">Aksi</th>
                 </tr>
               </thead>
               <tbody className="divide-y divide-slate-100">
-                {initialSessions.map((s, idx) => (
+                {sessions.map((s, idx) => (
                   <tr key={s.id} className="hover:bg-slate-50/70">
                     <td className="px-4 py-2.5 text-center font-mono font-extrabold text-[#0A1F4D]">
                       {s.agendaCode || s.code || `S${idx + 1}`}
@@ -695,7 +920,17 @@ export function AttendanceRecapView({
                     <td className="px-4 py-2.5 font-semibold text-[#0A1F4D]">
                       {s.title}
                     </td>
-                    <td className="px-4 py-2.5 text-center">
+                    <td className="px-4 py-2.5 text-center whitespace-nowrap space-x-1.5">
+                      {isSuperAdmin && (
+                        <button
+                          type="button"
+                          onClick={() => openBatchModal(s.id)}
+                          className="inline-flex items-center gap-1 rounded-full bg-[#0A1F4D] px-2.5 py-1 text-[11px] font-bold text-white hover:bg-[#0B4FA3]"
+                        >
+                          <Pencil className="h-3 w-3" />
+                          Isi Kolom
+                        </button>
+                      )}
                       <Link
                         href={`/admin/attendance/${s.id}`}
                         className="inline-flex rounded-full bg-[#F1F5FB] px-3 py-1 text-[11px] font-bold text-[#0B4FA3] hover:bg-blue-100"
@@ -710,6 +945,148 @@ export function AttendanceRecapView({
           </div>
         )}
       </div>
+
+      {/* Super Admin: Modal Edit Satuan Sel Matriks */}
+      <AdminModal
+        open={cellModal !== null}
+        title={cellModal ? `Isi Kehadiran: ${cellModal.member.fullName}` : ""}
+        subtitle={
+          cellModal
+            ? `${cellModal.session.agendaCode || cellModal.session.code || ""} • ${cellModal.session.title} (${formatDateId(cellModal.session.eventDate)})`
+            : ""
+        }
+        maxWidthClass="max-w-lg"
+        onClose={() => !savingCell && setCellModal(null)}
+      >
+        <form onSubmit={saveSingleCellModal} className="space-y-4">
+          <div className="grid grid-cols-2 sm:grid-cols-3 gap-2">
+            {(
+              [
+                {
+                  value: "hadir",
+                  label: "Hadir (H) • 100%",
+                  bg: ATTENDANCE_SPREADSHEET_COLORS.hadir.bg,
+                  text: ATTENDANCE_SPREADSHEET_COLORS.hadir.text,
+                },
+                {
+                  value: "sakit",
+                  label: "Sakit (S) • 50%",
+                  bg: ATTENDANCE_SPREADSHEET_COLORS.sakit.bg,
+                  text: ATTENDANCE_SPREADSHEET_COLORS.sakit.text,
+                },
+                {
+                  value: "izin",
+                  label: "Izin (I) • 30%",
+                  bg: ATTENDANCE_SPREADSHEET_COLORS.izin.bg,
+                  text: ATTENDANCE_SPREADSHEET_COLORS.izin.text,
+                },
+                {
+                  value: "alpa",
+                  label: "Alpa (A) • 0%",
+                  bg: ATTENDANCE_SPREADSHEET_COLORS.alpa.bg,
+                  text: ATTENDANCE_SPREADSHEET_COLORS.alpa.text,
+                },
+                {
+                  value: "belum",
+                  label: "Belum Absen",
+                  bg: ATTENDANCE_SPREADSHEET_COLORS.belum.bg,
+                  text: ATTENDANCE_SPREADSHEET_COLORS.belum.text,
+                },
+                {
+                  value: "tidak_ada",
+                  label: "Tidak ada (-)",
+                  bg: ATTENDANCE_SPREADSHEET_COLORS.tidak_ada.bg,
+                  text: ATTENDANCE_SPREADSHEET_COLORS.tidak_ada.text,
+                },
+              ] as const
+            ).map((opt) => (
+              <button
+                key={opt.value}
+                type="button"
+                onClick={() => setCellAction(opt.value)}
+                className={`rounded-2xl border-2 py-2.5 px-2.5 text-xs font-extrabold transition-all ${
+                  cellAction === opt.value
+                    ? "border-[#0A1F4D] ring-2 ring-[#0B4FA3]/30 scale-[1.02]"
+                    : "border-slate-200 opacity-75 hover:opacity-100"
+                }`}
+                style={{ backgroundColor: opt.bg, color: opt.text }}
+              >
+                {opt.label}
+              </button>
+            ))}
+          </div>
+
+          {(cellAction === "sakit" ||
+            cellAction === "izin" ||
+            cellAction === "alpa") && (
+            <div>
+              <label className="block text-xs font-bold text-[#0A1F4D] mb-1">
+                Keterangan / Catatan{" "}
+                <span className="text-slate-400 font-normal">(Opsional)</span>
+              </label>
+              <textarea
+                rows={2}
+                maxLength={200}
+                value={cellNotes}
+                onChange={(e) => setCellNotes(e.target.value)}
+                placeholder="cth. Izin kuliah / Sakit demam / Tanpa keterangan..."
+                className="w-full rounded-xl border border-slate-200 px-3.5 py-2 text-sm outline-none focus:border-[#3B82F6]"
+              />
+            </div>
+          )}
+
+          <div className="flex justify-end gap-2 pt-2">
+            <button
+              type="button"
+              disabled={savingCell}
+              onClick={() => setCellModal(null)}
+              className="rounded-full border border-slate-200 px-4 py-2 text-xs font-bold text-slate-600"
+            >
+              Batal
+            </button>
+            <button
+              type="submit"
+              disabled={savingCell}
+              className="rounded-full btn-genbi-glow px-5 py-2 text-xs font-bold text-white disabled:opacity-60"
+            >
+              {savingCell ? "Menyimpan..." : "Simpan Sel"}
+            </button>
+          </div>
+        </form>
+      </AdminModal>
+
+      {/* Super Admin: Modal Pengisian Massal Daftar Semua Nama Anggota & Keterangan */}
+      {isSuperAdmin && (
+        <SuperAdminBatchRosterModal
+          open={batchModalOpen}
+          sessions={sessions}
+          selectedSessionId={batchSessionId}
+          onSelectSession={(nextId) => setBatchSessionId(nextId)}
+          getInitialRows={getBatchRowsForSession}
+          queryParamsString={queryParamsString}
+          onSaved={(payload) => {
+            if (Array.isArray(payload.sessions)) {
+              setSessions(payload.sessions);
+            }
+            if (Array.isArray(payload.membersRecap)) {
+              setRecap(payload.membersRecap as CrossSessionMemberRecap[]);
+            }
+            if (Array.isArray(payload.activeMembers)) {
+              setRosterMembers(
+                payload.activeMembers as AttendanceParticipantItem[]
+              );
+            }
+            setBatchModalOpen(false);
+            setToast({
+              type: "ok",
+              text: `${payload.updatedCount} perubahan anggota & keterangan berhasil disimpan!`,
+            });
+            router.refresh();
+          }}
+          onError={(err) => setToast({ type: "err", text: err })}
+          onClose={() => setBatchModalOpen(false)}
+        />
+      )}
     </div>
   );
 }

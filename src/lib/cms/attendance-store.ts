@@ -1537,6 +1537,7 @@ export type AttendanceSessionCellState =
 
 export interface CrossSessionMemberRecap {
   participantKey: string;
+  memberId?: string;
   fullName: string;
   divisionName: string;
   roleTitle: string;
@@ -1554,6 +1555,429 @@ export interface CrossSessionMemberRecap {
   attendanceRatePercent: number;
   isLowAttendance: boolean;
   sessionStatuses: Record<string, AttendanceSessionCellState>;
+  sessionNotes: Record<string, string>;
+}
+
+export interface SuperAdminRecapUpdateEntry {
+  participantKey: string;
+  memberId?: string;
+  fullName: string;
+  divisionName?: string;
+  roleTitle?: string;
+  sortOrder?: number;
+  action: AttendanceStatus | "belum" | "tidak_ada";
+  notes?: string;
+  isLate?: boolean;
+}
+
+export async function getActivePeriodParticipants(): Promise<
+  AttendanceParticipantItem[]
+> {
+  const mode = await getAttendanceStorageMode();
+  if (mode === "supabase_needs_migration") {
+    return [];
+  }
+
+  if (mode === "supabase") {
+    const supabase = await createSupabaseServerClient();
+    const { data: pagesRow } = await supabase
+      .from("site_settings")
+      .select("value")
+      .eq("key", "pages")
+      .maybeSingle();
+    const periods = (
+      pagesRow?.value as {
+        pengurus?: { memberPeriods?: Array<{ period: string; status: string }> };
+      } | null
+    )?.pengurus?.memberPeriods;
+    const activePeriod =
+      periods?.find((p) => p.status === "active")?.period ?? "2025-2026";
+
+    const { data } = await supabase
+      .from("members")
+      .select("id, full_name, division_name, role_title, sort_order")
+      .eq("is_published", true)
+      .eq("cohort_period", activePeriod)
+      .order("sort_order", { ascending: true })
+      .order("full_name", { ascending: true });
+
+    return (
+      (data ?? []) as Array<{
+        id: string;
+        full_name: string;
+        division_name: string;
+        role_title: string;
+        sort_order: number;
+      }>
+    ).map((m) => ({
+      participantKey: `member:${m.id}`,
+      memberId: m.id,
+      fullName: m.full_name,
+      divisionName: m.division_name,
+      roleTitle: m.role_title,
+      sortOrder: m.sort_order,
+    }));
+  }
+
+  const db = await readLocalDatabase();
+  const activePeriod = getActivePeriodLocal(db);
+  return [...(db.members ?? [])]
+    .filter((m) => m.isPublished && m.cohortPeriod === activePeriod)
+    .sort(
+      (a, b) =>
+        a.sortOrder - b.sortOrder || a.fullName.localeCompare(b.fullName, "id")
+    )
+    .map((m) => ({
+      participantKey: `member:${m.id}`,
+      memberId: m.id,
+      fullName: m.fullName,
+      divisionName: m.divisionName,
+      roleTitle: m.roleTitle,
+      sortOrder: m.sortOrder,
+    }));
+}
+
+export async function applySuperAdminRecapSessionUpdates(
+  input: {
+    sessionId: string;
+    updates: SuperAdminRecapUpdateEntry[];
+  },
+  actor: AdminProfile
+): Promise<number> {
+  if (actor.role !== "super_admin") {
+    throw new Error(
+      "Hanya Super Admin (BPH) yang berwenang mengisi atau mengubah rekap absensi secara manual."
+    );
+  }
+
+  const mode = await getAttendanceStorageMode();
+  if (mode === "supabase_needs_migration") {
+    throw new Error("Tabel absensi di Supabase belum dibuat.");
+  }
+
+  const detail = await getAdminAttendanceSessionDetail(input.sessionId);
+  if (!detail.session) {
+    throw new Error("Sesi absensi tidak ditemukan.");
+  }
+
+  const session = detail.session;
+  const nowIso = new Date().toISOString();
+  const needsMaterializeManual =
+    session.participantSource !== "manual" &&
+    input.updates.some((u) => u.action === "tidak_ada");
+
+  if (mode === "supabase") {
+    const supabase = await createSupabaseServerClient();
+    let effectiveSource = session.participantSource;
+
+    if (needsMaterializeManual) {
+      effectiveSource = "manual";
+      await supabase
+        .from("attendance_sessions")
+        .update({ participant_source: "manual" })
+        .eq("id", session.id);
+
+      if (detail.participants.length > 0) {
+        const baseRows = detail.participants.map((p, idx) => ({
+          session_id: session.id,
+          member_id: p.memberId || null,
+          participant_key: p.participantKey,
+          full_name: p.fullName,
+          division_name: p.divisionName,
+          role_title: p.roleTitle,
+          sort_order: p.sortOrder ?? idx + 1,
+        }));
+        await supabase
+          .from("attendance_participants")
+          .upsert(baseRows, { onConflict: "session_id,participant_key" });
+      }
+    }
+
+    const participantByKey = new Map(
+      detail.participants.map((p) => [p.participantKey, p])
+    );
+    const existingRecordByKey = new Map(
+      detail.records.map((r) => [r.participantKey, r])
+    );
+
+    for (let idx = 0; idx < input.updates.length; idx++) {
+      const entry = input.updates[idx];
+      const cleanName = sanitizePlainText(entry.fullName, 120);
+      const cleanDiv = sanitizePlainText(entry.divisionName || "Umum", 100);
+      const cleanRole = sanitizePlainText(entry.roleTitle || "Anggota", 100);
+      const cleanNotes =
+        entry.action === "hadir" ? "" : sanitizePlainText(entry.notes ?? "", 200);
+      const existingPart = participantByKey.get(entry.participantKey);
+      const existingRec = existingRecordByKey.get(entry.participantKey);
+
+      if (entry.action === "tidak_ada") {
+        await supabase
+          .from("attendance_records")
+          .delete()
+          .eq("session_id", session.id)
+          .eq("participant_key", entry.participantKey);
+        await supabase
+          .from("attendance_participants")
+          .delete()
+          .eq("session_id", session.id)
+          .eq("participant_key", entry.participantKey);
+        continue;
+      }
+
+      let resolvedParticipantId = existingPart?.participantId ?? null;
+      if (effectiveSource === "manual") {
+        const { data: upsertedPart, error: partErr } = await supabase
+          .from("attendance_participants")
+          .upsert(
+            {
+              session_id: session.id,
+              member_id: entry.memberId || existingPart?.memberId || null,
+              participant_key: entry.participantKey,
+              full_name: cleanName,
+              division_name: cleanDiv,
+              role_title: cleanRole,
+              sort_order: entry.sortOrder ?? existingPart?.sortOrder ?? idx + 1,
+            },
+            { onConflict: "session_id,participant_key" }
+          )
+          .select("id")
+          .single();
+        if (partErr) throw new Error(partErr.message);
+        resolvedParticipantId = (upsertedPart as { id: string }).id;
+      }
+
+      if (entry.action === "belum") {
+        await supabase
+          .from("attendance_records")
+          .delete()
+          .eq("session_id", session.id)
+          .eq("participant_key", entry.participantKey);
+        continue;
+      }
+
+      const nextStatus: AttendanceStatus = entry.action;
+      const nextLate = nextStatus === "hadir" ? Boolean(entry.isLate) : false;
+
+      let savedRecordId: string;
+      if (existingRec) {
+        const { data: updRec, error: recErr } = await supabase
+          .from("attendance_records")
+          .update({
+            participant_id: resolvedParticipantId,
+            status: nextStatus,
+            notes: cleanNotes,
+            is_late: nextLate,
+            edited_by_admin: true,
+          })
+          .eq("id", existingRec.id)
+          .select("id")
+          .single();
+        if (recErr || !updRec) {
+          throw new Error(recErr?.message || "Gagal memperbarui absensi manual.");
+        }
+        savedRecordId = (updRec as { id: string }).id;
+      } else {
+        const { data: insRec, error: recErr } = await supabase
+          .from("attendance_records")
+          .upsert(
+            {
+              session_id: session.id,
+              member_id: entry.memberId || existingPart?.memberId || null,
+              participant_id: resolvedParticipantId,
+              participant_key: entry.participantKey,
+              participant_name: cleanName,
+              division_name: cleanDiv,
+              role_title: cleanRole,
+              status: nextStatus,
+              notes: cleanNotes,
+              is_late: nextLate,
+              edited_by_admin: true,
+            },
+            { onConflict: "session_id,participant_key" }
+          )
+          .select("id")
+          .single();
+        if (recErr || !insRec) {
+          throw new Error(recErr?.message || "Gagal menyimpan absensi manual.");
+        }
+        savedRecordId = (insRec as { id: string }).id;
+      }
+
+      await supabase.from("attendance_record_history").insert({
+        record_id: savedRecordId,
+        session_id: session.id,
+        previous_status: existingRec?.status ?? null,
+        next_status: nextStatus,
+        previous_notes: existingRec?.notes ?? null,
+        next_notes: cleanNotes,
+        changed_by_admin: true,
+        actor_name: actor.fullName,
+      });
+    }
+
+    await insertSupabaseAuditLog(
+      actor,
+      "UPDATE_ATTENDANCE_RECAP",
+      session.id,
+      `Super Admin mengisi/memperbarui manual ${input.updates.length} anggota & keterangan pada "${session.title}"`
+    );
+
+    return input.updates.length;
+  }
+
+  return runAttendanceAtomic(async () => {
+    const db = await readLocalDatabase();
+    const sessionsList = db.attendanceSessions ?? [];
+    const sessIdx = sessionsList.findIndex((s) => s.id === input.sessionId);
+    if (sessIdx === -1) throw new Error("Sesi absensi tidak ditemukan.");
+
+    const targetSession = normalizeAttendanceSession(sessionsList[sessIdx]);
+    let manualList = needsMaterializeManual
+      ? resolveSessionParticipantsLocal(targetSession, db)
+      : [...(targetSession.manualParticipants ?? [])];
+    let effectiveSource = needsMaterializeManual
+      ? "manual"
+      : targetSession.participantSource;
+
+    const allRecords = [...(db.attendanceRecords ?? [])];
+    const resolvedBase = resolveSessionParticipantsLocal(targetSession, db);
+    const resolvedMap = new Map(
+      resolvedBase.map((p) => [p.participantKey, p])
+    );
+
+    for (let idx = 0; idx < input.updates.length; idx++) {
+      const entry = input.updates[idx];
+      const cleanName = sanitizePlainText(entry.fullName, 120);
+      const cleanDiv = sanitizePlainText(entry.divisionName || "Umum", 100);
+      const cleanRole = sanitizePlainText(entry.roleTitle || "Anggota", 100);
+      const cleanNotes =
+        entry.action === "hadir" ? "" : sanitizePlainText(entry.notes ?? "", 200);
+
+      if (entry.action === "tidak_ada") {
+        const rmIdx = allRecords.findIndex(
+          (r) => r.sessionId === targetSession.id && r.participantKey === entry.participantKey
+        );
+        if (rmIdx >= 0) allRecords.splice(rmIdx, 1);
+        manualList = manualList.filter(
+          (p) => p.participantKey !== entry.participantKey
+        );
+        effectiveSource = "manual";
+        continue;
+      }
+
+      if (effectiveSource === "manual") {
+        const pIdx = manualList.findIndex(
+          (p) => p.participantKey === entry.participantKey
+        );
+        const partItem: AttendanceParticipantItem = {
+          participantKey: entry.participantKey,
+          memberId: entry.memberId || resolvedMap.get(entry.participantKey)?.memberId,
+          fullName: cleanName,
+          divisionName: cleanDiv,
+          roleTitle: cleanRole,
+          sortOrder:
+            entry.sortOrder ??
+            (pIdx >= 0 ? manualList[pIdx].sortOrder : manualList.length + 1),
+        };
+        if (pIdx >= 0) {
+          manualList[pIdx] = partItem;
+        } else {
+          manualList.push(partItem);
+        }
+      }
+
+      const recIdx = allRecords.findIndex(
+        (r) => r.sessionId === targetSession.id && r.participantKey === entry.participantKey
+      );
+
+      if (entry.action === "belum") {
+        if (recIdx >= 0) allRecords.splice(recIdx, 1);
+        continue;
+      }
+
+      const nextStatus: AttendanceStatus = entry.action;
+      const nextLate = nextStatus === "hadir" ? Boolean(entry.isLate) : false;
+
+      if (recIdx >= 0) {
+        const prev = allRecords[recIdx];
+        const hist: AttendanceHistoryEntry = {
+          id: `ahist-${crypto.randomUUID()}`,
+          recordId: prev.id,
+          sessionId: targetSession.id,
+          previousStatus: prev.status,
+          nextStatus,
+          previousNotes: prev.notes,
+          nextNotes: cleanNotes,
+          changedByAdmin: true,
+          actorName: actor.fullName,
+          changedAt: nowIso,
+        };
+        allRecords[recIdx] = {
+          ...prev,
+          participantName: cleanName,
+          divisionName: cleanDiv,
+          roleTitle: cleanRole,
+          status: nextStatus,
+          notes: cleanNotes,
+          isLate: nextLate,
+          editedByAdmin: true,
+          updatedAt: nowIso,
+          history: [hist, ...(prev.history ?? [])],
+        };
+      } else {
+        const recId = `arec-${crypto.randomUUID()}`;
+        allRecords.push({
+          id: recId,
+          sessionId: targetSession.id,
+          memberId: entry.memberId || resolvedMap.get(entry.participantKey)?.memberId,
+          participantKey: entry.participantKey,
+          participantName: cleanName,
+          divisionName: cleanDiv,
+          roleTitle: cleanRole,
+          status: nextStatus,
+          notes: cleanNotes,
+          isLate: nextLate,
+          editedByAdmin: true,
+          history: [
+            {
+              id: `ahist-${crypto.randomUUID()}`,
+              recordId: recId,
+              sessionId: targetSession.id,
+              nextStatus,
+              nextNotes: cleanNotes,
+              changedByAdmin: true,
+              actorName: actor.fullName,
+              changedAt: nowIso,
+            },
+          ],
+          createdAt: nowIso,
+          updatedAt: nowIso,
+        });
+      }
+    }
+
+    const updatedSessions = [...sessionsList];
+    updatedSessions[sessIdx] = {
+      ...targetSession,
+      participantSource: effectiveSource,
+      manualParticipants:
+        effectiveSource === "manual" ? manualList : targetSession.manualParticipants,
+      updatedAt: nowIso,
+    };
+
+    db.attendanceSessions = updatedSessions;
+    db.attendanceRecords = allRecords;
+
+    await appendLocalAuditLog(
+      db,
+      actor,
+      "UPDATE_ATTENDANCE_RECAP",
+      targetSession.id,
+      `Super Admin mengisi/memperbarui manual ${input.updates.length} anggota & keterangan pada "${targetSession.title}"`
+    );
+    await writeLocalDatabase(db);
+    return input.updates.length;
+  });
 }
 
 export async function markRemainingBelumAsAlpa(
@@ -1686,8 +2110,12 @@ export async function getCrossSessionAttendanceRecap(filters?: {
 }): Promise<{
   sessions: AttendanceSession[];
   membersRecap: CrossSessionMemberRecap[];
+  activeMembers: AttendanceParticipantItem[];
 }> {
-  const { sessions } = await getAdminAttendanceSessionsWithStats();
+  const [{ sessions }, activeMembers] = await Promise.all([
+    getAdminAttendanceSessionsWithStats(),
+    getActivePeriodParticipants(),
+  ]);
   const filteredSessions = sessions
     .filter((s) => {
       if (filters?.sessionIds && filters.sessionIds.length > 0) {
@@ -1707,7 +2135,7 @@ export async function getCrossSessionAttendanceRecap(filters?: {
     );
 
   if (filteredSessions.length === 0) {
-    return { sessions: [], membersRecap: [] };
+    return { sessions: [], membersRecap: [], activeMembers };
   }
 
   const details = await Promise.all(
@@ -1726,6 +2154,7 @@ export async function getCrossSessionAttendanceRecap(filters?: {
       if (!row) {
         row = {
           participantKey: p.participantKey,
+          memberId: p.memberId,
           fullName: p.fullName,
           divisionName: p.divisionName,
           roleTitle: p.roleTitle,
@@ -1743,6 +2172,7 @@ export async function getCrossSessionAttendanceRecap(filters?: {
           attendanceRatePercent: 0,
           isLowAttendance: false,
           sessionStatuses: {},
+          sessionNotes: {},
         };
         memberStats.set(p.participantKey, row);
       } else if (p.sortOrder !== undefined && p.sortOrder < row.memberSortOrder) {
@@ -1755,6 +2185,9 @@ export async function getCrossSessionAttendanceRecap(filters?: {
         row.sessionStatuses[sessId] = "belum";
       } else {
         row.sessionStatuses[sessId] = rec.status;
+        if (rec.notes) {
+          row.sessionNotes[sessId] = rec.notes;
+        }
         if (rec.status === "hadir") {
           row.hadirCount += 1;
           if (rec.isLate) row.lateCount += 1;
@@ -1830,7 +2263,7 @@ export async function getCrossSessionAttendanceRecap(filters?: {
         a.fullName.localeCompare(b.fullName, "id")
     );
 
-  return { sessions: filteredSessions, membersRecap };
+  return { sessions: filteredSessions, membersRecap, activeMembers };
 }
 
 export async function recordAttendanceExportAudit(

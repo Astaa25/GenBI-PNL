@@ -359,6 +359,26 @@ export const adminAttendanceBulkAlpaSchema = z.object({
   sessionId: z.string().min(1, "ID sesi wajib disertakan"),
 });
 
+export const adminAttendanceRecapEntrySchema = z.object({
+  participantKey: z.string().min(1, "Kunci peserta wajib ada").max(160),
+  memberId: z.string().optional(),
+  fullName: z.string().trim().min(2, "Nama peserta minimal 2 karakter").max(120),
+  divisionName: z.string().trim().max(100).optional().default("Umum"),
+  roleTitle: z.string().trim().max(100).optional().default("Anggota"),
+  sortOrder: z.coerce.number().int().min(0).optional(),
+  action: z.enum(["hadir", "sakit", "izin", "alpa", "belum", "tidak_ada"]),
+  notes: z.string().max(200, "Keterangan maksimal 200 karakter").optional().default(""),
+  isLate: z.boolean().optional().default(false),
+});
+
+export const adminAttendanceRecapBatchSchema = z.object({
+  sessionId: z.string().min(1, "ID sesi wajib disertakan"),
+  updates: z
+    .array(adminAttendanceRecapEntrySchema)
+    .min(1, "Minimal satu perubahan peserta diperlukan")
+    .max(200),
+});
+
 export const publicAttendanceSubmitSchema = z
   .object({
     sessionId: z.string().min(1, "ID sesi absensi wajib diisi"),
