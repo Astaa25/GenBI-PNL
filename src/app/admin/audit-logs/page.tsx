@@ -4,8 +4,14 @@ import { formatDateTimeId, getRoleLabel } from "@/lib/utils";
 
 export const dynamic = "force-dynamic";
 
+const RESTRICTED_ENTITY_TYPES = new Set(["vote", "form", "attendance"]);
+
 export default async function AdminAuditLogsPage() {
   const { admin, data, isSupabase } = await requireAdminPage();
+  const visibleLogs =
+    admin.role === "super_admin"
+      ? data.auditLogs
+      : data.auditLogs.filter((l) => !RESTRICTED_ENTITY_TYPES.has(l.entityType));
 
   return (
     <AdminShell
@@ -26,7 +32,7 @@ export default async function AdminAuditLogsPage() {
               </tr>
             </thead>
             <tbody className="divide-y divide-slate-100">
-              {data.auditLogs.map((log) => (
+              {visibleLogs.map((log) => (
                 <tr key={log.id}>
                   <td className="px-5 py-3.5 text-xs text-slate-500 whitespace-nowrap">
                     {formatDateTimeId(log.createdAt)}

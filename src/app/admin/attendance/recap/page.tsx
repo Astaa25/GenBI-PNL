@@ -10,7 +10,7 @@ export default async function AdminAttendanceRecapPage({
 }: {
   searchParams: Promise<{ from?: string; to?: string; sessionIds?: string }>;
 }) {
-  const { admin, isSupabase } = await requireAdminPage(["super_admin", "editor"]);
+  const { admin, isSupabase } = await requireAdminPage(["super_admin"]);
   const { from, to, sessionIds } = await searchParams;
   const parsedSessionIds = sessionIds
     ? sessionIds

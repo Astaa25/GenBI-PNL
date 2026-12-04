@@ -52,6 +52,16 @@ as $$
   select public.current_admin_role() in ('super_admin', 'editor');
 $$;
 
+create or replace function public.is_super_admin()
+returns boolean
+language sql
+stable
+security definer
+set search_path = public
+as $$
+  select public.current_admin_role() = 'super_admin';
+$$;
+
 -- 1. FORMS
 create table if not exists public.forms (
   id uuid primary key default gen_random_uuid(),
@@ -670,53 +680,49 @@ alter table public.form_questions enable row level security;
 alter table public.form_responses enable row level security;
 alter table public.form_response_answers enable row level security;
 
--- FORMS policies
+-- FORMS policies (Panel admin khusus Super Admin; publik tetap akses yang tersedia via RPC/policy publik)
 drop policy if exists "Public read available forms" on public.forms;
 create policy "Public read available forms"
   on public.forms for select
-  using (public.is_form_publicly_available(id) or public.is_admin_member());
+  using (public.is_form_publicly_available(id) or public.is_super_admin());
 
 drop policy if exists "Editors manage forms" on public.forms;
-create policy "Editors manage forms"
+drop policy if exists "Super admin manage forms" on public.forms;
+create policy "Super admin manage forms"
   on public.forms for all
-  using (public.is_editor_or_super())
-  with check (public.is_editor_or_super());
+  using (public.is_super_admin())
+  with check (public.is_super_admin());
 
 -- FORM QUESTIONS policies
 drop policy if exists "Public read questions of available forms" on public.form_questions;
 create policy "Public read questions of available forms"
   on public.form_questions for select
-  using (public.is_form_publicly_available(form_id) or public.is_admin_member());
+  using (public.is_form_publicly_available(form_id) or public.is_super_admin());
 
 drop policy if exists "Editors manage form questions" on public.form_questions;
-create policy "Editors manage form questions"
+drop policy if exists "Super admin manage form questions" on public.form_questions;
+create policy "Super admin manage form questions"
   on public.form_questions for all
-  using (public.is_editor_or_super())
-  with check (public.is_editor_or_super());
+  using (public.is_super_admin())
+  with check (public.is_super_admin());
 
--- FORM RESPONSES policies (Publik TIDAK boleh baca respons; pengiriman melalui RPC aman)
+-- FORM RESPONSES policies (Ketat: Hanya Super Admin dapat baca/kelola respons; publik kirim via RPC)
 drop policy if exists "Admins read form responses" on public.form_responses;
-create policy "Admins read form responses"
-  on public.form_responses for select
-  using (public.is_admin_member());
-
 drop policy if exists "Editors manage form responses" on public.form_responses;
-create policy "Editors manage form responses"
+drop policy if exists "Super admin manage form responses" on public.form_responses;
+create policy "Super admin manage form responses"
   on public.form_responses for all
-  using (public.is_editor_or_super())
-  with check (public.is_editor_or_super());
+  using (public.is_super_admin())
+  with check (public.is_super_admin());
 
 -- FORM RESPONSE ANSWERS policies
 drop policy if exists "Admins read form response answers" on public.form_response_answers;
-create policy "Admins read form response answers"
-  on public.form_response_answers for select
-  using (public.is_admin_member());
-
 drop policy if exists "Editors manage form response answers" on public.form_response_answers;
-create policy "Editors manage form response answers"
+drop policy if exists "Super admin manage form response answers" on public.form_response_answers;
+create policy "Super admin manage form response answers"
   on public.form_response_answers for all
-  using (public.is_editor_or_super())
-  with check (public.is_editor_or_super());
+  using (public.is_super_admin())
+  with check (public.is_super_admin());
 
 -- ============================================================================
 -- Grants
@@ -730,6 +736,7 @@ grant execute on function
   public.current_admin_role(),
   public.is_admin_member(),
   public.is_editor_or_super(),
+  public.is_super_admin(),
   public.is_form_publicly_available(uuid),
   public.get_public_forms_catalog(),
   public.get_public_form_by_code(text, text),

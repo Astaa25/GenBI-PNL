@@ -10,7 +10,7 @@ export async function GET(
   { params }: { params: Promise<{ id: string }> }
 ) {
   try {
-    await requireAdmin(["super_admin", "editor"]);
+    await requireAdmin(["super_admin"]);
     const { id } = await params;
     const { searchParams } = new URL(request.url);
     const mode = searchParams.get("mode") === "summary" ? "summary" : "all";

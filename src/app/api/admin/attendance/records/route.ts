@@ -14,7 +14,7 @@ import {
 
 async function upsertHandler(request: Request) {
   try {
-    const admin = await requireAdmin(["super_admin", "editor"]);
+    const admin = await requireAdmin(["super_admin"]);
     const body = await request.json();
     const parsed = adminAttendanceManualRecordSchema.safeParse(body);
     if (!parsed.success) {
@@ -56,7 +56,7 @@ export const PUT = upsertHandler;
 // PATCH /api/admin/attendance/records — tandai semua peserta Belum Absen sebagai Alpa
 export async function PATCH(request: Request) {
   try {
-    const admin = await requireAdmin(["super_admin", "editor"]);
+    const admin = await requireAdmin(["super_admin"]);
     const body = await request.json();
     const parsed = adminAttendanceBulkAlpaSchema.safeParse(body);
     if (!parsed.success) {
@@ -96,7 +96,7 @@ export async function PATCH(request: Request) {
 // DELETE /api/admin/attendance/records?sessionId=...&recordId=...
 export async function DELETE(request: Request) {
   try {
-    const admin = await requireAdmin(["super_admin", "editor"]);
+    const admin = await requireAdmin(["super_admin"]);
     const { searchParams } = new URL(request.url);
     const sessionId = searchParams.get("sessionId");
     const recordId = searchParams.get("recordId");

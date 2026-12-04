@@ -6,10 +6,7 @@ import { AttendanceManager } from "@/components/admin/AttendanceManager";
 export const dynamic = "force-dynamic";
 
 export default async function AdminAttendancePage() {
-  const { admin, data, isSupabase } = await requireAdminPage([
-    "super_admin",
-    "editor",
-  ]);
+  const { admin, data, isSupabase } = await requireAdminPage(["super_admin"]);
   const attData = await getAdminAttendanceSessionsWithStats();
 
   const activePeriod =

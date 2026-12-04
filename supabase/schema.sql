@@ -425,7 +425,8 @@ drop policy if exists "Editors delete media" on public.media_assets;
 create policy "Editors delete media" on public.media_assets for delete using (public.is_editor_or_super());
 
 drop policy if exists "Admins view audit logs" on public.audit_logs;
-create policy "Admins view audit logs" on public.audit_logs for select using (public.is_admin_member());
+create policy "Admins view audit logs" on public.audit_logs for select
+  using (public.is_super_admin() or (public.is_admin_member() and coalesce(entity_type, '') not in ('vote', 'form', 'attendance')));
 drop policy if exists "Admins insert audit logs" on public.audit_logs;
 create policy "Admins insert audit logs" on public.audit_logs for insert with check (public.is_admin_member());
 
@@ -1110,53 +1111,49 @@ alter table public.form_questions enable row level security;
 alter table public.form_responses enable row level security;
 alter table public.form_response_answers enable row level security;
 
--- FORMS policies
+-- FORMS policies (Panel admin khusus Super Admin; publik tetap akses yang tersedia via RPC/policy publik)
 drop policy if exists "Public read available forms" on public.forms;
 create policy "Public read available forms"
   on public.forms for select
-  using (public.is_form_publicly_available(id) or public.is_admin_member());
+  using (public.is_form_publicly_available(id) or public.is_super_admin());
 
 drop policy if exists "Editors manage forms" on public.forms;
-create policy "Editors manage forms"
+drop policy if exists "Super admin manage forms" on public.forms;
+create policy "Super admin manage forms"
   on public.forms for all
-  using (public.is_editor_or_super())
-  with check (public.is_editor_or_super());
+  using (public.is_super_admin())
+  with check (public.is_super_admin());
 
 -- FORM QUESTIONS policies
 drop policy if exists "Public read questions of available forms" on public.form_questions;
 create policy "Public read questions of available forms"
   on public.form_questions for select
-  using (public.is_form_publicly_available(form_id) or public.is_admin_member());
+  using (public.is_form_publicly_available(form_id) or public.is_super_admin());
 
 drop policy if exists "Editors manage form questions" on public.form_questions;
-create policy "Editors manage form questions"
+drop policy if exists "Super admin manage form questions" on public.form_questions;
+create policy "Super admin manage form questions"
   on public.form_questions for all
-  using (public.is_editor_or_super())
-  with check (public.is_editor_or_super());
+  using (public.is_super_admin())
+  with check (public.is_super_admin());
 
--- FORM RESPONSES policies (Publik TIDAK boleh baca respons; pengiriman melalui RPC aman)
+-- FORM RESPONSES policies (Ketat: Hanya Super Admin dapat baca/kelola respons; publik kirim via RPC)
 drop policy if exists "Admins read form responses" on public.form_responses;
-create policy "Admins read form responses"
-  on public.form_responses for select
-  using (public.is_admin_member());
-
 drop policy if exists "Editors manage form responses" on public.form_responses;
-create policy "Editors manage form responses"
+drop policy if exists "Super admin manage form responses" on public.form_responses;
+create policy "Super admin manage form responses"
   on public.form_responses for all
-  using (public.is_editor_or_super())
-  with check (public.is_editor_or_super());
+  using (public.is_super_admin())
+  with check (public.is_super_admin());
 
 -- FORM RESPONSE ANSWERS policies
 drop policy if exists "Admins read form response answers" on public.form_response_answers;
-create policy "Admins read form response answers"
-  on public.form_response_answers for select
-  using (public.is_admin_member());
-
 drop policy if exists "Editors manage form response answers" on public.form_response_answers;
-create policy "Editors manage form response answers"
+drop policy if exists "Super admin manage form response answers" on public.form_response_answers;
+create policy "Super admin manage form response answers"
   on public.form_response_answers for all
-  using (public.is_editor_or_super())
-  with check (public.is_editor_or_super());
+  using (public.is_super_admin())
+  with check (public.is_super_admin());
 
 -- ============================================================================
 -- Grants
@@ -2384,30 +2381,34 @@ alter table public.attendance_participants enable row level security;
 alter table public.attendance_records enable row level security;
 alter table public.attendance_record_history enable row level security;
 
--- Hanya admin (super_admin & editor) membaca langsung; publik mengakses via RPC get_public_attendance_by_code & submit_attendance
+-- KETAT: Hanya Super Admin (BPH) membaca/mengelola langsung; publik mengakses via RPC get_public_attendance_by_code & submit_attendance
 drop policy if exists "Editors manage attendance sessions" on public.attendance_sessions;
-create policy "Editors manage attendance sessions"
+drop policy if exists "Super admin manage attendance sessions" on public.attendance_sessions;
+create policy "Super admin manage attendance sessions"
   on public.attendance_sessions for all
-  using (public.is_editor_or_super())
-  with check (public.is_editor_or_super());
+  using (public.is_super_admin())
+  with check (public.is_super_admin());
 
 drop policy if exists "Editors manage attendance participants" on public.attendance_participants;
-create policy "Editors manage attendance participants"
+drop policy if exists "Super admin manage attendance participants" on public.attendance_participants;
+create policy "Super admin manage attendance participants"
   on public.attendance_participants for all
-  using (public.is_editor_or_super())
-  with check (public.is_editor_or_super());
+  using (public.is_super_admin())
+  with check (public.is_super_admin());
 
 drop policy if exists "Editors manage attendance records" on public.attendance_records;
-create policy "Editors manage attendance records"
+drop policy if exists "Super admin manage attendance records" on public.attendance_records;
+create policy "Super admin manage attendance records"
   on public.attendance_records for all
-  using (public.is_editor_or_super())
-  with check (public.is_editor_or_super());
+  using (public.is_super_admin())
+  with check (public.is_super_admin());
 
 drop policy if exists "Editors manage attendance history" on public.attendance_record_history;
-create policy "Editors manage attendance history"
+drop policy if exists "Super admin manage attendance history" on public.attendance_record_history;
+create policy "Super admin manage attendance history"
   on public.attendance_record_history for all
-  using (public.is_editor_or_super())
-  with check (public.is_editor_or_super());
+  using (public.is_super_admin())
+  with check (public.is_super_admin());
 
 -- ============================================================================
 -- Grants

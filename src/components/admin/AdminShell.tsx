@@ -91,7 +91,7 @@ const ADMIN_NAV: NavItem[] = [
     href: "/admin/forms",
     label: "Formulir",
     icon: ClipboardList,
-    roles: ["super_admin", "editor"],
+    roles: ["super_admin"],
   },
   {
     href: "/admin/votes",
@@ -103,7 +103,7 @@ const ADMIN_NAV: NavItem[] = [
     href: "/admin/attendance",
     label: "Absensi Cepat",
     icon: ClipboardCheck,
-    roles: ["super_admin", "editor"],
+    roles: ["super_admin"],
   },
   {
     href: "/admin/users",

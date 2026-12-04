@@ -10,7 +10,7 @@ import { generateCrossSessionRecapExcel } from "@/lib/attendance-export";
 // GET /api/admin/attendance/recap/export?from=...&to=...&sessionIds=a,b
 export async function GET(request: Request) {
   try {
-    const admin = await requireAdmin(["super_admin", "editor"]);
+    const admin = await requireAdmin(["super_admin"]);
     const { searchParams } = new URL(request.url);
     const fromDate = searchParams.get("from") || undefined;
     const toDate = searchParams.get("to") || undefined;

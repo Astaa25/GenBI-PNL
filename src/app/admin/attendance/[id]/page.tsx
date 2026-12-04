@@ -14,7 +14,7 @@ export default async function AdminAttendanceDetailPage({
 }: {
   params: Promise<{ id: string }>;
 }) {
-  const { admin, isSupabase } = await requireAdminPage(["super_admin", "editor"]);
+  const { admin, isSupabase } = await requireAdminPage(["super_admin"]);
   const { id } = await params;
 
   const [detail, activeMembers] = await Promise.all([

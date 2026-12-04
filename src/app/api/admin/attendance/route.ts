@@ -15,7 +15,7 @@ import {
 // GET /api/admin/attendance
 export async function GET() {
   try {
-    await requireAdmin(["super_admin", "editor"]);
+    await requireAdmin(["super_admin"]);
     const result = await getAdminAttendanceSessionsWithStats();
     return NextResponse.json({
       data: result.sessions,
@@ -29,7 +29,7 @@ export async function GET() {
 
 async function saveHandler(request: Request) {
   try {
-    const admin = await requireAdmin(["super_admin", "editor"]);
+    const admin = await requireAdmin(["super_admin"]);
     const body = await request.json();
     const parsed = adminAttendanceSaveSchema.safeParse(body);
     if (!parsed.success) {
@@ -68,7 +68,7 @@ export const PUT = saveHandler;
 // PATCH /api/admin/attendance — ubah status cepat (draft / published / closed)
 export async function PATCH(request: Request) {
   try {
-    const admin = await requireAdmin(["super_admin", "editor"]);
+    const admin = await requireAdmin(["super_admin"]);
     const body = await request.json();
     const parsed = adminAttendanceStatusPatchSchema.safeParse(body);
     if (!parsed.success) {
@@ -98,7 +98,7 @@ export async function PATCH(request: Request) {
 // DELETE /api/admin/attendance?id=...
 export async function DELETE(request: Request) {
   try {
-    const admin = await requireAdmin(["super_admin", "editor"]);
+    const admin = await requireAdmin(["super_admin"]);
     const { searchParams } = new URL(request.url);
     const id = searchParams.get("id");
     if (!id) {

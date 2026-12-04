@@ -15,7 +15,7 @@ import {
 // GET /api/admin/forms
 export async function GET() {
   try {
-    await requireAdmin(["super_admin", "editor"]);
+    await requireAdmin(["super_admin"]);
     const result = await getAdminFormsWithCounts();
     return NextResponse.json({
       data: result.forms,
@@ -29,7 +29,7 @@ export async function GET() {
 
 async function saveHandler(request: Request) {
   try {
-    const admin = await requireAdmin(["super_admin", "editor"]);
+    const admin = await requireAdmin(["super_admin"]);
     const body = await request.json();
     const parsed = adminFormSaveSchema.safeParse(body);
     if (!parsed.success) {
@@ -68,7 +68,7 @@ export const PUT = saveHandler;
 // PATCH /api/admin/forms — ubah status cepat (draft / published / closed)
 export async function PATCH(request: Request) {
   try {
-    const admin = await requireAdmin(["super_admin", "editor"]);
+    const admin = await requireAdmin(["super_admin"]);
     const body = await request.json();
     const parsed = adminFormStatusPatchSchema.safeParse(body);
     if (!parsed.success) {
@@ -99,7 +99,7 @@ export async function PATCH(request: Request) {
 // DELETE /api/admin/forms?id=...
 export async function DELETE(request: Request) {
   try {
-    const admin = await requireAdmin(["super_admin", "editor"]);
+    const admin = await requireAdmin(["super_admin"]);
     const { searchParams } = new URL(request.url);
     const id = searchParams.get("id");
     if (!id) {

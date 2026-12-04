@@ -1,7 +1,6 @@
-import { notFound, redirect } from "next/navigation";
-import { getCurrentAdmin } from "@/lib/cms/auth";
+import { notFound } from "next/navigation";
+import { requireAdminPage } from "@/lib/cms/page-guard";
 import { getAdminFormResponses } from "@/lib/cms/form-store";
-import { isSupabaseSchemaReady } from "@/lib/supabase/health";
 import { AdminShell } from "@/components/admin/AdminShell";
 import { FormResponsesAnalytics } from "@/components/admin/FormResponsesAnalytics";
 
@@ -12,14 +11,9 @@ export default async function AdminFormResponsesPage({
 }: {
   params: Promise<{ id: string }>;
 }) {
-  const admin = await getCurrentAdmin();
-  if (!admin) redirect("/admin/login");
-
+  const { admin, isSupabase } = await requireAdminPage(["super_admin"]);
   const { id } = await params;
-  const [{ form, responses }, isSupabase] = await Promise.all([
-    getAdminFormResponses(id),
-    isSupabaseSchemaReady(),
-  ]);
+  const { form, responses } = await getAdminFormResponses(id);
 
   if (!form) notFound();
 

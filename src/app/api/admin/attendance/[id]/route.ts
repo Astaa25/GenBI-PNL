@@ -9,7 +9,7 @@ export async function GET(
   { params }: { params: Promise<{ id: string }> }
 ) {
   try {
-    await requireAdmin(["super_admin", "editor"]);
+    await requireAdmin(["super_admin"]);
     const { id } = await params;
     const detail = await getAdminAttendanceSessionDetail(id);
     if (!detail.session || !detail.summary) {

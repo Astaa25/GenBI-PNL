@@ -16,7 +16,7 @@ export async function GET(
   { params }: { params: Promise<{ id: string }> }
 ) {
   try {
-    const admin = await requireAdmin(["super_admin", "editor"]);
+    const admin = await requireAdmin(["super_admin"]);
     const { id } = await params;
     const { searchParams } = new URL(request.url);
     const format = searchParams.get("format") === "csv" ? "csv" : "xlsx";

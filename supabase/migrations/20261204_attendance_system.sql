@@ -51,6 +51,16 @@ as $$
   select public.current_admin_role() in ('super_admin', 'editor');
 $$;
 
+create or replace function public.is_super_admin()
+returns boolean
+language sql
+stable
+security definer
+set search_path = public
+as $$
+  select public.current_admin_role() = 'super_admin';
+$$;
+
 -- 1. ATTENDANCE SESSIONS
 create table if not exists public.attendance_sessions (
   id uuid primary key default gen_random_uuid(),
@@ -505,30 +515,34 @@ alter table public.attendance_participants enable row level security;
 alter table public.attendance_records enable row level security;
 alter table public.attendance_record_history enable row level security;
 
--- Hanya admin (super_admin & editor) membaca langsung; publik mengakses via RPC get_public_attendance_by_code & submit_attendance
+-- KETAT: Hanya Super Admin (BPH) membaca/mengelola langsung; publik mengakses via RPC get_public_attendance_by_code & submit_attendance
 drop policy if exists "Editors manage attendance sessions" on public.attendance_sessions;
-create policy "Editors manage attendance sessions"
+drop policy if exists "Super admin manage attendance sessions" on public.attendance_sessions;
+create policy "Super admin manage attendance sessions"
   on public.attendance_sessions for all
-  using (public.is_editor_or_super())
-  with check (public.is_editor_or_super());
+  using (public.is_super_admin())
+  with check (public.is_super_admin());
 
 drop policy if exists "Editors manage attendance participants" on public.attendance_participants;
-create policy "Editors manage attendance participants"
+drop policy if exists "Super admin manage attendance participants" on public.attendance_participants;
+create policy "Super admin manage attendance participants"
   on public.attendance_participants for all
-  using (public.is_editor_or_super())
-  with check (public.is_editor_or_super());
+  using (public.is_super_admin())
+  with check (public.is_super_admin());
 
 drop policy if exists "Editors manage attendance records" on public.attendance_records;
-create policy "Editors manage attendance records"
+drop policy if exists "Super admin manage attendance records" on public.attendance_records;
+create policy "Super admin manage attendance records"
   on public.attendance_records for all
-  using (public.is_editor_or_super())
-  with check (public.is_editor_or_super());
+  using (public.is_super_admin())
+  with check (public.is_super_admin());
 
 drop policy if exists "Editors manage attendance history" on public.attendance_record_history;
-create policy "Editors manage attendance history"
+drop policy if exists "Super admin manage attendance history" on public.attendance_record_history;
+create policy "Super admin manage attendance history"
   on public.attendance_record_history for all
-  using (public.is_editor_or_super())
-  with check (public.is_editor_or_super());
+  using (public.is_super_admin())
+  with check (public.is_super_admin());
 
 -- ============================================================================
 -- Grants

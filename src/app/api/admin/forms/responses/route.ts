@@ -9,7 +9,7 @@ import {
 // GET /api/admin/forms/responses?formId=...
 export async function GET(request: Request) {
   try {
-    await requireAdmin(["super_admin", "editor"]);
+    await requireAdmin(["super_admin"]);
     const { searchParams } = new URL(request.url);
     const formId = searchParams.get("formId");
     if (!formId) {
@@ -36,7 +36,7 @@ export async function GET(request: Request) {
 // DELETE /api/admin/forms/responses?formId=...&responseId=...
 export async function DELETE(request: Request) {
   try {
-    const admin = await requireAdmin(["super_admin", "editor"]);
+    const admin = await requireAdmin(["super_admin"]);
     const { searchParams } = new URL(request.url);
     const formId = searchParams.get("formId");
     const responseId = searchParams.get("responseId");

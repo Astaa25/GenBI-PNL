@@ -20,7 +20,7 @@ function parseRecapFilters(searchParams: URLSearchParams) {
 // GET /api/admin/attendance/recap?from=...&to=...&sessionIds=...
 export async function GET(request: Request) {
   try {
-    await requireAdmin(["super_admin", "editor"]);
+    await requireAdmin(["super_admin"]);
     const { searchParams } = new URL(request.url);
     const data = await getCrossSessionAttendanceRecap(
       parseRecapFilters(searchParams)
