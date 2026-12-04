@@ -30,8 +30,6 @@ html {
   scroll-behavior: smooth;
   font-size: 16px;
   overflow-x: clip;
-  scrollbar-width: none;
-  -ms-overflow-style: none;
 }
 
 body {
@@ -40,23 +38,28 @@ body {
   font-family: var(--font-sans);
   min-height: 100vh;
   overflow-x: clip;
-  scrollbar-width: none;
-  -ms-overflow-style: none;
   -webkit-tap-highlight-color: rgba(56, 189, 248, 0.18);
 }
 
-/* Sembunyikan scrollbar samping — gunakan indikator progres di bagian atas */
+/* Sembunyikan seluruh native scrollbar (halaman, modal, sidebar, tabel, editor)
+   dan samakan dengan indikator progres dinamis di bagian atas */
+*,
+*::before,
+*::after,
+html,
+body,
+.no-scrollbar {
+  scrollbar-width: none;
+  -ms-overflow-style: none;
+}
+
+*::-webkit-scrollbar,
 html::-webkit-scrollbar,
 body::-webkit-scrollbar,
 .no-scrollbar::-webkit-scrollbar {
   display: none;
   width: 0;
   height: 0;
-}
-
-.no-scrollbar {
-  scrollbar-width: none;
-  -ms-overflow-style: none;
 }
 
 /* Global tactile tap feedback for buttons, links, cards */
