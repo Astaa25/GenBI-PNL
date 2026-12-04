@@ -12,16 +12,20 @@ import {
 } from "../src/lib/vote-utils";
 import {
   aggregateAttendanceStats,
+  buildAttendanceCodePreview,
   calculateWeightedAttendanceMetrics,
   evaluateAttendanceAvailability,
   evaluateAttendanceWarning,
   formatWhatsappAttendanceSummary,
+  suggestNextAgendaCodes,
 } from "../src/lib/attendance-utils";
 import {
   applySuperAdminRecapSessionUpdates,
   getCrossSessionAttendanceRecap,
   markRemainingBelumAsAlpa,
+  saveAdminAttendanceSession,
 } from "../src/lib/cms/attendance-store";
+import { generateAttendancePublicCode } from "../src/lib/cms/code-generator";
 import { submitPublicVoteAtomic } from "../src/lib/cms/vote-store";
 import { INITIAL_CMS_DATA } from "../src/lib/seed-data";
 import type {
@@ -556,6 +560,77 @@ describe("Seed Spreadsheet & Aksi Alpa Masal (Mode Lokal)", () => {
     );
     assert.ok(guestRow);
     assert.equal(guestRow.hadirCount, 1);
+  });
+
+  it("membentuk kode otomatis /GENBI26__ dari Kode Agenda saat membuat sesi absensi baru", async () => {
+    assert.equal(buildAttendanceCodePreview("u8"), "GENBI26U8");
+    assert.equal(buildAttendanceCodePreview("d-6"), "GENBI26D6");
+    assert.equal(buildAttendanceCodePreview(""), "GENBI26__");
+
+    const { sessions } = await getCrossSessionAttendanceRecap();
+    // Test sebelumnya ("att-bulk-test") menambah agendaCode U8 ke local-cms.json
+    assert.deepEqual(suggestNextAgendaCodes(sessions), {
+      nextUmum: "U9",
+      nextDivisi: "D6",
+    });
+
+    const used = new Set(["GENBI26U8"]);
+    assert.equal(generateAttendancePublicCode(used, "d6"), "GENBI26D6");
+    const collisionFallback = generateAttendancePublicCode(used, "U8");
+    assert.notEqual(collisionFallback, "GENBI26U8");
+    assert.match(collisionFallback, /^GENBI26U8[A-Z0-9]+$/);
+    assert.match(generateAttendancePublicCode(used, ""), /^GENBI26[A-Z0-9]{2}$/);
+
+    const superActor = {
+      id: "admin-bph",
+      email: "bph@genbi-pnl.org",
+      fullName: "Ketua BPH",
+      role: "super_admin" as const,
+      isActive: true,
+      createdAt: "2026-12-01T00:00:00Z",
+      updatedAt: "2026-12-01T00:00:00Z",
+    };
+
+    const createdPublished = await saveAdminAttendanceSession(
+      {
+        agendaCode: "u9",
+        title: "Rapat Pleno Akhir Tahun",
+        eventDate: "2026-12-10",
+        participantSource: "active_members",
+        status: "published",
+      },
+      superActor
+    );
+    assert.equal(createdPublished.agendaCode, "U9");
+    assert.equal(createdPublished.code, "GENBI26U9");
+    assert.equal(createdPublished.slug, "GENBI26U9");
+
+    const createdDraft = await saveAdminAttendanceSession(
+      {
+        agendaCode: "d6",
+        title: "Kegiatan Divisi Kewirausahaan",
+        eventDate: "2026-12-12",
+        participantSource: "active_members",
+        status: "draft",
+      },
+      superActor
+    );
+    assert.equal(createdDraft.agendaCode, "D6");
+    assert.equal(createdDraft.code, "GENBI26D6");
+    assert.equal(createdDraft.slug, "GENBI26D6");
+
+    const createdCollision = await saveAdminAttendanceSession(
+      {
+        agendaCode: "u9",
+        title: "Rapat Lanjutan U9",
+        eventDate: "2026-12-13",
+        participantSource: "active_members",
+        status: "published",
+      },
+      superActor
+    );
+    assert.notEqual(createdCollision.code, "GENBI26U9");
+    assert.match(createdCollision.code ?? "", /^GENBI26U9[A-Z0-9]+$/);
   });
 });
 

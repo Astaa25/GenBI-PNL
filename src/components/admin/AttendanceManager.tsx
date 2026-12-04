@@ -26,8 +26,11 @@ import {
 } from "lucide-react";
 import type { AttendanceSummary } from "@/lib/attendance-utils";
 import {
+  buildAttendanceCodePreview,
   evaluateAttendanceAvailability,
   getAttendancePublicCode,
+  sanitizeAgendaCodeSuffix,
+  suggestNextAgendaCodes,
 } from "@/lib/attendance-utils";
 import { formatDateId, formatDateTimeId } from "@/lib/utils";
 import type {
@@ -177,6 +180,25 @@ export function AttendanceManager({
 
   const migrationMissing = storageMode === "supabase_needs_migration";
 
+  const suggestedCodes = useMemo(
+    () => suggestNextAgendaCodes(sessions),
+    [sessions]
+  );
+
+  const cleanDraftAgenda = sanitizeAgendaCodeSuffix(draft.agendaCode);
+  const previewAutoCode = buildAttendanceCodePreview(cleanDraftAgenda);
+  const lockedSessionCode = editingSession?.code?.trim().toUpperCase() || "";
+  const duplicateCodeOwner = useMemo(() => {
+    if (lockedSessionCode || !cleanDraftAgenda) return null;
+    return (
+      sessions.find(
+        (s) =>
+          s.id !== editingSession?.id &&
+          getAttendancePublicCode(s).toUpperCase() === previewAutoCode
+      ) ?? null
+    );
+  }, [sessions, editingSession, lockedSessionCode, cleanDraftAgenda, previewAutoCode]);
+
   const filteredSessions = useMemo(() => {
     const q = searchQuery.trim().toLowerCase();
     return sessions.filter((s) => {
@@ -195,6 +217,7 @@ export function AttendanceManager({
       return (
         s.title.toLowerCase().includes(q) ||
         (s.location ?? "").toLowerCase().includes(q) ||
+        (s.agendaCode ?? "").toLowerCase().includes(q) ||
         code.includes(q)
       );
     });
@@ -312,6 +335,14 @@ export function AttendanceManager({
 
   async function saveSession(e: React.FormEvent) {
     e.preventDefault();
+    const cleanAgenda = sanitizeAgendaCodeSuffix(draft.agendaCode);
+    if (!editingSession?.code && draft.status === "published" && cleanAgenda.length < 2) {
+      setToast({
+        type: "err",
+        text: "Isi Kode Agenda minimal 2 karakter (cth. U8 / D6) untuk membentuk kode otomatis /GENBI26__.",
+      });
+      return;
+    }
     if (!draft.title.trim()) {
       setToast({ type: "err", text: "Nama kegiatan wajib diisi." });
       return;
@@ -342,7 +373,7 @@ export function AttendanceManager({
         ...(modalMode === "edit" && editingSession
           ? { id: editingSession.id }
           : {}),
-        agendaCode: draft.agendaCode.trim().toUpperCase(),
+        agendaCode: cleanAgenda,
         title: draft.title.trim(),
         description: draft.description.trim(),
         eventDate: draft.eventDate,
@@ -546,11 +577,10 @@ export function AttendanceManager({
                 key={tab.value}
                 type="button"
                 onClick={() => setStatusFilter(tab.value)}
-                className={`rounded-full px-3 py-1 text-xs font-bold transition-colors ${
-                  statusFilter === tab.value
+                className={`rounded-full px-3 py-1 text-xs font-bold transition-colors ${statusFilter === tab.value
                     ? "bg-[#0B4FA3] text-white"
                     : "text-slate-600 hover:bg-slate-100"
-                }`}
+                  }`}
               >
                 {tab.label}
               </button>
@@ -813,25 +843,45 @@ export function AttendanceManager({
         <form onSubmit={saveSession} className="space-y-6">
           <div className="space-y-4">
             <div className="grid grid-cols-1 sm:grid-cols-12 gap-3">
-              <div className="sm:col-span-3">
-                <label className="block text-xs font-bold text-[#0A1F4D] mb-1">
-                  Kode Agenda
-                </label>
+              <div className="sm:col-span-4">
+                <div className="flex items-center justify-between gap-2 mb-1">
+                  <label className="block text-xs font-bold text-[#0A1F4D]">
+                    Kode Agenda {!lockedSessionCode && draft.status === "published" && <span className="text-rose-500">*</span>}
+                  </label>
+                  <div className="flex items-center gap-1">
+                    {[suggestedCodes.nextUmum, suggestedCodes.nextDivisi].map((sug) => (
+                      <button
+                        key={sug}
+                        type="button"
+                        onClick={() =>
+                          setDraft((d) => ({ ...d, agendaCode: sug }))
+                        }
+                        title={`Gunakan kode agenda ${sug}`}
+                        className="rounded-md bg-[#F1F5FB] px-1.5 py-0.5 font-mono text-[10px] font-bold text-[#0B4FA3] hover:bg-blue-100 transition-colors"
+                      >
+                        {sug}
+                      </button>
+                    ))}
+                  </div>
+                </div>
                 <input
                   type="text"
-                  maxLength={16}
+                  maxLength={13}
+                  required={!lockedSessionCode && draft.status === "published"}
                   value={draft.agendaCode}
                   onChange={(e) =>
                     setDraft((d) => ({
                       ...d,
-                      agendaCode: e.target.value.toUpperCase(),
+                      agendaCode: e.target.value
+                        .toUpperCase()
+                        .replace(/[^A-Z0-9]/g, ""),
                     }))
                   }
-                  placeholder="cth. U8 / D6"
+                  placeholder={`cth. ${suggestedCodes.nextUmum} / ${suggestedCodes.nextDivisi}`}
                   className="w-full rounded-xl border border-slate-200 px-3.5 py-2.5 font-mono text-sm font-bold text-[#0A1F4D] outline-none focus:border-[#3B82F6]"
                 />
               </div>
-              <div className="sm:col-span-9">
+              <div className="sm:col-span-8">
                 <label className="block text-xs font-bold text-[#0A1F4D] mb-1">
                   Nama Kegiatan / Rapat <span className="text-rose-500">*</span>
                 </label>
@@ -847,6 +897,48 @@ export function AttendanceManager({
                 />
               </div>
             </div>
+
+            <div className="rounded-xl bg-[#F1F5FB] border border-[#0B4FA3]/15 px-3.5 py-2 flex flex-wrap items-center justify-between gap-2 text-xs">
+              {lockedSessionCode ? (
+                <>
+                  <div className="flex flex-wrap items-center gap-2 text-[#0A1F4D]">
+                    <span className="font-semibold text-slate-600">Kode Link Aktif:</span>
+                    <span className="rounded-full bg-white border border-[#0B4FA3]/20 px-2.5 py-0.5 font-mono font-extrabold text-[#0B4FA3]">
+                      /{lockedSessionCode}
+                    </span>
+                    <span className="text-[11px] text-slate-500">
+                      (Terkunci agar QR &amp; tautan tidak berubah)
+                    </span>
+                  </div>
+                  <code className="text-[11px] text-slate-500 font-mono">
+                    /absen/{lockedSessionCode}
+                  </code>
+                </>
+              ) : (
+                <>
+                  <div className="flex flex-wrap items-center gap-2 text-[#0A1F4D]">
+                    <span className="font-semibold text-slate-600">
+                      Kode Otomatis:
+                    </span>
+                    <span className="rounded-full bg-white border border-[#0B4FA3]/20 px-2.5 py-0.5 font-mono font-extrabold text-[#0B4FA3]">
+                      /{previewAutoCode}
+                    </span>
+                    <span className="text-[11px] text-slate-500">
+                      (2 digit akhir diambil dari Kode Agenda)
+                    </span>
+                  </div>
+                  <code className="text-[11px] text-slate-500 font-mono">
+                    /absen/{previewAutoCode}
+                  </code>
+                </>
+              )}
+            </div>
+
+            {duplicateCodeOwner && (
+              <p className="text-[11px] font-semibold text-amber-700 bg-amber-50 border border-amber-200 rounded-xl px-3 py-1.5">
+                Kode <span className="font-mono font-bold">/{previewAutoCode}</span> sudah dipakai oleh &ldquo;{duplicateCodeOwner.title}&rdquo;. Saat disimpan, sistem otomatis menambahkan akhiran unik agar tidak bentrok.
+              </p>
+            )}
 
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
               <div>
@@ -915,15 +1007,14 @@ export function AttendanceManager({
                     onClick={() =>
                       setDraft((d) => ({ ...d, status: s.value }))
                     }
-                    className={`rounded-lg px-3 py-1 text-xs font-bold transition-colors ${
-                      draft.status === s.value
+                    className={`rounded-lg px-3 py-1 text-xs font-bold transition-colors ${draft.status === s.value
                         ? s.value === "published"
                           ? "bg-emerald-600 text-white"
                           : s.value === "closed"
                             ? "bg-amber-600 text-white"
                             : "bg-[#0A1F4D] text-white"
                         : "text-slate-600 hover:bg-slate-100"
-                    }`}
+                      }`}
                   >
                     {s.label}
                   </button>
@@ -1117,11 +1208,10 @@ export function AttendanceManager({
                   onClick={() =>
                     setDraft((d) => ({ ...d, participantSource: src.value }))
                   }
-                  className={`rounded-2xl border p-3.5 text-left transition-all ${
-                    draft.participantSource === src.value
+                  className={`rounded-2xl border p-3.5 text-left transition-all ${draft.participantSource === src.value
                       ? "bg-[#F1F5FB] border-[#0B4FA3] ring-2 ring-[#0B4FA3]/15"
                       : "bg-white border-slate-200 hover:bg-slate-50"
-                  }`}
+                    }`}
                 >
                   <p className="text-xs font-extrabold text-[#0A1F4D]">
                     {src.title}
@@ -1153,8 +1243,8 @@ export function AttendanceManager({
                               selectedDivisions: e.target.checked
                                 ? [...d.selectedDivisions, div.name]
                                 : d.selectedDivisions.filter(
-                                    (x) => x !== div.name
-                                  ),
+                                  (x) => x !== div.name
+                                ),
                             }))
                           }
                           className="rounded accent-[#0B4FA3]"

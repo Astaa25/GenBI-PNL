@@ -474,6 +474,61 @@ export function formatWhatsappAttendanceSummary(
   return lines.join("\n").trim();
 }
 
+export const ATTENDANCE_CODE_PREFIX = "GENBI26";
+
+export function sanitizeAgendaCodeSuffix(agendaCode?: string | null): string {
+  return (agendaCode ?? "")
+    .trim()
+    .toUpperCase()
+    .replace(/[^A-Z0-9]/g, "")
+    .slice(0, 13);
+}
+
+export function buildAttendanceCodePreview(agendaCode?: string | null): string {
+  const suffix = sanitizeAgendaCodeSuffix(agendaCode);
+  return `${ATTENDANCE_CODE_PREFIX}${suffix || "__"}`;
+}
+
+export function suggestNextAgendaCodes(
+  sessions: ReadonlyArray<Pick<AttendanceSession, "code" | "slug" | "agendaCode">>
+): { nextUmum: string; nextDivisi: string } {
+  const usedCodes = new Set<string>();
+  let maxU = 0;
+  let maxD = 0;
+
+  const inspectTag = (raw?: string | null) => {
+    const clean = (raw ?? "").trim().toUpperCase().replace(/[^A-Z0-9]/g, "");
+    if (!clean) return;
+    const match = clean.match(/^(?:GENBI\d{2})?([UD])(\d{1,3})$/);
+    if (!match) return;
+    const num = Number.parseInt(match[2], 10);
+    if (match[1] === "U" && num > maxU) maxU = num;
+    if (match[1] === "D" && num > maxD) maxD = num;
+  };
+
+  for (const s of sessions) {
+    const pub = (s.code || s.slug || "").trim().toUpperCase();
+    if (pub) usedCodes.add(pub);
+    inspectTag(s.agendaCode);
+    inspectTag(s.code);
+  }
+
+  let uNum = maxU + 1;
+  while (usedCodes.has(`${ATTENDANCE_CODE_PREFIX}U${uNum}`) && uNum < 999) {
+    uNum += 1;
+  }
+
+  let dNum = maxD + 1;
+  while (usedCodes.has(`${ATTENDANCE_CODE_PREFIX}D${dNum}`) && dNum < 999) {
+    dNum += 1;
+  }
+
+  return {
+    nextUmum: `U${uNum}`,
+    nextDivisi: `D${dNum}`,
+  };
+}
+
 export function getAttendancePublicCode(
   session: Pick<AttendanceSession, "code" | "slug">
 ): string {

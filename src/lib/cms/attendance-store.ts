@@ -1,6 +1,6 @@
 import crypto from "node:crypto";
 import { readLocalDatabase, writeLocalDatabase } from "@/lib/cms/local-store";
-import { generateUniquePublicCode } from "@/lib/cms/code-generator";
+import { generateAttendancePublicCode } from "@/lib/cms/code-generator";
 import { hashAttendancePin } from "@/lib/cms/crypto-hash";
 import { getSupabasePublicConfig } from "@/lib/supabase/config";
 import { getAttendanceStorageMode } from "@/lib/supabase/health";
@@ -9,6 +9,7 @@ import {
   aggregateAttendanceStats,
   calculateWeightedAttendanceMetrics,
   evaluateAttendanceAvailability,
+  sanitizeAgendaCodeSuffix,
   type AttendanceAvailability,
   type AttendanceSummary,
 } from "@/lib/attendance-utils";
@@ -929,7 +930,8 @@ export async function saveAdminAttendanceSession(
 
   const now = new Date().toISOString();
   const cleanAgendaCode =
-    sanitizePlainText(input.agendaCode ?? "", 16).toUpperCase() || undefined;
+    sanitizeAgendaCodeSuffix(sanitizePlainText(input.agendaCode ?? "", 16)) ||
+    undefined;
   const cleanTitle = sanitizePlainText(input.title, 200);
   const cleanDesc = sanitizePlainText(input.description ?? "", 2000);
   const cleanLoc = sanitizePlainText(input.location ?? "", 200);
@@ -985,17 +987,20 @@ export async function saveAdminAttendanceSession(
     }
 
     let assignedCode = existingRow?.code ?? null;
-    if (!assignedCode && input.status === "published") {
+    const codeSet = new Set<string>();
+    const canAssignCode =
+      !existingRow?.code &&
+      (input.status === "published" || Boolean(cleanAgendaCode));
+    if (canAssignCode) {
       const { data: codesData } = await supabase
         .from("attendance_sessions")
         .select("code")
         .not("code", "is", null);
-      const codeSet = new Set(
-        ((codesData ?? []) as Array<{ code: string | null }>)
-          .map((c) => c.code?.toUpperCase())
-          .filter((c): c is string => Boolean(c))
-      );
-      assignedCode = generateUniquePublicCode(codeSet);
+      for (const c of (codesData ?? []) as Array<{ code: string | null }>) {
+        const normalized = c.code?.trim().toUpperCase();
+        if (normalized) codeSet.add(normalized);
+      }
+      assignedCode = generateAttendancePublicCode(codeSet, cleanAgendaCode);
     }
 
     const nextPinHash = input.pin?.trim()
@@ -1059,10 +1064,9 @@ export async function saveAdminAttendanceSession(
         includeAgendaCode = false;
         continue;
       }
-      if (error?.code === "23505" && !existingRow?.code && input.status === "published") {
-        assignedCode = generateUniquePublicCode(
-          new Set(assignedCode ? [assignedCode] : [])
-        );
+      if (error?.code === "23505" && canAssignCode) {
+        if (assignedCode) codeSet.add(assignedCode);
+        assignedCode = generateAttendancePublicCode(codeSet, cleanAgendaCode);
         continue;
       }
       throw new Error(error?.message || "Gagal menyimpan sesi absensi.");
@@ -1127,13 +1131,13 @@ export async function saveAdminAttendanceSession(
     const existing =
       existingIdx >= 0 ? normalizeAttendanceSession(sessions[existingIdx]) : null;
     let code = existing?.code;
-    if (!code && input.status === "published") {
+    if (!code && (input.status === "published" || Boolean(cleanAgendaCode))) {
       const existingCodes = new Set(
         sessions
           .map((s) => s.code?.trim().toUpperCase())
           .filter((c): c is string => Boolean(c))
       );
-      code = generateUniquePublicCode(existingCodes);
+      code = generateAttendancePublicCode(existingCodes, cleanAgendaCode);
     }
 
     const nextPinHash = input.pin?.trim()
