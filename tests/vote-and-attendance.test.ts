@@ -12,9 +12,15 @@ import {
 } from "../src/lib/vote-utils";
 import {
   aggregateAttendanceStats,
+  calculateWeightedAttendanceMetrics,
   evaluateAttendanceAvailability,
+  evaluateAttendanceWarning,
   formatWhatsappAttendanceSummary,
 } from "../src/lib/attendance-utils";
+import {
+  getCrossSessionAttendanceRecap,
+  markRemainingBelumAsAlpa,
+} from "../src/lib/cms/attendance-store";
 import { submitPublicVoteAtomic } from "../src/lib/cms/vote-store";
 import { INITIAL_CMS_DATA } from "../src/lib/seed-data";
 import type {
@@ -275,6 +281,192 @@ describe("Absensi Cepat Utils: Jadwal, Rekap Divisi & Format WhatsApp", () => {
     assert.match(wa, /\*REKAP ABSENSI: Rapat Evaluasi\*/);
     assert.match(wa, /Ani \(Pendidikan\) — 08:40 WIB \[Terlambat\]/);
     assert.match(wa, /Belum Absen \(1\)/);
+  });
+
+  it("menghitung bobot H=100%, S=50%, I=30%, A=0%, aturan SP 1/2/3, dan sorotan <70%", () => {
+    assert.equal(evaluateAttendanceWarning(0), "Aman");
+    assert.equal(evaluateAttendanceWarning(1), "Aman");
+    assert.equal(evaluateAttendanceWarning(2), "SP 1");
+    assert.equal(evaluateAttendanceWarning(3), "SP 1");
+    assert.equal(evaluateAttendanceWarning(4), "SP 2");
+    assert.equal(evaluateAttendanceWarning(5), "SP 2");
+    assert.equal(evaluateAttendanceWarning(6), "SP 3");
+    assert.equal(evaluateAttendanceWarning(8), "SP 3");
+
+    const row1 = calculateWeightedAttendanceMetrics({
+      hadirCount: 11,
+      sakitCount: 0,
+      izinCount: 1,
+      alpaCount: 0,
+    });
+    assert.equal(row1.total, 12);
+    assert.equal(row1.nilai, 11.3);
+    assert.equal(row1.persentase, 94.17);
+    assert.equal(row1.warning, "Aman");
+    assert.equal(row1.isLowAttendance, false);
+
+    const row27 = calculateWeightedAttendanceMetrics({
+      hadirCount: 3,
+      sakitCount: 0,
+      izinCount: 1,
+      alpaCount: 4,
+    });
+    assert.equal(row27.total, 8);
+    assert.equal(row27.nilai, 3.3);
+    assert.equal(row27.persentase, 41.25);
+    assert.equal(row27.warning, "SP 2");
+    assert.equal(row27.isLowAttendance, true);
+
+    const row24 = calculateWeightedAttendanceMetrics({
+      hadirCount: 5,
+      sakitCount: 0,
+      izinCount: 2,
+      alpaCount: 1,
+    });
+    assert.equal(row24.persentase, 70);
+    assert.equal(row24.isLowAttendance, false);
+  });
+});
+
+describe("Seed Spreadsheet & Aksi Alpa Masal (Mode Lokal)", () => {
+  let tempDir: string;
+
+  before(async () => {
+    tempDir = await fs.mkdtemp(path.join(os.tmpdir(), "genbi-att-seed-"));
+    const dataDir = path.join(tempDir, "data");
+    await fs.mkdir(dataDir, { recursive: true });
+    process.env.GENBI_LOCAL_DATA_DIR = dataDir;
+    await fs.writeFile(
+      path.join(dataDir, "local-cms.json"),
+      JSON.stringify(INITIAL_CMS_DATA, null, 2),
+      "utf8"
+    );
+  });
+
+  after(async () => {
+    delete process.env.GENBI_LOCAL_DATA_DIR;
+    await fs.rm(tempDir, { recursive: true, force: true });
+  });
+
+  it("rekap lintas sesi dari seed spreadsheet cocok persis dengan 12 agenda & 56 anggota", async () => {
+    const { sessions, membersRecap } = await getCrossSessionAttendanceRecap();
+    assert.equal(sessions.length, 12);
+    assert.equal(membersRecap.length, 56);
+    assert.equal(sessions[0]?.agendaCode, "U1");
+    assert.equal(sessions[0]?.title, "Rapat Perdana dan Pemilihan Struktural");
+    assert.equal(sessions[11]?.agendaCode, "U7");
+    assert.equal(
+      sessions[11]?.title,
+      "Rapat Evaluasi Kepengurusan GenBI Komisariat PNL"
+    );
+
+    const bintang = membersRecap.find((m) => m.fullName === "Bintang Ramadhan");
+    assert.ok(bintang);
+    assert.equal(bintang.hadirCount, 11);
+    assert.equal(bintang.izinCount, 1);
+    assert.equal(bintang.totalSessions, 12);
+    assert.equal(bintang.weightedScore, 11.3);
+    assert.equal(bintang.attendanceRatePercent, 94.17);
+    assert.equal(bintang.warningLevel, "Aman");
+    assert.equal(bintang.isLowAttendance, false);
+
+    const cutThalia = membersRecap.find((m) => m.fullName === "Cut Thalia Adzikra");
+    assert.ok(cutThalia);
+    assert.equal(cutThalia.sakitCount, 1);
+    assert.equal(cutThalia.weightedScore, 10.8);
+    assert.equal(cutThalia.attendanceRatePercent, 90);
+
+    const syibran = membersRecap.find((m) => m.fullName === "Ahmad Syibran Malasy");
+    assert.ok(syibran);
+    assert.equal(syibran.alpaCount, 4);
+    assert.equal(syibran.warningLevel, "SP 2");
+    assert.equal(syibran.attendanceRatePercent, 41.25);
+    assert.equal(syibran.isLowAttendance, true);
+
+    const lowList = membersRecap.filter((m) => m.isLowAttendance);
+    assert.equal(lowList.length, 8);
+    const spList = membersRecap.filter((m) => m.warningLevel !== "Aman");
+    assert.equal(spList.length, 5);
+
+    const haniffatu = membersRecap.find((m) => m.fullName === "Haniffatu Azqa");
+    assert.ok(haniffatu);
+    assert.equal(haniffatu.batchStatus, "batch_1_only");
+    assert.equal(haniffatu.sessionStatuses["att-sheet-u4"], "non_batch");
+    assert.equal(haniffatu.weightedScore, 3.3);
+    assert.equal(haniffatu.attendanceRatePercent, 82.5);
+
+    const tania = membersRecap.find((m) => m.fullName === "Tania Ananda Sari");
+    assert.ok(tania);
+    assert.equal(tania.batchStatus, "batch_2_only");
+    assert.equal(tania.sessionStatuses["att-sheet-u1"], "non_batch");
+    assert.equal(tania.weightedScore, 5);
+    assert.equal(tania.attendanceRatePercent, 100);
+  });
+
+  it("menandai seluruh peserta Belum Absen menjadi Alpa secara atomik", async () => {
+    const dbCopy = structuredClone(INITIAL_CMS_DATA);
+    dbCopy.attendanceSessions.push({
+      id: "att-bulk-test",
+      code: "BULKALPA26",
+      agendaCode: "U8",
+      slug: "BULKALPA26",
+      title: "Rapat Uji Bulk Alpa",
+      eventDate: "2026-12-05",
+      pinEnabled: false,
+      requireProof: false,
+      allowEdit: false,
+      participantSource: "manual",
+      selectedDivisions: [],
+      activePeriod: "2025-2026",
+      status: "published",
+      manualParticipants: [
+        {
+          participantKey: "member:mem-1",
+          memberId: "mem-1",
+          fullName: "Bintang Ramadhan",
+          divisionName: "Badan Pengurus Harian",
+          roleTitle: "Ketua Umum GenBI PNL",
+          sortOrder: 1,
+        },
+        {
+          participantKey: "member:mem-2",
+          memberId: "mem-2",
+          fullName: "Zaki Habibi Akbar Gurandhi",
+          divisionName: "Badan Pengurus Harian",
+          roleTitle: "Wakil Ketua Umum GenBI PNL",
+          sortOrder: 2,
+        },
+      ],
+      createdAt: "2026-12-05T08:00:00+07:00",
+      updatedAt: "2026-12-05T08:00:00+07:00",
+    });
+
+    const dataDir = process.env.GENBI_LOCAL_DATA_DIR!;
+    await fs.writeFile(
+      path.join(dataDir, "local-cms.json"),
+      JSON.stringify(dbCopy, null, 2),
+      "utf8"
+    );
+
+    const count = await markRemainingBelumAsAlpa("att-bulk-test", {
+      id: "admin-1",
+      email: "admin@genbi-pnl.org",
+      fullName: "Admin Uji",
+      role: "super_admin",
+      isActive: true,
+      createdAt: "2026-12-01T00:00:00Z",
+      updatedAt: "2026-12-01T00:00:00Z",
+    });
+    assert.equal(count, 2);
+
+    const savedDb = JSON.parse(
+      await fs.readFile(path.join(dataDir, "local-cms.json"), "utf8")
+    ) as typeof dbCopy;
+    const bulkRecs = savedDb.attendanceRecords.filter(
+      (r) => r.sessionId === "att-bulk-test"
+    );
+    assert.equal(bulkRecs.length, 2);
+    assert.ok(bulkRecs.every((r) => r.status === "alpa"));
   });
 });
 

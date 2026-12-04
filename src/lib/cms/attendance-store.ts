@@ -7,6 +7,7 @@ import { getAttendanceStorageMode } from "@/lib/supabase/health";
 import { createSupabaseServerClient } from "@/lib/supabase/server";
 import {
   aggregateAttendanceStats,
+  calculateWeightedAttendanceMetrics,
   evaluateAttendanceAvailability,
   type AttendanceAvailability,
   type AttendanceSummary,
@@ -21,6 +22,7 @@ import type {
   AttendanceSession,
   AttendanceSessionStatus,
   AttendanceStatus,
+  AttendanceWarningLevel,
   AuditLog,
   CmsDatabase,
 } from "@/lib/types";
@@ -89,10 +91,12 @@ function normalizeAttendanceSession(
   raw: Partial<AttendanceSession> & { id: string }
 ): AttendanceSession {
   const code = raw.code?.trim().toUpperCase() || undefined;
+  const agendaCode = raw.agendaCode?.trim().toUpperCase() || undefined;
   const slug = code || raw.slug?.trim() || "";
   return {
     id: raw.id,
     code,
+    agendaCode,
     slug,
     title: raw.title ?? "",
     description: raw.description ?? "",
@@ -125,6 +129,7 @@ function normalizeAttendanceSession(
 interface SupabaseAttendanceSessionRow {
   id: string;
   code: string | null;
+  agenda_code?: string | null;
   slug: string | null;
   title: string;
   description: string | null;
@@ -197,6 +202,7 @@ function mapSupabaseSession(
   return normalizeAttendanceSession({
     id: row.id,
     code: row.code ?? undefined,
+    agendaCode: row.agenda_code ?? undefined,
     slug: row.code || row.slug || "",
     title: row.title,
     description: row.description ?? "",
@@ -888,6 +894,7 @@ export async function getAdminAttendanceSessionDetail(
 export async function saveAdminAttendanceSession(
   input: {
     id?: string;
+    agendaCode?: string;
     title: string;
     description?: string;
     eventDate: string;
@@ -921,6 +928,8 @@ export async function saveAdminAttendanceSession(
   }
 
   const now = new Date().toISOString();
+  const cleanAgendaCode =
+    sanitizePlainText(input.agendaCode ?? "", 16).toUpperCase() || undefined;
   const cleanTitle = sanitizePlainText(input.title, 200);
   const cleanDesc = sanitizePlainText(input.description ?? "", 2000);
   const cleanLoc = sanitizePlainText(input.location ?? "", 200);
@@ -1018,11 +1027,13 @@ export async function saveAdminAttendanceSession(
     };
 
     let savedRow: SupabaseAttendanceSessionRow | null = null;
+    let includeAgendaCode = cleanAgendaCode !== undefined || Boolean(existingRow?.agenda_code);
     for (let retry = 0; retry < 5; retry++) {
-      const payloadWithCode = {
+      const payloadWithCode: Record<string, unknown> = {
         ...payloadBase,
         code: assignedCode,
         slug: assignedCode ?? existingRow?.slug ?? null,
+        ...(includeAgendaCode ? { agenda_code: cleanAgendaCode ?? null } : {}),
         ...(existingRow ? {} : { created_by: actor.id }),
       };
 
@@ -1043,6 +1054,10 @@ export async function saveAdminAttendanceSession(
       if (!error && data) {
         savedRow = data as SupabaseAttendanceSessionRow;
         break;
+      }
+      if (error?.code === "42703" && includeAgendaCode) {
+        includeAgendaCode = false;
+        continue;
       }
       if (error?.code === "23505" && !existingRow?.code && input.status === "published") {
         assignedCode = generateUniquePublicCode(
@@ -1131,6 +1146,7 @@ export async function saveAdminAttendanceSession(
     const saved = normalizeAttendanceSession({
       id: sessId,
       code,
+      agendaCode: cleanAgendaCode ?? existing?.agendaCode,
       slug: code ?? existing?.slug ?? `draft-${sessId.slice(0, 8)}`,
       title: cleanTitle,
       description: cleanDesc,
@@ -1513,18 +1529,154 @@ export async function deleteAdminAttendanceRecord(
   });
 }
 
+export type AttendanceSessionCellState =
+  | AttendanceStatus
+  | "belum"
+  | "tidak_ada"
+  | "non_batch";
+
 export interface CrossSessionMemberRecap {
   participantKey: string;
   fullName: string;
   divisionName: string;
   roleTitle: string;
+  memberSortOrder: number;
+  batchStatus: "all" | "batch_1_only" | "batch_2_only";
   totalSessions: number;
   hadirCount: number;
-  lateCount: number;
-  izinCount: number;
   sakitCount: number;
+  izinCount: number;
+  alpaCount: number;
   belumCount: number;
+  lateCount: number;
+  weightedScore: number;
+  warningLevel: AttendanceWarningLevel;
   attendanceRatePercent: number;
+  isLowAttendance: boolean;
+  sessionStatuses: Record<string, AttendanceSessionCellState>;
+}
+
+export async function markRemainingBelumAsAlpa(
+  sessionId: string,
+  actor: AdminProfile
+): Promise<number> {
+  const mode = await getAttendanceStorageMode();
+  if (mode === "supabase_needs_migration") {
+    throw new Error("Tabel absensi di Supabase belum dibuat.");
+  }
+
+  const detail = await getAdminAttendanceSessionDetail(sessionId);
+  if (!detail.session || !detail.summary) {
+    throw new Error("Sesi absensi tidak ditemukan.");
+  }
+
+  const pending = detail.summary.belumAbsenList;
+  if (pending.length === 0) return 0;
+
+  const nowIso = new Date().toISOString();
+
+  if (mode === "supabase") {
+    const supabase = await createSupabaseServerClient();
+    const insertRows = pending.map((p) => ({
+      session_id: sessionId,
+      member_id: p.memberId || null,
+      participant_id: p.participantId || null,
+      participant_key: p.participantKey,
+      participant_name: p.fullName,
+      division_name: p.divisionName,
+      role_title: p.roleTitle,
+      status: "alpa" as const,
+      notes: "Tanpa keterangan",
+      is_late: false,
+      edited_by_admin: true,
+    }));
+
+    const { data: inserted, error } = await supabase
+      .from("attendance_records")
+      .upsert(insertRows, { onConflict: "session_id,participant_key" })
+      .select("id, participant_name");
+    if (error) throw new Error(error.message);
+
+    if (inserted && inserted.length > 0) {
+      await supabase.from("attendance_record_history").insert(
+        inserted.map((row: { id: string }) => ({
+          record_id: row.id,
+          session_id: sessionId,
+          previous_status: null,
+          next_status: "alpa",
+          previous_notes: null,
+          next_notes: "Tanpa keterangan",
+          changed_by_admin: true,
+          actor_name: actor.fullName,
+        }))
+      );
+    }
+
+    await insertSupabaseAuditLog(
+      actor,
+      "BULK_MARK_ALPA",
+      sessionId,
+      `Menandai ${pending.length} peserta Belum Absen sebagai Alpa (Tanpa Keterangan) pada "${detail.session.title}"`
+    );
+    return pending.length;
+  }
+
+  return runAttendanceAtomic(async () => {
+    const db = await readLocalDatabase();
+    const existingKeys = new Set(
+      (db.attendanceRecords ?? [])
+        .filter((r) => r.sessionId === sessionId)
+        .map((r) => r.participantKey)
+    );
+    const additions: AttendanceRecord[] = [];
+
+    for (const p of pending) {
+      if (existingKeys.has(p.participantKey)) continue;
+      const recId = `arec-${crypto.randomUUID()}`;
+      additions.push({
+        id: recId,
+        sessionId,
+        memberId: p.memberId,
+        participantId: p.participantId,
+        participantKey: p.participantKey,
+        participantName: p.fullName,
+        divisionName: p.divisionName,
+        roleTitle: p.roleTitle,
+        status: "alpa",
+        notes: "Tanpa keterangan",
+        isLate: false,
+        editedByAdmin: true,
+        history: [
+          {
+            id: `ahist-${crypto.randomUUID()}`,
+            recordId: recId,
+            sessionId,
+            nextStatus: "alpa",
+            nextNotes: "Tanpa keterangan",
+            changedByAdmin: true,
+            actorName: actor.fullName,
+            changedAt: nowIso,
+          },
+        ],
+        createdAt: nowIso,
+        updatedAt: nowIso,
+      });
+    }
+
+    if (additions.length > 0) {
+      db.attendanceRecords = [...(db.attendanceRecords ?? []), ...additions];
+      await appendLocalAuditLog(
+        db,
+        actor,
+        "BULK_MARK_ALPA",
+        sessionId,
+        `Menandai ${additions.length} peserta Belum Absen sebagai Alpa (Tanpa Keterangan) pada "${detail.session?.title ?? sessionId}"`
+      );
+      await writeLocalDatabase(db);
+    }
+
+    return additions.length;
+  });
 }
 
 export async function getCrossSessionAttendanceRecap(filters?: {
@@ -1536,14 +1688,23 @@ export async function getCrossSessionAttendanceRecap(filters?: {
   membersRecap: CrossSessionMemberRecap[];
 }> {
   const { sessions } = await getAdminAttendanceSessionsWithStats();
-  const filteredSessions = sessions.filter((s) => {
-    if (filters?.sessionIds && filters.sessionIds.length > 0) {
-      if (!filters.sessionIds.includes(s.id)) return false;
-    }
-    if (filters?.fromDate && s.eventDate < filters.fromDate) return false;
-    if (filters?.toDate && s.eventDate > filters.toDate) return false;
-    return true;
-  });
+  const filteredSessions = sessions
+    .filter((s) => {
+      if (filters?.sessionIds && filters.sessionIds.length > 0) {
+        if (!filters.sessionIds.includes(s.id)) return false;
+      } else if (s.status === "draft") {
+        return false;
+      }
+      if (filters?.fromDate && s.eventDate < filters.fromDate) return false;
+      if (filters?.toDate && s.eventDate > filters.toDate) return false;
+      return true;
+    })
+    .sort(
+      (a, b) =>
+        a.eventDate.localeCompare(b.eventDate) ||
+        new Date(a.createdAt).getTime() - new Date(b.createdAt).getTime() ||
+        (a.agendaCode ?? a.code ?? "").localeCompare(b.agendaCode ?? b.code ?? "")
+    );
 
   if (filteredSessions.length === 0) {
     return { sessions: [], membersRecap: [] };
@@ -1557,6 +1718,7 @@ export async function getCrossSessionAttendanceRecap(filters?: {
 
   for (const det of details) {
     if (!det.session) continue;
+    const sessId = det.session.id;
     const recordByKey = new Map(det.records.map((r) => [r.participantKey, r]));
 
     for (const p of det.participants) {
@@ -1567,42 +1729,103 @@ export async function getCrossSessionAttendanceRecap(filters?: {
           fullName: p.fullName,
           divisionName: p.divisionName,
           roleTitle: p.roleTitle,
+          memberSortOrder: p.sortOrder ?? 9999,
+          batchStatus: "all",
           totalSessions: 0,
           hadirCount: 0,
-          lateCount: 0,
-          izinCount: 0,
           sakitCount: 0,
+          izinCount: 0,
+          alpaCount: 0,
           belumCount: 0,
+          lateCount: 0,
+          weightedScore: 0,
+          warningLevel: "Aman",
           attendanceRatePercent: 0,
+          isLowAttendance: false,
+          sessionStatuses: {},
         };
         memberStats.set(p.participantKey, row);
+      } else if (p.sortOrder !== undefined && p.sortOrder < row.memberSortOrder) {
+        row.memberSortOrder = p.sortOrder;
       }
 
-      row.totalSessions += 1;
       const rec = recordByKey.get(p.participantKey);
       if (!rec) {
         row.belumCount += 1;
-      } else if (rec.status === "hadir") {
-        row.hadirCount += 1;
-        if (rec.isLate) row.lateCount += 1;
-      } else if (rec.status === "izin") {
-        row.izinCount += 1;
+        row.sessionStatuses[sessId] = "belum";
       } else {
-        row.sakitCount += 1;
+        row.sessionStatuses[sessId] = rec.status;
+        if (rec.status === "hadir") {
+          row.hadirCount += 1;
+          if (rec.isLate) row.lateCount += 1;
+        } else if (rec.status === "sakit") {
+          row.sakitCount += 1;
+        } else if (rec.status === "izin") {
+          row.izinCount += 1;
+        } else {
+          row.alpaCount += 1;
+        }
       }
     }
   }
 
-  const round1 = (n: number) => Math.round(n * 10) / 10;
+  const BATCH_2_START_DATE = "2026-10-01";
+  const batch1SessionIds = filteredSessions
+    .filter((s) => s.eventDate < BATCH_2_START_DATE)
+    .map((s) => s.id);
+  const batch2SessionIds = filteredSessions
+    .filter((s) => s.eventDate >= BATCH_2_START_DATE)
+    .map((s) => s.id);
+  const hasBothBatches = batch1SessionIds.length > 0 && batch2SessionIds.length > 0;
+
   const membersRecap = Array.from(memberStats.values())
-    .map((m) => ({
-      ...m,
-      attendanceRatePercent:
-        m.totalSessions > 0 ? round1((m.hadirCount / m.totalSessions) * 100) : 0,
-    }))
+    .map((m) => {
+      const activeInBatch1 = batch1SessionIds.some(
+        (sid) => m.sessionStatuses[sid] !== undefined
+      );
+      const activeInBatch2 = batch2SessionIds.some(
+        (sid) => m.sessionStatuses[sid] !== undefined
+      );
+
+      let batchStatus: CrossSessionMemberRecap["batchStatus"] = "all";
+      if (hasBothBatches) {
+        if (activeInBatch1 && !activeInBatch2) {
+          batchStatus = "batch_1_only";
+        } else if (!activeInBatch1 && activeInBatch2) {
+          batchStatus = "batch_2_only";
+        }
+      }
+
+      for (const s of filteredSessions) {
+        if (m.sessionStatuses[s.id]) continue;
+        if (batchStatus === "batch_1_only" && s.eventDate >= BATCH_2_START_DATE) {
+          m.sessionStatuses[s.id] = "non_batch";
+        } else if (batchStatus === "batch_2_only" && s.eventDate < BATCH_2_START_DATE) {
+          m.sessionStatuses[s.id] = "non_batch";
+        } else {
+          m.sessionStatuses[s.id] = "tidak_ada";
+        }
+      }
+
+      const metrics = calculateWeightedAttendanceMetrics({
+        hadirCount: m.hadirCount,
+        sakitCount: m.sakitCount,
+        izinCount: m.izinCount,
+        alpaCount: m.alpaCount,
+      });
+      return {
+        ...m,
+        batchStatus,
+        totalSessions: metrics.total,
+        weightedScore: metrics.nilai,
+        warningLevel: metrics.warning,
+        attendanceRatePercent: metrics.persentase,
+        isLowAttendance: metrics.isLowAttendance,
+      };
+    })
     .sort(
       (a, b) =>
-        b.attendanceRatePercent - a.attendanceRatePercent ||
+        a.memberSortOrder - b.memberSortOrder ||
         a.divisionName.localeCompare(b.divisionName, "id") ||
         a.fullName.localeCompare(b.fullName, "id")
     );

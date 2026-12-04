@@ -22,10 +22,13 @@ import {
   Trash2,
   UserCheck,
   UserPlus,
+  UserX,
 } from "lucide-react";
 import {
+  ATTENDANCE_SPREADSHEET_COLORS,
   aggregateAttendanceStats,
   formatAttendanceTimeWib,
+  formatPercentId,
   formatWhatsappAttendanceSummary,
   getAttendancePublicCode,
   getAttendanceStatusLabel,
@@ -46,7 +49,7 @@ import {
 } from "@/components/admin/AdminDialog";
 import { QrCodeModal } from "@/components/admin/QrCodeModal";
 
-type StatusTab = "hadir" | "izin" | "sakit" | "belum";
+type StatusTab = "hadir" | "sakit" | "izin" | "alpa" | "belum";
 
 function polarToCartesian(cx: number, cy: number, r: number, angleDeg: number) {
   const rad = ((angleDeg - 90) * Math.PI) / 180;
@@ -116,6 +119,8 @@ export function AttendanceLiveDetail({
   const [historyModal, setHistoryModal] = useState<AttendanceRecord | null>(null);
   const [deleteTarget, setDeleteTarget] = useState<AttendanceRecord | null>(null);
   const [deleting, setDeleting] = useState(false);
+  const [bulkAlpaConfirmOpen, setBulkAlpaConfirmOpen] = useState(false);
+  const [markingBulkAlpa, setMarkingBulkAlpa] = useState(false);
   const [toast, setToast] = useState<{ type: "ok" | "err"; text: string } | null>(
     null
   );
@@ -199,9 +204,11 @@ export function AttendanceLiveDetail({
     const source =
       activeTab === "hadir"
         ? summary.hadirList
-        : activeTab === "izin"
-          ? summary.izinList
-          : summary.sakitList;
+        : activeTab === "sakit"
+          ? summary.sakitList
+          : activeTab === "izin"
+            ? summary.izinList
+            : summary.alpaList;
     return source.filter((r) => {
       if (divisionFilter !== "all" && r.divisionName !== divisionFilter) {
         return false;
@@ -231,9 +238,10 @@ export function AttendanceLiveDetail({
 
   const donutSegments = useMemo(() => {
     const items = [
-      { label: "Hadir", count: summary.hadirCount, color: "#10B981" },
-      { label: "Izin", count: summary.izinCount, color: "#F5A800" },
-      { label: "Sakit", count: summary.sakitCount, color: "#F43F5E" },
+      { label: "Hadir (100%)", count: summary.hadirCount, color: ATTENDANCE_SPREADSHEET_COLORS.hadir.bg },
+      { label: "Sakit (50%)", count: summary.sakitCount, color: ATTENDANCE_SPREADSHEET_COLORS.sakit.bg },
+      { label: "Izin (30%)", count: summary.izinCount, color: ATTENDANCE_SPREADSHEET_COLORS.izin.bg },
+      { label: "Alpa (0%)", count: summary.alpaCount, color: ATTENDANCE_SPREADSHEET_COLORS.alpa.bg },
       { label: "Belum Absen", count: summary.belumAbsenCount, color: "#CBD5E1" },
     ];
     const total = Math.max(1, summary.totalParticipants);
@@ -293,7 +301,10 @@ export function AttendanceLiveDetail({
     setManualLate(existing?.isLate ?? false);
   }
 
-  async function quickMarkHadir(participant: AttendanceParticipantItem) {
+  async function quickMarkStatus(
+    participant: AttendanceParticipantItem,
+    targetStatus: "hadir" | "alpa"
+  ) {
     setSavingManual(true);
     try {
       const res = await fetch("/api/admin/attendance/records", {
@@ -302,24 +313,55 @@ export function AttendanceLiveDetail({
         body: JSON.stringify({
           sessionId: session.id,
           participantKey: participant.participantKey,
-          status: "hadir",
-          notes: "",
+          status: targetStatus,
+          notes: targetStatus === "alpa" ? "Tanpa keterangan" : "",
           isLate: false,
         }),
       });
       const json = await res.json();
       if (!res.ok) {
-        setToast({ type: "err", text: json.error || "Gagal menandai Hadir." });
+        setToast({
+          type: "err",
+          text: json.error || `Gagal menandai ${getAttendanceStatusLabel(targetStatus)}.`,
+        });
         return;
       }
       setRecords(json.records as AttendanceRecord[]);
       setToast({
         type: "ok",
-        text: `${participant.fullName} ditandai Hadir oleh Admin.`,
+        text: `${participant.fullName} ditandai ${getAttendanceStatusLabel(targetStatus)} oleh Admin.`,
       });
       router.refresh();
     } finally {
       setSavingManual(false);
+    }
+  }
+
+  async function confirmBulkMarkAlpa() {
+    setMarkingBulkAlpa(true);
+    try {
+      const res = await fetch("/api/admin/attendance/records", {
+        method: "PATCH",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ sessionId: session.id }),
+      });
+      const json = await res.json();
+      if (!res.ok) {
+        setToast({
+          type: "err",
+          text: json.error || "Gagal menandai peserta Belum Absen sebagai Alpa.",
+        });
+        return;
+      }
+      setRecords(json.records as AttendanceRecord[]);
+      setBulkAlpaConfirmOpen(false);
+      setToast({
+        type: "ok",
+        text: `${json.markedCount ?? 0} peserta Belum Absen berhasil ditandai sebagai Alpa (0%).`,
+      });
+      router.refresh();
+    } finally {
+      setMarkingBulkAlpa(false);
     }
   }
 
@@ -476,11 +518,16 @@ export function AttendanceLiveDetail({
         </div>
       )}
 
-      {/* 4 Kartu Ringkasan Live */}
-      <div className="grid grid-cols-2 lg:grid-cols-4 gap-3 sm:gap-4">
-        <div className="rounded-3xl bg-white p-5 border border-emerald-200/80 shadow-sm">
-          <p className="text-xs font-bold text-emerald-700">Hadir</p>
-          <p className="mt-2 font-heading text-3xl font-extrabold text-emerald-700">
+      {/* 5 Kartu Ringkasan Live (4 Keterangan + Belum Absen, warna mengikuti PDF/Excel) */}
+      <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-5 gap-3 sm:gap-4">
+        <div className="rounded-3xl bg-white p-5 border border-[#6AA84F]/45 shadow-sm">
+          <div className="flex items-center justify-between">
+            <p className="text-xs font-bold text-[#14532D]">Hadir (H)</p>
+            <span className="rounded-full bg-[#93C47D] px-2 py-0.5 text-[10px] font-extrabold text-[#0A1F4D]">
+              100%
+            </span>
+          </div>
+          <p className="mt-2 font-heading text-3xl font-extrabold text-[#14532D]">
             {summary.hadirCount}
             <span className="text-sm font-bold text-slate-400">
               {" "}
@@ -488,33 +535,56 @@ export function AttendanceLiveDetail({
             </span>
           </p>
           <p className="mt-1 text-[11px] font-semibold text-slate-500">
-            Tingkat kehadiran: {summary.attendanceRatePercent}%
-            {summary.lateCount > 0 ? ` (${summary.lateCount} terlambat)` : ""}
+            Skor berbobot: {formatPercentId(summary.weightedRatePercent)}
+            {summary.lateCount > 0 ? ` (${summary.lateCount} telat)` : ""}
           </p>
         </div>
 
-        <div className="rounded-3xl bg-white p-5 border border-amber-200/80 shadow-sm">
-          <p className="text-xs font-bold text-amber-700">Izin</p>
-          <p className="mt-2 font-heading text-3xl font-extrabold text-amber-600">
-            {summary.izinCount}
-          </p>
-          <p className="mt-1 text-[11px] text-slate-500">Disertai keterangan izin</p>
-        </div>
-
-        <div className="rounded-3xl bg-white p-5 border border-rose-200/80 shadow-sm">
-          <p className="text-xs font-bold text-rose-700">Sakit</p>
-          <p className="mt-2 font-heading text-3xl font-extrabold text-rose-600">
+        <div className="rounded-3xl bg-white p-5 border border-[#F1C232]/60 shadow-sm">
+          <div className="flex items-center justify-between">
+            <p className="text-xs font-bold text-[#713F12]">Sakit (S)</p>
+            <span className="rounded-full bg-[#FFD966] px-2 py-0.5 text-[10px] font-extrabold text-[#713F12]">
+              50%
+            </span>
+          </div>
+          <p className="mt-2 font-heading text-3xl font-extrabold text-[#B45309]">
             {summary.sakitCount}
           </p>
           <p className="mt-1 text-[11px] text-slate-500">Berhalangan karena sakit</p>
         </div>
 
-        <div className="rounded-3xl bg-white p-5 border border-slate-200 shadow-sm">
+        <div className="rounded-3xl bg-white p-5 border border-[#999999]/50 shadow-sm">
+          <div className="flex items-center justify-between">
+            <p className="text-xs font-bold text-slate-700">Izin/Magang (I)</p>
+            <span className="rounded-full bg-[#CCCCCC] px-2 py-0.5 text-[10px] font-extrabold text-slate-800">
+              30%
+            </span>
+          </div>
+          <p className="mt-2 font-heading text-3xl font-extrabold text-slate-700">
+            {summary.izinCount}
+          </p>
+          <p className="mt-1 text-[11px] text-slate-500">Disertai keterangan izin</p>
+        </div>
+
+        <div className="rounded-3xl bg-white p-5 border border-[#E06666]/55 shadow-sm">
+          <div className="flex items-center justify-between">
+            <p className="text-xs font-bold text-[#991B1B]">Alpa (A)</p>
+            <span className="rounded-full bg-[#E06666] px-2 py-0.5 text-[10px] font-extrabold text-white">
+              0%
+            </span>
+          </div>
+          <p className="mt-2 font-heading text-3xl font-extrabold text-[#B91C1C]">
+            {summary.alpaCount}
+          </p>
+          <p className="mt-1 text-[11px] text-slate-500">Tanpa keterangan</p>
+        </div>
+
+        <div className="rounded-3xl bg-white p-5 border border-slate-200 shadow-sm col-span-2 sm:col-span-1">
           <p className="text-xs font-bold text-slate-500">Belum Absen</p>
           <p className="mt-2 font-heading text-3xl font-extrabold text-[#0A1F4D]">
             {summary.belumAbsenCount}
           </p>
-          <p className="mt-1 text-[11px] text-slate-500">Menunggu pengisian</p>
+          <p className="mt-1 text-[11px] text-slate-500">Menunggu / belum diisi</p>
         </div>
       </div>
 
@@ -606,8 +676,9 @@ export function AttendanceLiveDetail({
                 [
                   { mode: "all", label: "Semua Status" },
                   { mode: "hadir", label: "Hadir" },
-                  { mode: "izin", label: "Izin" },
                   { mode: "sakit", label: "Sakit" },
+                  { mode: "izin", label: "Izin" },
+                  { mode: "alpa", label: "Alpa" },
                   { mode: "belum", label: "Belum Absen" },
                 ] as const
               ).map((btn) => (
@@ -656,23 +727,42 @@ export function AttendanceLiveDetail({
                   <div className="h-3 w-full rounded-full bg-slate-100 overflow-hidden flex">
                     {d.hadir > 0 && (
                       <div
-                        style={{ width: `${(d.hadir / t) * 100}%` }}
-                        className="bg-emerald-500 h-full"
+                        style={{
+                          width: `${(d.hadir / t) * 100}%`,
+                          backgroundColor: ATTENDANCE_SPREADSHEET_COLORS.hadir.bg,
+                        }}
+                        className="h-full"
                         title={`Hadir: ${d.hadir}`}
-                      />
-                    )}
-                    {d.izin > 0 && (
-                      <div
-                        style={{ width: `${(d.izin / t) * 100}%` }}
-                        className="bg-[#F5A800] h-full"
-                        title={`Izin: ${d.izin}`}
                       />
                     )}
                     {d.sakit > 0 && (
                       <div
-                        style={{ width: `${(d.sakit / t) * 100}%` }}
-                        className="bg-rose-500 h-full"
+                        style={{
+                          width: `${(d.sakit / t) * 100}%`,
+                          backgroundColor: ATTENDANCE_SPREADSHEET_COLORS.sakit.bg,
+                        }}
+                        className="h-full"
                         title={`Sakit: ${d.sakit}`}
+                      />
+                    )}
+                    {d.izin > 0 && (
+                      <div
+                        style={{
+                          width: `${(d.izin / t) * 100}%`,
+                          backgroundColor: ATTENDANCE_SPREADSHEET_COLORS.izin.bg,
+                        }}
+                        className="h-full"
+                        title={`Izin: ${d.izin}`}
+                      />
+                    )}
+                    {d.alpa > 0 && (
+                      <div
+                        style={{
+                          width: `${(d.alpa / t) * 100}%`,
+                          backgroundColor: ATTENDANCE_SPREADSHEET_COLORS.alpa.bg,
+                        }}
+                        className="h-full"
+                        title={`Alpa: ${d.alpa}`}
                       />
                     )}
                   </div>
@@ -691,8 +781,9 @@ export function AttendanceLiveDetail({
               {(
                 [
                   { id: "hadir", label: `Hadir (${summary.hadirCount})` },
-                  { id: "izin", label: `Izin (${summary.izinCount})` },
                   { id: "sakit", label: `Sakit (${summary.sakitCount})` },
+                  { id: "izin", label: `Izin (${summary.izinCount})` },
+                  { id: "alpa", label: `Alpa (${summary.alpaCount})` },
                   { id: "belum", label: `Belum Absen (${summary.belumAbsenCount})` },
                 ] as const
               ).map((t) => (
@@ -740,54 +831,81 @@ export function AttendanceLiveDetail({
 
         <div className="overflow-x-auto">
           {activeTab === "belum" ? (
-            <table className="w-full text-left text-xs sm:text-sm">
-              <thead className="bg-[#F1F5FB] text-[11px] font-bold uppercase text-[#0A1F4D]">
-                <tr>
-                  <th className="px-5 py-3">Nama Peserta</th>
-                  <th className="px-5 py-3">Divisi / Kelompok</th>
-                  <th className="px-5 py-3">Jabatan</th>
-                  <th className="px-5 py-3 text-right">Tandai Manual Admin</th>
-                </tr>
-              </thead>
-              <tbody className="divide-y divide-slate-100">
-                {filteredBelumAbsen.length === 0 ? (
+            <>
+              {summary.belumAbsenCount > 0 && (
+                <div className="px-5 py-3 bg-rose-50/70 border-b border-rose-100 flex flex-wrap items-center justify-between gap-2">
+                  <p className="text-xs font-semibold text-rose-900">
+                    Sesi selesai atau peserta tidak hadir tanpa keterangan? Tandai sisa peserta sebagai Alpa (0%) sekaligus.
+                  </p>
+                  <button
+                    type="button"
+                    disabled={markingBulkAlpa}
+                    onClick={() => setBulkAlpaConfirmOpen(true)}
+                    className="inline-flex items-center gap-1.5 rounded-full bg-[#E06666] px-3.5 py-1.5 text-xs font-bold text-white hover:bg-red-600 disabled:opacity-50"
+                  >
+                    <UserX className="h-3.5 w-3.5" />
+                    Tandai Semua Belum Absen sebagai Alpa ({summary.belumAbsenCount})
+                  </button>
+                </div>
+              )}
+              <table className="w-full text-left text-xs sm:text-sm">
+                <thead className="bg-[#F1F5FB] text-[11px] font-bold uppercase text-[#0A1F4D]">
                   <tr>
-                    <td colSpan={4} className="px-6 py-10 text-center text-slate-500">
-                      Seluruh peserta pada filter ini sudah tercatat absen!
-                    </td>
+                    <th className="px-5 py-3">Nama Peserta</th>
+                    <th className="px-5 py-3">Divisi / Kelompok</th>
+                    <th className="px-5 py-3">Jabatan</th>
+                    <th className="px-5 py-3 text-right">Tandai Manual Admin</th>
                   </tr>
-                ) : (
-                  filteredBelumAbsen.map((p) => (
-                    <tr key={p.participantKey} className="hover:bg-slate-50/70">
-                      <td className="px-5 py-3 font-bold text-[#0A1F4D]">
-                        {p.fullName}
-                      </td>
-                      <td className="px-5 py-3 text-slate-600">{p.divisionName}</td>
-                      <td className="px-5 py-3 text-slate-500">{p.roleTitle}</td>
-                      <td className="px-5 py-3 text-right whitespace-nowrap space-x-1.5">
-                        <button
-                          type="button"
-                          disabled={savingManual}
-                          onClick={() => quickMarkHadir(p)}
-                          className="inline-flex items-center gap-1 rounded-full bg-emerald-600 px-3 py-1.5 text-xs font-bold text-white hover:bg-emerald-700 disabled:opacity-50"
-                        >
-                          <UserCheck className="h-3.5 w-3.5" />
-                          Tandai Hadir
-                        </button>
-                        <button
-                          type="button"
-                          onClick={() => openManualEdit(p)}
-                          className="inline-flex items-center gap-1 rounded-full bg-[#F1F5FB] px-3 py-1.5 text-xs font-bold text-[#0B4FA3] hover:bg-blue-100"
-                        >
-                          <UserPlus className="h-3.5 w-3.5" />
-                          Izin / Sakit
-                        </button>
+                </thead>
+                <tbody className="divide-y divide-slate-100">
+                  {filteredBelumAbsen.length === 0 ? (
+                    <tr>
+                      <td colSpan={4} className="px-6 py-10 text-center text-slate-500">
+                        Seluruh peserta pada filter ini sudah tercatat absen!
                       </td>
                     </tr>
-                  ))
-                )}
-              </tbody>
-            </table>
+                  ) : (
+                    filteredBelumAbsen.map((p) => (
+                      <tr key={p.participantKey} className="hover:bg-slate-50/70">
+                        <td className="px-5 py-3 font-bold text-[#0A1F4D]">
+                          {p.fullName}
+                        </td>
+                        <td className="px-5 py-3 text-slate-600">{p.divisionName}</td>
+                        <td className="px-5 py-3 text-slate-500">{p.roleTitle}</td>
+                        <td className="px-5 py-3 text-right whitespace-nowrap space-x-1.5">
+                          <button
+                            type="button"
+                            disabled={savingManual}
+                            onClick={() => quickMarkStatus(p, "hadir")}
+                            className="inline-flex items-center gap-1 rounded-full bg-[#93C47D] px-3 py-1.5 text-xs font-bold text-[#0A1F4D] hover:brightness-95 disabled:opacity-50"
+                          >
+                            <UserCheck className="h-3.5 w-3.5" />
+                            Hadir
+                          </button>
+                          <button
+                            type="button"
+                            onClick={() => openManualEdit(p)}
+                            className="inline-flex items-center gap-1 rounded-full bg-[#F1F5FB] px-3 py-1.5 text-xs font-bold text-[#0B4FA3] hover:bg-blue-100"
+                          >
+                            <UserPlus className="h-3.5 w-3.5" />
+                            Sakit / Izin
+                          </button>
+                          <button
+                            type="button"
+                            disabled={savingManual}
+                            onClick={() => quickMarkStatus(p, "alpa")}
+                            className="inline-flex items-center gap-1 rounded-full bg-[#E06666] px-3 py-1.5 text-xs font-bold text-white hover:bg-red-600 disabled:opacity-50"
+                          >
+                            <UserX className="h-3.5 w-3.5" />
+                            Alpa
+                          </button>
+                        </td>
+                      </tr>
+                    ))
+                  )}
+                </tbody>
+              </table>
+            </>
           ) : (
             <table className="w-full text-left text-xs sm:text-sm">
               <thead className="bg-[#F1F5FB] text-[11px] font-bold uppercase text-[#0A1F4D]">
@@ -922,19 +1040,20 @@ export function AttendanceLiveDetail({
         onClose={() => !savingManual && setManualModal(null)}
       >
         <form onSubmit={saveManualModal} className="space-y-4">
-          <div className="grid grid-cols-3 gap-2">
+          <div className="grid grid-cols-2 sm:grid-cols-4 gap-2">
             {(
               [
-                { value: "hadir", label: "Hadir", cls: "border-emerald-500 bg-emerald-50 text-emerald-800" },
-                { value: "izin", label: "Izin", cls: "border-amber-500 bg-amber-50 text-amber-800" },
-                { value: "sakit", label: "Sakit", cls: "border-rose-500 bg-rose-50 text-rose-800" },
+                { value: "hadir", label: "Hadir (100%)", cls: "border-[#6AA84F] bg-[#93C47D]/35 text-[#0A1F4D]" },
+                { value: "sakit", label: "Sakit (50%)", cls: "border-[#F1C232] bg-[#FFD966]/45 text-[#713F12]" },
+                { value: "izin", label: "Izin (30%)", cls: "border-[#999999] bg-[#CCCCCC]/60 text-[#0A1F4D]" },
+                { value: "alpa", label: "Alpa (0%)", cls: "border-[#CC0000] bg-[#E06666]/25 text-[#991B1B]" },
               ] as const
             ).map((opt) => (
               <button
                 key={opt.value}
                 type="button"
                 onClick={() => setManualStatus(opt.value)}
-                className={`rounded-2xl border-2 py-3 text-sm font-extrabold transition-all ${
+                className={`rounded-2xl border-2 py-3 px-2 text-xs sm:text-sm font-extrabold transition-all ${
                   manualStatus === opt.value
                     ? opt.cls
                     : "border-slate-200 bg-white text-slate-600 hover:bg-slate-50"
@@ -958,15 +1077,24 @@ export function AttendanceLiveDetail({
           ) : (
             <div>
               <label className="block text-xs font-bold text-[#0A1F4D] mb-1">
-                Keterangan / Alasan <span className="text-rose-500">*</span>
+                Keterangan / Alasan{" "}
+                {manualStatus !== "alpa" ? (
+                  <span className="text-rose-500">*</span>
+                ) : (
+                  <span className="text-slate-400 font-normal">(Opsional)</span>
+                )}
               </label>
               <textarea
                 rows={3}
                 maxLength={200}
-                required
+                required={manualStatus === "izin" || manualStatus === "sakit"}
                 value={manualNotes}
                 onChange={(e) => setManualNotes(e.target.value)}
-                placeholder="Alasan izin / keterangan sakit (maks. 200 karakter)..."
+                placeholder={
+                  manualStatus === "alpa"
+                    ? "Opsional: catatan tanpa keterangan..."
+                    : "Alasan izin / keterangan sakit (maks. 200 karakter)..."
+                }
                 className="w-full rounded-xl border border-slate-200 px-3.5 py-2 text-sm outline-none focus:border-[#3B82F6]"
               />
             </div>
@@ -1036,6 +1164,16 @@ export function AttendanceLiveDetail({
         code={code}
         url={publicUrl}
         onClose={() => setQrOpen(false)}
+      />
+
+      <ConfirmDialog
+        open={bulkAlpaConfirmOpen}
+        title="Tandai Semua Belum Absen sebagai Alpa?"
+        message={`Sebanyak ${summary.belumAbsenCount} peserta yang belum mengisi absensi pada sesi "${session.title}" akan ditandai sebagai Tanpa Keterangan / Alpa (bobot 0%). Aksi ini akan mempengaruhi perhitungan SP dan persentase kehadiran.`}
+        confirmLabel="Ya, Tandai Alpa Semua"
+        loading={markingBulkAlpa}
+        onConfirm={confirmBulkMarkAlpa}
+        onCancel={() => !markingBulkAlpa && setBulkAlpaConfirmOpen(false)}
       />
 
       <ConfirmDialog

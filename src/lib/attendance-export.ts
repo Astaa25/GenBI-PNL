@@ -1,6 +1,9 @@
 import ExcelJS from "exceljs";
 import {
+  ATTENDANCE_SPREADSHEET_COLORS,
   formatAttendanceTimeWib,
+  formatPercentId,
+  getAttendanceShortCode,
   type AttendanceSummary,
 } from "@/lib/attendance-utils";
 import type { CrossSessionMemberRecap } from "@/lib/cms/attendance-store";
@@ -108,9 +111,11 @@ function recordToRow(rec: AttendanceRecord, idx: number): Array<string | number>
       ? rec.isLate
         ? "Hadir (Terlambat)"
         : "Hadir"
-      : rec.status === "izin"
-        ? "Izin"
-        : "Sakit";
+      : rec.status === "sakit"
+        ? "Sakit"
+        : rec.status === "izin"
+          ? "Izin/Magang"
+          : "Tanpa Keterangan/Alpa";
 
   const noteParts: string[] = [];
   if (rec.notes) noteParts.push(rec.notes);
@@ -127,6 +132,28 @@ function recordToRow(rec: AttendanceRecord, idx: number): Array<string | number>
   ];
 }
 
+function buildCombinedAttendanceRows(
+  summary: AttendanceSummary
+): Array<Array<string | number>> {
+  const ordered = [
+    ...summary.hadirList,
+    ...summary.sakitList,
+    ...summary.izinList,
+    ...summary.alpaList,
+  ];
+  const baseRows = ordered.map((r, i) => recordToRow(r, i));
+  const pendingRows = summary.belumAbsenList.map((p, i) => [
+    ordered.length + i + 1,
+    p.fullName,
+    p.divisionName || "-",
+    p.roleTitle || "-",
+    "Belum Absen",
+    "-",
+    "-",
+  ]);
+  return [...baseRows, ...pendingRows];
+}
+
 export async function generateAttendanceExcelWorkbook(
   session: AttendanceSession,
   summary: AttendanceSummary
@@ -139,9 +166,9 @@ export async function generateAttendanceExcelWorkbook(
   const rekapSheet = workbook.addWorksheet("Rekap");
   const titleRow = rekapSheet.addRow([`REKAP ABSENSI: ${session.title}`]);
   titleRow.font = { bold: true, size: 13, color: { argb: "FF0A1F4D" } };
-  rekapSheet.mergeCells(1, 1, 1, 6);
+  rekapSheet.mergeCells(1, 1, 1, 7);
 
-  rekapSheet.addRow(["Kode Unik Sesi", session.code || session.slug || "-"]);
+  rekapSheet.addRow(["Kode Sesi / Agenda", session.agendaCode || session.code || session.slug || "-"]);
   rekapSheet.addRow(["Tanggal Kegiatan", formatDateId(session.eventDate)]);
   rekapSheet.addRow(["Lokasi", session.location || "-"]);
   rekapSheet.addRow([
@@ -152,20 +179,22 @@ export async function generateAttendanceExcelWorkbook(
   ]);
   rekapSheet.addRow(["Total Peserta Terdaftar", summary.totalParticipants]);
   rekapSheet.addRow([
-    "Hadir",
+    "Hadir (100%)",
     `${summary.hadirCount} (${summary.attendanceRatePercent}%)${summary.lateCount > 0 ? ` — ${summary.lateCount} terlambat` : ""}`,
   ]);
-  rekapSheet.addRow(["Izin", summary.izinCount]);
-  rekapSheet.addRow(["Sakit", summary.sakitCount]);
+  rekapSheet.addRow(["Sakit (50%)", summary.sakitCount]);
+  rekapSheet.addRow(["Izin/Magang (30%)", summary.izinCount]);
+  rekapSheet.addRow(["Tanpa Keterangan/Alpa (0%)", summary.alpaCount]);
   rekapSheet.addRow(["Belum Absen", summary.belumAbsenCount]);
   rekapSheet.addRow(["Waktu Ekspor (WIB)", `${formatDateTimeId(new Date().toISOString())} WIB`]);
   rekapSheet.addRow([]);
 
   const divHeader = rekapSheet.addRow([
     "Divisi",
-    "Hadir",
-    "Izin",
-    "Sakit",
+    "Hadir (H)",
+    "Sakit (S)",
+    "Izin (I)",
+    "Alpa (A)",
     "Belum Absen",
     "% Hadir",
   ]);
@@ -175,8 +204,9 @@ export async function generateAttendanceExcelWorkbook(
     rekapSheet.addRow([
       d.divisionName,
       d.hadir,
-      d.izin,
       d.sakit,
+      d.izin,
+      d.alpa,
       d.belumAbsen,
       `${d.ratePercent}%`,
     ]);
@@ -185,8 +215,9 @@ export async function generateAttendanceExcelWorkbook(
   rekapSheet.getColumn(2).width = 24;
   rekapSheet.getColumn(3).width = 14;
   rekapSheet.getColumn(4).width = 14;
-  rekapSheet.getColumn(5).width = 16;
+  rekapSheet.getColumn(5).width = 14;
   rekapSheet.getColumn(6).width = 16;
+  rekapSheet.getColumn(7).width = 16;
 
   // Sheet 2: Hadir
   const hadirSheet = workbook.addWorksheet("Hadir", {
@@ -197,16 +228,7 @@ export async function generateAttendanceExcelWorkbook(
     summary.hadirList.map((r, i) => recordToRow(r, i))
   );
 
-  // Sheet 3: Izin
-  const izinSheet = workbook.addWorksheet("Izin", {
-    views: [{ state: "frozen", ySplit: 1 }],
-  });
-  appendAttendanceRows(
-    izinSheet,
-    summary.izinList.map((r, i) => recordToRow(r, i))
-  );
-
-  // Sheet 4: Sakit
+  // Sheet 3: Sakit
   const sakitSheet = workbook.addWorksheet("Sakit", {
     views: [{ state: "frozen", ySplit: 1 }],
   });
@@ -215,7 +237,25 @@ export async function generateAttendanceExcelWorkbook(
     summary.sakitList.map((r, i) => recordToRow(r, i))
   );
 
-  // Sheet 5: Belum Absen
+  // Sheet 4: Izin
+  const izinSheet = workbook.addWorksheet("Izin", {
+    views: [{ state: "frozen", ySplit: 1 }],
+  });
+  appendAttendanceRows(
+    izinSheet,
+    summary.izinList.map((r, i) => recordToRow(r, i))
+  );
+
+  // Sheet 5: Alpa
+  const alpaSheet = workbook.addWorksheet("Alpa", {
+    views: [{ state: "frozen", ySplit: 1 }],
+  });
+  appendAttendanceRows(
+    alpaSheet,
+    summary.alpaList.map((r, i) => recordToRow(r, i))
+  );
+
+  // Sheet 6: Belum Absen
   const belumSheet = workbook.addWorksheet("Belum Absen", {
     views: [{ state: "frozen", ySplit: 1 }],
   });
@@ -232,27 +272,11 @@ export async function generateAttendanceExcelWorkbook(
     ])
   );
 
-  // Sheet 6: Semua Data (autofilter)
+  // Sheet 7: Semua Data (autofilter)
   const allSheet = workbook.addWorksheet("Semua Data", {
     views: [{ state: "frozen", ySplit: 1 }],
   });
-  const combinedRows: Array<Array<string | number>> = [
-    ...summary.hadirList.map((r, i) => recordToRow(r, i)),
-    ...summary.izinList.map((r, i) => recordToRow(r, summary.hadirList.length + i)),
-    ...summary.sakitList.map((r, i) =>
-      recordToRow(r, summary.hadirList.length + summary.izinList.length + i)
-    ),
-    ...summary.belumAbsenList.map((p, i) => [
-      summary.hadirList.length + summary.izinList.length + summary.sakitList.length + i + 1,
-      p.fullName,
-      p.divisionName || "-",
-      p.roleTitle || "-",
-      "Belum Absen",
-      "-",
-      "-",
-    ]),
-  ];
-  appendAttendanceRows(allSheet, combinedRows, true);
+  appendAttendanceRows(allSheet, buildCombinedAttendanceRows(summary), true);
 
   const rawBuffer = await workbook.xlsx.writeBuffer();
   return {
@@ -266,24 +290,7 @@ export function generateAttendanceCsv(
   summary: AttendanceSummary
 ): { csv: string; filename: string } {
   const lines = [ATTENDANCE_HEADERS.map(escapeCsvCell).join(",")];
-  const combined: Array<Array<string | number>> = [
-    ...summary.hadirList.map((r, i) => recordToRow(r, i)),
-    ...summary.izinList.map((r, i) => recordToRow(r, summary.hadirList.length + i)),
-    ...summary.sakitList.map((r, i) =>
-      recordToRow(r, summary.hadirList.length + summary.izinList.length + i)
-    ),
-    ...summary.belumAbsenList.map((p, i) => [
-      summary.hadirList.length + summary.izinList.length + summary.sakitList.length + i + 1,
-      p.fullName,
-      p.divisionName || "-",
-      p.roleTitle || "-",
-      "Belum Absen",
-      "-",
-      "-",
-    ]),
-  ];
-
-  for (const row of combined) {
+  for (const row of buildCombinedAttendanceRows(summary)) {
     lines.push(row.map(escapeCsvCell).join(","));
   }
 
@@ -301,89 +308,300 @@ export async function generateCrossSessionRecapExcel(
   workbook.creator = "GenBI Komisariat Politeknik Negeri Lhokseumawe";
   workbook.created = new Date();
 
-  const sheet = workbook.addWorksheet("Rekap Lintas Sesi", {
-    views: [{ state: "frozen", ySplit: 1 }],
+  const sheet = workbook.addWorksheet("Rekap Absensi Kehadiran", {
+    views: [{ state: "frozen", xSplit: 2, ySplit: 3 }],
   });
 
-  const headers = [
+  const thinBorder: Partial<ExcelJS.Borders> = {
+    top: { style: "thin", color: { argb: "FF334155" } },
+    bottom: { style: "thin", color: { argb: "FF334155" } },
+    left: { style: "thin", color: { argb: "FF334155" } },
+    right: { style: "thin", color: { argb: "FF334155" } },
+  };
+
+  const sessCount = sessions.length;
+  const firstSessCol = 3;
+  const lastSessCol = firstSessCol + Math.max(0, sessCount - 1);
+  const hCol = firstSessCol + sessCount;
+  const sCol = hCol + 1;
+  const iCol = hCol + 2;
+  const aCol = hCol + 3;
+  const totalCol = hCol + 4;
+  const nilaiCol = hCol + 5;
+  const warnCol = hCol + 6;
+  const pctCol = hCol + 7;
+
+  // Row 1: Group Headers
+  const r1: Array<string | number> = [
     "No",
-    "Nama",
-    "Divisi",
-    "Jabatan",
-    "Total Sesi",
-    "Hadir",
-    "Terlambat",
-    "Izin",
-    "Sakit",
-    "Belum Absen",
-    "% Kehadiran",
+    "Nama Lengkap",
+    ...sessions.map((_, idx) => (idx === 0 ? "Rekap Absensi Kehadiran" : "")),
+    "Keterangan",
+    "",
+    "",
+    "",
+    "Total",
+    "Nilai",
+    "Warning",
+    "Persentase",
   ];
-  const headerRow = sheet.addRow(headers);
-  styleHeaderRow(headerRow);
+  // Row 2: Dates
+  const r2: Array<string | number> = [
+    "",
+    "",
+    ...sessions.map((s) => formatDateId(s.eventDate).replace(/\s20\d{2}$/, "")),
+    "",
+    "",
+    "",
+    "",
+    "",
+    "",
+    "",
+    "",
+  ];
+  // Row 3: Agenda Codes & H/S/I/A
+  const r3: Array<string | number> = [
+    "",
+    "",
+    ...sessions.map((s, idx) => s.agendaCode || s.code || `S${idx + 1}`),
+    "H",
+    "S",
+    "I",
+    "A",
+    "",
+    "",
+    "",
+    "",
+  ];
+
+  const row1 = sheet.addRow(r1);
+  const row2 = sheet.addRow(r2);
+  const row3 = sheet.addRow(r3);
+  row1.height = 24;
+  row2.height = 20;
+  row3.height = 20;
+
+  sheet.mergeCells(1, 1, 3, 1);
+  sheet.mergeCells(1, 2, 3, 2);
+  if (sessCount > 1) {
+    sheet.mergeCells(1, firstSessCol, 1, lastSessCol);
+  }
+  sheet.mergeCells(1, hCol, 2, aCol);
+  sheet.mergeCells(1, totalCol, 3, totalCol);
+  sheet.mergeCells(1, nilaiCol, 3, nilaiCol);
+  sheet.mergeCells(1, warnCol, 3, warnCol);
+  sheet.mergeCells(1, pctCol, 3, pctCol);
+
+  for (let rr = 1; rr <= 3; rr++) {
+    const excelRow = sheet.getRow(rr);
+    for (let cc = 1; cc <= pctCol; cc++) {
+      const cell = excelRow.getCell(cc);
+      cell.font = { bold: true, size: 10, color: { argb: "FF0A1F4D" } };
+      cell.alignment = { vertical: "middle", horizontal: "center", wrapText: true };
+      cell.border = thinBorder;
+      cell.fill = {
+        type: "pattern",
+        pattern: "solid",
+        fgColor: {
+          argb:
+            rr === 2 && cc >= firstSessCol && cc <= lastSessCol
+              ? ATTENDANCE_SPREADSHEET_COLORS.headerSecondary.argb
+              : ATTENDANCE_SPREADSHEET_COLORS.headerPrimary.argb,
+        },
+      };
+    }
+  }
+
+  // Warna legend header pada H / S / I / A di baris 3
+  sheet.getRow(3).getCell(hCol).fill = {
+    type: "pattern",
+    pattern: "solid",
+    fgColor: { argb: ATTENDANCE_SPREADSHEET_COLORS.hadir.argb },
+  };
+  sheet.getRow(3).getCell(sCol).fill = {
+    type: "pattern",
+    pattern: "solid",
+    fgColor: { argb: ATTENDANCE_SPREADSHEET_COLORS.sakit.argb },
+  };
+  sheet.getRow(3).getCell(iCol).fill = {
+    type: "pattern",
+    pattern: "solid",
+    fgColor: { argb: ATTENDANCE_SPREADSHEET_COLORS.izin.argb },
+  };
+  sheet.getRow(3).getCell(aCol).fill = {
+    type: "pattern",
+    pattern: "solid",
+    fgColor: { argb: ATTENDANCE_SPREADSHEET_COLORS.alpa.argb },
+  };
+  sheet.getRow(3).getCell(aCol).font = {
+    bold: true,
+    size: 10,
+    color: { argb: "FFFFFFFF" },
+  };
 
   membersRecap.forEach((m, idx) => {
+    const sessionCodes = sessions.map((s) =>
+      getAttendanceShortCode(m.sessionStatuses[s.id] ?? "tidak_ada")
+    );
     const row = sheet.addRow([
       idx + 1,
       m.fullName,
-      m.divisionName,
-      m.roleTitle,
-      m.totalSessions,
+      ...sessionCodes,
       m.hadirCount,
-      m.lateCount,
-      m.izinCount,
       m.sakitCount,
-      m.belumCount,
-      `${m.attendanceRatePercent}%`,
+      m.izinCount,
+      m.alpaCount,
+      m.totalSessions,
+      m.weightedScore,
+      m.warningLevel,
+      formatPercentId(m.attendanceRatePercent),
     ]);
-    row.eachCell((cell, col) => {
+    row.height = 20;
+
+    for (let cc = 1; cc <= pctCol; cc++) {
+      const cell = row.getCell(cc);
+      cell.border = thinBorder;
       cell.alignment = {
         vertical: "middle",
-        horizontal: col >= 5 || col === 1 ? "center" : "left",
+        horizontal: cc === 2 ? "left" : "center",
       };
-      if (idx % 2 === 1) {
-        cell.fill = {
-          type: "pattern",
-          pattern: "solid",
-          fgColor: { argb: "FFF8FAFC" },
-        };
-      }
+      cell.font = { size: 10, color: { argb: "FF0A1F4D" } };
+    }
+
+    // Persentase < 70% -> tandai Nama pakai Kuning Stabilo (#FFFF00)
+    if (m.isLowAttendance) {
+      const nameCell = row.getCell(2);
+      nameCell.fill = {
+        type: "pattern",
+        pattern: "solid",
+        fgColor: { argb: ATTENDANCE_SPREADSHEET_COLORS.nameStabilo.argb },
+      };
+      nameCell.font = { bold: true, size: 10, color: { argb: "FF0A1F4D" } };
+    } else if (m.roleTitle.toLowerCase().includes("ketua") || m.roleTitle.toLowerCase().includes("sekretaris") || m.roleTitle.toLowerCase().includes("bendahara")) {
+      row.getCell(2).font = { bold: true, size: 10, color: { argb: "FF0A1F4D" } };
+    }
+
+    // Warna setiap sel sesi (H / S / I / A / Tidak ada) mengikuti PDF/Excel
+    sessions.forEach((s, sIdx) => {
+      const st = m.sessionStatuses[s.id] ?? "tidak_ada";
+      const token = ATTENDANCE_SPREADSHEET_COLORS[st];
+      const cell = row.getCell(firstSessCol + sIdx);
+      cell.fill = {
+        type: "pattern",
+        pattern: "solid",
+        fgColor: { argb: token.argb },
+      };
+      cell.font = {
+        bold: st === "alpa",
+        size: 10,
+        color: { argb: st === "alpa" ? "FFFFFFFF" : "FF0A1F4D" },
+      };
     });
+
+    // Kolom Keterangan H/S/I/A mengikuti warna PDF
+    row.getCell(hCol).fill = {
+      type: "pattern",
+      pattern: "solid",
+      fgColor: { argb: ATTENDANCE_SPREADSHEET_COLORS.hadir.argb },
+    };
+    row.getCell(sCol).fill = {
+      type: "pattern",
+      pattern: "solid",
+      fgColor: { argb: ATTENDANCE_SPREADSHEET_COLORS.sakit.argb },
+    };
+    row.getCell(iCol).fill = {
+      type: "pattern",
+      pattern: "solid",
+      fgColor: { argb: ATTENDANCE_SPREADSHEET_COLORS.izin.argb },
+    };
+    row.getCell(aCol).fill = {
+      type: "pattern",
+      pattern: "solid",
+      fgColor: { argb: ATTENDANCE_SPREADSHEET_COLORS.alpa.argb },
+    };
+    row.getCell(aCol).font = { bold: true, size: 10, color: { argb: "FFFFFFFF" } };
+
+    // Warning badge color
+    if (m.warningLevel !== "Aman") {
+      const wCell = row.getCell(warnCol);
+      wCell.fill = {
+        type: "pattern",
+        pattern: "solid",
+        fgColor: {
+          argb:
+            m.warningLevel === "SP 3"
+              ? "FFDC2626"
+              : m.warningLevel === "SP 2"
+                ? "FFE06666"
+                : "FFFFD966",
+        },
+      };
+      wCell.font = {
+        bold: true,
+        size: 10,
+        color: { argb: m.warningLevel === "SP 1" ? "FF713F12" : "FFFFFFFF" },
+      };
+    }
+
+    // Persentase >= 70% hijau pastel / < 70% oranye persik
+    const pctCell = row.getCell(pctCol);
+    pctCell.fill = {
+      type: "pattern",
+      pattern: "solid",
+      fgColor: {
+        argb: m.isLowAttendance
+          ? ATTENDANCE_SPREADSHEET_COLORS.pctLow.argb
+          : ATTENDANCE_SPREADSHEET_COLORS.pctPass.argb,
+      },
+    };
+    pctCell.font = { bold: true, size: 10, color: { argb: "FF0A1F4D" } };
   });
 
-  sheet.getColumn(1).width = 6;
-  sheet.getColumn(2).width = 30;
-  sheet.getColumn(3).width = 26;
-  sheet.getColumn(4).width = 24;
-  for (let c = 5; c <= 11; c++) sheet.getColumn(c).width = 14;
-  sheet.autoFilter = {
-    from: { row: 1, column: 1 },
-    to: { row: Math.max(1, membersRecap.length + 1), column: headers.length },
-  };
+  sheet.getColumn(1).width = 5;
+  sheet.getColumn(2).width = 36;
+  for (let c = firstSessCol; c <= lastSessCol; c++) sheet.getColumn(c).width = 9;
+  for (let c = hCol; c <= aCol; c++) sheet.getColumn(c).width = 6;
+  sheet.getColumn(totalCol).width = 8;
+  sheet.getColumn(nilaiCol).width = 8;
+  sheet.getColumn(warnCol).width = 11;
+  sheet.getColumn(pctCol).width = 13;
 
-  const sessionsSheet = workbook.addWorksheet("Daftar Sesi", {
+  // Sheet 2: Daftar Agenda, Warna & Aturan Penilaian
+  const sessionsSheet = workbook.addWorksheet("Agenda & Ketentuan", {
     views: [{ state: "frozen", ySplit: 1 }],
   });
-  const sHeader = sessionsSheet.addRow(["Kode", "Nama Kegiatan", "Tanggal", "Lokasi", "Status"]);
+  const sHeader = sessionsSheet.addRow(["Kode", "Tanggal", "Agenda / Judul", "Status"]);
   styleHeaderRow(sHeader);
   sessions.forEach((s) => {
     sessionsSheet.addRow([
-      s.code || s.slug || "-",
-      s.title,
+      s.agendaCode || s.code || s.slug || "-",
       formatDateId(s.eventDate),
-      s.location || "-",
-      s.status,
+      s.title,
+      s.status === "closed" ? "Selesai" : s.status === "published" ? "Dibuka" : "Draf",
     ]);
   });
-  sessionsSheet.getColumn(1).width = 16;
-  sessionsSheet.getColumn(2).width = 42;
-  sessionsSheet.getColumn(3).width = 20;
-  sessionsSheet.getColumn(4).width = 32;
-  sessionsSheet.getColumn(5).width = 14;
+  sessionsSheet.addRow([]);
+  sessionsSheet.addRow(["Aturan Penilaian", "Bobot"]);
+  sessionsSheet.addRow(["Hadir (H)", "100% (1,0)"]);
+  sessionsSheet.addRow(["Sakit (S)", "50% (0,5)"]);
+  sessionsSheet.addRow(["Izin/Magang (I)", "30% (0,3)"]);
+  sessionsSheet.addRow(["Tanpa Keterangan/Alpa (A)", "0% (0,0)"]);
+  sessionsSheet.addRow(["Warning SP", "2 Alpa = SP 1 | 4 Alpa = SP 2 | 6 Alpa = SP 3"]);
+  sessionsSheet.addRow(["Sorotan Nama", "Persentase < 70% ditandai Kuning Stabilo (#FFFF00)"]);
+  sessionsSheet.addRow([
+    "Hitam Gelap (#434343)",
+    "Tidak aktif pada batch tersebut (Batch 1 saja / Masuk mulai Batch 2)",
+  ]);
+
+  sessionsSheet.getColumn(1).width = 24;
+  sessionsSheet.getColumn(2).width = 22;
+  sessionsSheet.getColumn(3).width = 68;
+  sessionsSheet.getColumn(4).width = 14;
 
   const rawBuffer = await workbook.xlsx.writeBuffer();
   return {
     buffer: Buffer.from(rawBuffer),
-    filename: `Rekap Kehadiran Lintas Sesi - GenBI PNL.xlsx`,
+    filename: `Rekap Absensi Kehadiran - GenBI PNL.xlsx`,
   };
 }
 

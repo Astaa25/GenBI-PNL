@@ -46,6 +46,7 @@ import { QrCodeModal } from "@/components/admin/QrCodeModal";
 import { DateTimeWibField } from "@/components/ui/TimeInput24";
 
 interface SessionDraft {
+  agendaCode: string;
   title: string;
   description: string;
   eventDate: string;
@@ -72,6 +73,7 @@ function emptySessionDraft(): SessionDraft {
     timeZone: "Asia/Jakarta",
   }).format(new Date());
   return {
+    agendaCode: "",
     title: "",
     description: "",
     eventDate: todayWib,
@@ -237,6 +239,7 @@ export function AttendanceManager({
   function openEdit(session: AttendanceSession) {
     setEditingSession(session);
     setDraft({
+      agendaCode: session.agendaCode ?? "",
       title: session.title,
       description: session.description ?? "",
       eventDate: session.eventDate,
@@ -339,6 +342,7 @@ export function AttendanceManager({
         ...(modalMode === "edit" && editingSession
           ? { id: editingSession.id }
           : {}),
+        agendaCode: draft.agendaCode.trim().toUpperCase(),
         title: draft.title.trim(),
         description: draft.description.trim(),
         eventDate: draft.eventDate,
@@ -608,6 +612,11 @@ export function AttendanceManager({
                         ) : null}
                         {disp.label}
                       </span>
+                      {session.agendaCode && (
+                        <span className="rounded-full bg-[#6D9EEB]/25 border border-[#6D9EEB]/50 px-2.5 py-0.5 font-mono text-[11px] font-extrabold text-[#0A1F4D]">
+                          {session.agendaCode}
+                        </span>
+                      )}
                       {code && (
                         <span className="rounded-full bg-[#F1F5FB] px-2.5 py-0.5 font-mono text-[11px] font-bold text-[#0B4FA3]">
                           /{code}
@@ -646,26 +655,32 @@ export function AttendanceManager({
                   </div>
 
                   {sum && (
-                    <div className="grid grid-cols-4 gap-2 pt-1">
-                      <div className="rounded-2xl bg-emerald-50/90 border border-emerald-200/70 px-2.5 py-2 text-center">
-                        <p className="font-heading text-base font-extrabold text-emerald-700">
+                    <div className="grid grid-cols-5 gap-1.5 pt-1">
+                      <div className="rounded-2xl bg-[#93C47D]/30 border border-[#6AA84F]/40 px-2 py-2 text-center">
+                        <p className="font-heading text-base font-extrabold text-[#0A1F4D]">
                           {sum.hadirCount}
                         </p>
-                        <p className="text-[10px] font-bold text-emerald-800">Hadir</p>
+                        <p className="text-[10px] font-bold text-[#14532D]">Hadir</p>
                       </div>
-                      <div className="rounded-2xl bg-amber-50/90 border border-amber-200/70 px-2.5 py-2 text-center">
-                        <p className="font-heading text-base font-extrabold text-amber-700">
-                          {sum.izinCount}
-                        </p>
-                        <p className="text-[10px] font-bold text-amber-800">Izin</p>
-                      </div>
-                      <div className="rounded-2xl bg-rose-50/90 border border-rose-200/70 px-2.5 py-2 text-center">
-                        <p className="font-heading text-base font-extrabold text-rose-700">
+                      <div className="rounded-2xl bg-[#FFD966]/45 border border-[#F1C232]/50 px-2 py-2 text-center">
+                        <p className="font-heading text-base font-extrabold text-[#713F12]">
                           {sum.sakitCount}
                         </p>
-                        <p className="text-[10px] font-bold text-rose-800">Sakit</p>
+                        <p className="text-[10px] font-bold text-[#713F12]">Sakit</p>
                       </div>
-                      <div className="rounded-2xl bg-slate-100 border border-slate-200 px-2.5 py-2 text-center">
+                      <div className="rounded-2xl bg-[#CCCCCC]/55 border border-[#999999]/50 px-2 py-2 text-center">
+                        <p className="font-heading text-base font-extrabold text-slate-800">
+                          {sum.izinCount}
+                        </p>
+                        <p className="text-[10px] font-bold text-slate-700">Izin</p>
+                      </div>
+                      <div className="rounded-2xl bg-[#E06666]/25 border border-[#E06666]/50 px-2 py-2 text-center">
+                        <p className="font-heading text-base font-extrabold text-[#991B1B]">
+                          {sum.alpaCount}
+                        </p>
+                        <p className="text-[10px] font-bold text-[#991B1B]">Alpa</p>
+                      </div>
+                      <div className="rounded-2xl bg-slate-100 border border-slate-200 px-2 py-2 text-center">
                         <p className="font-heading text-base font-extrabold text-slate-700">
                           {sum.belumAbsenCount}
                         </p>
@@ -797,20 +812,40 @@ export function AttendanceManager({
       >
         <form onSubmit={saveSession} className="space-y-6">
           <div className="space-y-4">
-            <div>
-              <label className="block text-xs font-bold text-[#0A1F4D] mb-1">
-                Nama Kegiatan / Rapat <span className="text-rose-500">*</span>
-              </label>
-              <input
-                type="text"
-                required
-                value={draft.title}
-                onChange={(e) =>
-                  setDraft((d) => ({ ...d, title: e.target.value }))
-                }
-                placeholder="cth. Rapat Evaluasi Program Kerja GenBI PNL"
-                className="w-full rounded-xl border border-slate-200 px-3.5 py-2.5 text-sm outline-none focus:border-[#3B82F6]"
-              />
+            <div className="grid grid-cols-1 sm:grid-cols-12 gap-3">
+              <div className="sm:col-span-3">
+                <label className="block text-xs font-bold text-[#0A1F4D] mb-1">
+                  Kode Agenda
+                </label>
+                <input
+                  type="text"
+                  maxLength={16}
+                  value={draft.agendaCode}
+                  onChange={(e) =>
+                    setDraft((d) => ({
+                      ...d,
+                      agendaCode: e.target.value.toUpperCase(),
+                    }))
+                  }
+                  placeholder="cth. U8 / D6"
+                  className="w-full rounded-xl border border-slate-200 px-3.5 py-2.5 font-mono text-sm font-bold text-[#0A1F4D] outline-none focus:border-[#3B82F6]"
+                />
+              </div>
+              <div className="sm:col-span-9">
+                <label className="block text-xs font-bold text-[#0A1F4D] mb-1">
+                  Nama Kegiatan / Rapat <span className="text-rose-500">*</span>
+                </label>
+                <input
+                  type="text"
+                  required
+                  value={draft.title}
+                  onChange={(e) =>
+                    setDraft((d) => ({ ...d, title: e.target.value }))
+                  }
+                  placeholder="cth. Rapat Evaluasi Program Kerja GenBI PNL"
+                  className="w-full rounded-xl border border-slate-200 px-3.5 py-2.5 text-sm outline-none focus:border-[#3B82F6]"
+                />
+              </div>
             </div>
 
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">

@@ -1,4 +1,11 @@
-import type { CmsDatabase } from "@/lib/types";
+import type {
+  AttendanceParticipantItem,
+  AttendanceRecord,
+  AttendanceSession,
+  AttendanceStatus,
+  CmsDatabase,
+  Member,
+} from "@/lib/types";
 
 export const INITIAL_CMS_DATA: CmsDatabase = {
   settings: {
@@ -2469,144 +2476,282 @@ export const INITIAL_CMS_DATA: CmsDatabase = {
       createdAt: "2026-12-02T14:05:00+07:00",
     },
   ],
-  attendanceSessions: [
-    {
-      id: "att-seed-rakor-2026",
-      code: "ABSEN26PNL",
-      slug: "ABSEN26PNL",
-      title: "Rapat Koordinasi Bulanan & Evaluasi Program Kerja GenBI PNL",
-      description:
-        "Silakan pilih nama Anda dan tandai status kehadiran untuk rapat koordinasi komisariat.",
-      eventDate: "2026-12-04",
-      location: "Aula Gedung Utama Lt. 2, Politeknik Negeri Lhokseumawe",
-      opensAt: "2026-12-04T08:00:00+07:00",
-      closesAt: "2027-01-31T23:59:00+07:00",
-      lateAfter: "2026-12-31T20:00:00+07:00",
-      pinEnabled: false,
-      requireProof: false,
-      allowEdit: true,
-      participantSource: "active_members",
-      selectedDivisions: [],
-      activePeriod: "2025-2026",
-      status: "published",
-      publishedAt: "2026-12-04T07:50:00+07:00",
-      createdAt: "2026-12-04T07:45:00+07:00",
-      updatedAt: "2026-12-04T07:50:00+07:00",
-    },
-    {
-      id: "att-seed-rapat-nov-2026",
-      code: "RAPAT26NOV",
-      slug: "RAPAT26NOV",
-      title: "Briefing Persiapan Kuliah Umum Kebanksentralan 2026",
-      description: "Rapat teknis panitia dan seluruh pengurus komisariat.",
-      eventDate: "2026-11-28",
-      location: "Sekretariat GenBI Komisariat PNL",
-      opensAt: "2026-11-28T13:30:00+07:00",
-      closesAt: "2026-11-28T17:00:00+07:00",
-      lateAfter: "2026-11-28T14:15:00+07:00",
+  attendanceSessions: [],
+  attendanceRecords: [],
+};
+
+const SPREADSHEET_AGENDAS = [
+  {
+    agendaCode: "U1",
+    code: "GENBI26U1",
+    eventDate: "2026-06-24",
+    title: "Rapat Perdana dan Pemilihan Struktural",
+    hour: "09:00",
+    endHour: "12:00",
+  },
+  {
+    agendaCode: "U2",
+    code: "GENBI26U2",
+    eventDate: "2026-08-17",
+    title: "Upacara Perayaan HUT RI Ke 81",
+    hour: "09:00",
+    endHour: "12:00",
+  },
+  {
+    agendaCode: "U3",
+    code: "GENBI26U3",
+    eventDate: "2026-08-30",
+    title: "Rapat Kerja GenBI Komisariat PNL 2026",
+    hour: "09:00",
+    endHour: "12:00",
+  },
+  {
+    agendaCode: "D1",
+    code: "GENBI26D1",
+    eventDate: "2026-09-13",
+    title:
+      "Kegiatan One Minute With GenBI (Divisi Pendidikan + 2 Divisi Publikasi dan Dokumentasi)",
+    hour: "09:00",
+    endHour: "12:00",
+  },
+  {
+    agendaCode: "D2",
+    code: "GENBI26D2",
+    eventDate: "2026-09-26",
+    title:
+      "Kegiatan Explore with GenBI (Divisi Pendidikan + 2 Anggota Divisi Lain)",
+    hour: "09:00",
+    endHour: "12:00",
+  },
+  {
+    agendaCode: "U4",
+    code: "GENBI26U4",
+    eventDate: "2026-10-10",
+    title: "Capacity Building semua GenBI Komisariat Lhokseumawe",
+    hour: "09:00",
+    endHour: "12:00",
+  },
+  {
+    agendaCode: "D3",
+    code: "GENBI26D3",
+    eventDate: "2026-11-07",
+    title:
+      "Kegiatan GenBI EduPlay (Divisi Pendidikan + 3 Anggota Divisi Lain)",
+    hour: "09:00",
+    endHour: "12:00",
+  },
+  {
+    agendaCode: "U5",
+    code: "GENBI26U5",
+    eventDate: "2026-11-09",
+    title: "Rapat Pembentukan Panitia Kuliah Umum Kebanksentralan",
+    hour: "09:00",
+    endHour: "12:00",
+  },
+  {
+    agendaCode: "D4",
+    code: "GENBI26D4",
+    eventDate: "2026-11-19",
+    title:
+      "Kegiatan GenMarket (Divisi Kewirausahaan + 2 Divisi Publikasi dan Dokumentasi)",
+    hour: "09:00",
+    endHour: "12:00",
+  },
+  {
+    agendaCode: "D5",
+    code: "GENBI26D5",
+    eventDate: "2026-11-27",
+    title:
+      "Kegiatan Green School (Divisi Lingkungan Hidup + 2 Anggota Divisi Lain)",
+    hour: "09:00",
+    endHour: "12:00",
+  },
+  {
+    agendaCode: "U6",
+    code: "GENBI26U6",
+    eventDate: "2026-12-02",
+    title: "Kuliah Umum Kebanksentralan 2026",
+    hour: "09:00",
+    endHour: "12:00",
+  },
+  {
+    agendaCode: "U7",
+    code: "GENBI26U7",
+    eventDate: "2026-12-02",
+    title: "Rapat Evaluasi Kepengurusan GenBI Komisariat PNL",
+    hour: "14:00",
+    endHour: "17:00",
+  },
+] as const;
+
+type SheetStatusCode = "H" | "S" | "I" | "A" | null;
+const SPREADSHEET_MATRIX_ROWS: ReadonlyArray<
+  readonly [number, string, readonly SheetStatusCode[]]
+> = [
+  [1, "Bintang Ramadhan", ["H","H","H","H","H","H","H","H","H","I","H","H"]],
+  [2, "Zaki Habibi Akbar Gurandhi", ["H","H","H","I","I","H","H","H","H","I","H","H"]],
+  [3, "Abrar Astafaraiz", ["H","H","H","H","H","H","I","H","H","H","H","H"]],
+  [4, "Cut Thalia Adzikra", ["H","S","H","I","H","H","H","H","H","H","H","H"]],
+  [5, "Raisha Fathia", ["I","H","H","H","H","H","H","H",null,null,"H","H"]],
+  [6, "Adam Fahmi Aulia", ["H","H","H","S","H","H","H","H","H",null,"H","H"]],
+  [7, "Aisya Chintia", ["H","H","H","H","H","H","H","H",null,null,"H","H"]],
+  [8, "Alhadi Rafsanjani", ["H","H","H","H","H","H","H","H",null,"H","H","H"]],
+  [9, "Alya Zahra Thursyna", ["H","H","H","H","H","H","H","H","H","H","H",null]],
+  [10, "Ardiansyah Perdana", ["H","H","H","H","H","H","H","H","H","A","H","H"]],
+  [11, "Cut Audya Satifa", ["H","H","H","I","H","H","H","H",null,null,"H","H"]],
+  [12, "Gina Putri Nanyanti", ["H","H","H","H","H","H","H","H",null,null,"H","H"]],
+  [13, "Muthiah Rahma Pasaribu", ["H","A","I","H","H","H","H","H",null,null,"I",null]],
+  [14, "Mutyara Assyifa", ["H","I","H","H","H","H","H","H",null,null,"H","H"]],
+  [15, "Syifa Ramadhani Al-Fata", ["H","H","H","H","H","H","H","H",null,"H","H","H"]],
+  [16, "Ukirna", ["H","H","H",null,"H","H",null,"H","H",null,"H","H"]],
+  [17, "Aidilfansury", ["H","I","I",null,null,"H",null,"H","I",null,"I",null]],
+  [18, "Aulia Syahrul Mubarak", ["H","I","I",null,null,"H",null,"A","A",null,"I",null]],
+  [19, "Jidanur Rizki", ["H","I","H",null,null,"H","H","A","H",null,"H","H"]],
+  [20, "Muhammad Indra Kasyi", ["H","H","H",null,null,"H","H","H","H",null,"H","H"]],
+  [21, "Muhammad Shaqil Akeyla", ["H","I","H",null,null,"H","H","H","H",null,"H","H"]],
+  [22, "Nasywa Syahira", ["H","H","H",null,null,"H",null,"H","H",null,"H","H"]],
+  [23, "Rizkia Sabrina", ["H","H","H",null,"H","H",null,"H","H","H","H","H"]],
+  [24, "Sayyida Nafisa", ["H","A","I",null,null,"H",null,"H","I",null,"H","H"]],
+  [25, "Yulida Alvina", ["H","H","H",null,null,"I",null,"H","H",null,"H","H"]],
+  [26, "Syarifah Zahirah", ["H","H","H",null,"H","H",null,"H",null,"H","H","H"]],
+  [27, "Ahmad Syibran Malasy", ["H","I","H",null,null,"H","A","A",null,"A","A",null]],
+  [28, "Faiz Rusdy", ["H","H","H",null,null,"H",null,"H",null,"H","H","H"]],
+  [29, "Haniffatu Azqa", ["H","I","H",null,"H",null,null,null,null,null,null,null]],
+  [30, "Hiranyanargyana Bella Sahwahita", ["H","H","H",null,null,"I",null,"A",null,"I","I",null]],
+  [31, "Ilham Syahdienar", ["H","I","I",null,null,"H","H","H",null,"H","H","H"]],
+  [32, "M. Haris Azmi", ["H","I","H",null,null,"H",null,"H",null,"H","H","H"]],
+  [33, "Nasywa Nazzala Qisty", ["H","I","H",null,null,"H",null,"H",null,"H","H",null]],
+  [34, "Tania Ananda Sari", [null,null,null,null,null,"H",null,"H",null,"H","H","H"]],
+  [35, "Tiara Arunissa", ["H","H","H",null,null,"H","H","H",null,"H","I",null]],
+  [36, "Faiq Ghiffaril Auliansyah Simatupang", ["H","A","H",null,null,"H","A","H",null,null,"H","H"]],
+  [37, "Adinda Rifki Hidayati", ["H","I","H",null,null,"H",null,"H",null,null,"H","H"]],
+  [38, "April Yandi Pratama", ["H","I","I",null,null,"H",null,"H",null,null,"A",null]],
+  [39, "M. Amharul Azhan", ["H","H","H",null,"H","H",null,"H",null,null,"H","H"]],
+  [40, "Makfira Ramadhani", ["H","H","I",null,null,"H","H","H",null,null,"H","H"]],
+  [41, "Muhammad Aufar", ["A","A","H",null,null,"H",null,"H",null,null,"H",null]],
+  [42, "Nafisya Husna", ["H","A","I",null,null,"H",null,"H",null,null,"H","H"]],
+  [43, "Salsabila Putroe Ripasha", ["H","H","H",null,null,"H",null,"A",null,null,"S",null]],
+  [44, "Siti Munziratuljannah", ["H","H","H",null,null,"H",null,"H",null,"I","H","H"]],
+  [45, "Tania Humaira", ["H","A","I",null,null,"H",null,"H",null,null,"H","H"]],
+  [46, "Tasya Salsabila Kisra", ["H","H","H",null,"H","H",null,"H",null,"S","H","H"]],
+  [47, "Abadan Syakira", ["H","H","H",null,null,"H","H","H",null,null,"H","H"]],
+  [48, "Firdhila Ananda Syahputri", ["H","H","H","H",null,"H","H","H",null,null,"H","H"]],
+  [49, "Ikhsan Salsabily", ["H","H","H",null,null,"H","H","H",null,null,"H","H"]],
+  [50, "Livia Safirani", ["H","I","I",null,null,"H",null,"H",null,null,"I",null]],
+  [51, "Muhammad Faiz Al Rayyan", ["H","A","H",null,null,"H",null,"H","H",null,"H","H"]],
+  [52, "Muhammad Ramzi", ["H","H","H","H",null,"H",null,"H","H","H","H","H"]],
+  [53, "Najwa Ul Fikri", ["A","A","H",null,null,"H",null,"H",null,null,"H","H"]],
+  [54, "Nasywa Fitria Nasution", ["H","H","H",null,"H","H",null,"H",null,null,"H","H"]],
+  [55, "Natasya Azkia", ["H","A","I","H",null,"H",null,"H",null,null,"I",null]],
+  [56, "Nikmal Wakil Aizza", ["H","H","H",null,"H","H",null,"H",null,"H","H","H"]],
+];
+
+function mapSheetCodeToStatus(code: Exclude<SheetStatusCode, null>): AttendanceStatus {
+  switch (code) {
+    case "H":
+      return "hadir";
+    case "S":
+      return "sakit";
+    case "I":
+      return "izin";
+    case "A":
+      return "alpa";
+  }
+}
+
+function buildSpreadsheetAttendanceSeed(members: Member[]): {
+  sessions: AttendanceSession[];
+  records: AttendanceRecord[];
+} {
+  const memberByName = new Map(
+    members
+      .filter((m) => m.cohortPeriod === "2025-2026")
+      .map((m) => [m.fullName.trim().toLowerCase(), m])
+  );
+
+  const sessions: AttendanceSession[] = [];
+  const records: AttendanceRecord[] = [];
+
+  SPREADSHEET_AGENDAS.forEach((agenda, colIdx) => {
+    const sessId = `att-sheet-${agenda.agendaCode.toLowerCase()}`;
+    const startIso = `${agenda.eventDate}T${agenda.hour}:00+07:00`;
+    const endIso = `${agenda.eventDate}T${agenda.endHour}:00+07:00`;
+    const manualParticipants: AttendanceParticipantItem[] = [];
+
+    for (const [rowNo, name, statuses] of SPREADSHEET_MATRIX_ROWS) {
+      const codeChar = statuses[colIdx];
+      if (!codeChar) continue;
+      const member = memberByName.get(name.trim().toLowerCase());
+      if (!member) continue;
+
+      const participantKey = `member:${member.id}`;
+      manualParticipants.push({
+        participantKey,
+        memberId: member.id,
+        fullName: member.fullName,
+        divisionName: member.divisionName,
+        roleTitle: member.roleTitle,
+        sortOrder: rowNo,
+      });
+
+      const status = mapSheetCodeToStatus(codeChar);
+      const notes =
+        status === "sakit"
+          ? "Sakit"
+          : status === "izin"
+            ? "Izin/Magang"
+            : status === "alpa"
+              ? "Tanpa Keterangan/Alpa"
+              : "";
+
+      records.push({
+        id: `arec-sheet-${agenda.agendaCode.toLowerCase()}-${member.id}`,
+        sessionId: sessId,
+        memberId: member.id,
+        participantKey,
+        participantName: member.fullName,
+        divisionName: member.divisionName,
+        roleTitle: member.roleTitle,
+        status,
+        notes,
+        isLate: false,
+        editedByAdmin: false,
+        createdAt: startIso,
+        updatedAt: startIso,
+      });
+    }
+
+    sessions.push({
+      id: sessId,
+      code: agenda.code,
+      agendaCode: agenda.agendaCode,
+      slug: agenda.code,
+      title: agenda.title,
+      description: agenda.agendaCode.startsWith("D")
+        ? `Kegiatan Divisi • Kode ${agenda.agendaCode}`
+        : `Kegiatan Umum • Kode ${agenda.agendaCode}`,
+      eventDate: agenda.eventDate,
+      location: "Politeknik Negeri Lhokseumawe",
+      opensAt: startIso,
+      closesAt: endIso,
       pinEnabled: false,
       requireProof: false,
       allowEdit: false,
-      participantSource: "active_members",
+      participantSource: "manual",
       selectedDivisions: [],
       activePeriod: "2025-2026",
       status: "closed",
-      publishedAt: "2026-11-28T13:00:00+07:00",
-      createdAt: "2026-11-28T12:45:00+07:00",
-      updatedAt: "2026-11-28T17:00:00+07:00",
-    },
-  ],
-  attendanceRecords: [
-    {
-      id: "arec-seed-1",
-      sessionId: "att-seed-rakor-2026",
-      memberId: "mem-1",
-      participantKey: "member:mem-1",
-      participantName: "Bintang Ramadhan",
-      divisionName: "Badan Pengurus Harian",
-      roleTitle: "Ketua Umum GenBI PNL",
-      status: "hadir",
-      notes: "",
-      isLate: false,
-      editedByAdmin: false,
-      createdAt: "2026-12-04T08:05:00+07:00",
-      updatedAt: "2026-12-04T08:05:00+07:00",
-    },
-    {
-      id: "arec-seed-2",
-      sessionId: "att-seed-rakor-2026",
-      memberId: "mem-2",
-      participantKey: "member:mem-2",
-      participantName: "Zaki Habibi Akbar Gurandhi",
-      divisionName: "Badan Pengurus Harian",
-      roleTitle: "Wakil Ketua Umum GenBI PNL",
-      status: "hadir",
-      notes: "",
-      isLate: false,
-      editedByAdmin: false,
-      createdAt: "2026-12-04T08:07:00+07:00",
-      updatedAt: "2026-12-04T08:07:00+07:00",
-    },
-    {
-      id: "arec-seed-3",
-      sessionId: "att-seed-rakor-2026",
-      memberId: "mem-5",
-      participantKey: "member:mem-5",
-      participantName: "Raisha Fathia",
-      divisionName: "Divisi Pendidikan",
-      roleTitle: "Ketua Divisi Pendidikan",
-      status: "izin",
-      notes: "Sedang mengikuti praktikum laboratorium terjadwal",
-      isLate: false,
-      editedByAdmin: false,
-      createdAt: "2026-12-04T08:12:00+07:00",
-      updatedAt: "2026-12-04T08:12:00+07:00",
-    },
-    {
-      id: "arec-seed-4",
-      sessionId: "att-seed-rakor-2026",
-      memberId: "mem-6",
-      participantKey: "member:mem-6",
-      participantName: "Adam Fahmi Aulia",
-      divisionName: "Divisi Pendidikan",
-      roleTitle: "Anggota Divisi Pendidikan",
-      status: "sakit",
-      notes: "Demam dan istirahat di rumah",
-      isLate: false,
-      editedByAdmin: false,
-      createdAt: "2026-12-04T08:18:00+07:00",
-      updatedAt: "2026-12-04T08:18:00+07:00",
-    },
-    {
-      id: "arec-seed-5",
-      sessionId: "att-seed-rapat-nov-2026",
-      memberId: "mem-1",
-      participantKey: "member:mem-1",
-      participantName: "Bintang Ramadhan",
-      divisionName: "Badan Pengurus Harian",
-      roleTitle: "Ketua Umum GenBI PNL",
-      status: "hadir",
-      notes: "",
-      isLate: false,
-      editedByAdmin: false,
-      createdAt: "2026-11-28T13:40:00+07:00",
-      updatedAt: "2026-11-28T13:40:00+07:00",
-    },
-    {
-      id: "arec-seed-6",
-      sessionId: "att-seed-rapat-nov-2026",
-      memberId: "mem-3",
-      participantKey: "member:mem-3",
-      participantName: "Abrar Astafaraiz",
-      divisionName: "Badan Pengurus Harian",
-      roleTitle: "Sekretaris Umum GenBI PNL",
-      status: "hadir",
-      notes: "",
-      isLate: true,
-      editedByAdmin: false,
-      createdAt: "2026-11-28T14:22:00+07:00",
-      updatedAt: "2026-11-28T14:22:00+07:00",
-    },
-  ],
-};
+      manualParticipants,
+      publishedAt: startIso,
+      createdAt: startIso,
+      updatedAt: endIso,
+    });
+  });
+
+  return { sessions, records };
+}
+
+const SPREADSHEET_SEED = buildSpreadsheetAttendanceSeed(INITIAL_CMS_DATA.members);
+INITIAL_CMS_DATA.attendanceSessions = SPREADSHEET_SEED.sessions;
+INITIAL_CMS_DATA.attendanceRecords = SPREADSHEET_SEED.records;
 

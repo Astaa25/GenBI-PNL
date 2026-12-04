@@ -282,6 +282,7 @@ export const attendanceManualParticipantSchema = z.object({
 export const adminAttendanceSaveSchema = z
   .object({
     id: z.string().optional(),
+    agendaCode: z.string().trim().max(16).optional().default(""),
     title: z.string().trim().min(3, "Nama kegiatan minimal 3 karakter").max(200),
     description: z.string().max(2000).optional().default(""),
     eventDate: z
@@ -341,7 +342,7 @@ export const adminAttendanceManualRecordSchema = z
   .object({
     sessionId: z.string().min(1, "ID sesi wajib disertakan"),
     participantKey: z.string().min(1, "Peserta wajib dipilih"),
-    status: z.enum(["hadir", "izin", "sakit"]),
+    status: z.enum(["hadir", "sakit", "izin", "alpa"]),
     notes: z.string().max(200, "Keterangan maksimal 200 karakter").optional().default(""),
     isLate: z.boolean().optional().default(false),
   })
@@ -353,6 +354,10 @@ export const adminAttendanceManualRecordSchema = z
       });
     }
   });
+
+export const adminAttendanceBulkAlpaSchema = z.object({
+  sessionId: z.string().min(1, "ID sesi wajib disertakan"),
+});
 
 export const publicAttendanceSubmitSchema = z
   .object({

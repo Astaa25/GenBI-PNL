@@ -782,8 +782,6 @@ declare
   v_vote_id uuid;
   v_resp_id uuid;
   v_mem record;
-  v_sess_open_id uuid;
-  v_sess_closed_id uuid;
 begin
   -- 1. VOTING CONTOH (VOTE26PNL1)
   if to_regclass('public.votes') is not null then
@@ -874,121 +872,179 @@ begin
     end if;
   end if;
 
-  -- 2. ABSENSI CEPAT CONTOH (ABSEN26PNL & RAPAT26NOV)
+  -- 2. ABSENSI REKAP SPREADSHEET (12 Sesi: U1..U7 & D1..D5, Status H/S/I/A)
   if to_regclass('public.attendance_sessions') is not null then
-    select id into v_sess_open_id from public.attendance_sessions where code = 'ABSEN26PNL' limit 1;
-    if v_sess_open_id is null then
-      insert into public.attendance_sessions (
-        code, slug, title, description, event_date, location,
-        opens_at, closes_at, late_after, pin_enabled, require_proof,
-        allow_edit, participant_source, active_period, status, published_at
-      ) values (
-        'ABSEN26PNL',
-        'ABSEN26PNL',
-        'Rapat Koordinasi Bulanan & Evaluasi Program Kerja GenBI PNL',
-        'Silakan pilih nama Anda dan tandai status kehadiran untuk rapat koordinasi komisariat.',
-        '2026-12-04',
-        'Aula Gedung Utama Lt. 2, Politeknik Negeri Lhokseumawe',
-        '2026-12-04T08:00:00+07:00',
-        '2027-01-31T23:59:00+07:00',
-        '2026-12-31T20:00:00+07:00',
-        false,
-        false,
-        true,
-        'active_members',
-        '2025-2026',
-        'published',
-        '2026-12-04T07:50:00+07:00'
-      )
-      returning id into v_sess_open_id;
-    end if;
+    -- Bersihkan contoh dummy lama agar Rekap Lintas Sesi cocok 100% dengan spreadsheet
+    delete from public.attendance_sessions where code in ('ABSEN26PNL', 'RAPAT26NOV');
 
-    select id into v_sess_closed_id from public.attendance_sessions where code = 'RAPAT26NOV' limit 1;
-    if v_sess_closed_id is null then
-      insert into public.attendance_sessions (
-        code, slug, title, description, event_date, location,
-        opens_at, closes_at, late_after, pin_enabled, require_proof,
-        allow_edit, participant_source, active_period, status, published_at
-      ) values (
-        'RAPAT26NOV',
-        'RAPAT26NOV',
-        'Briefing Persiapan Kuliah Umum Kebanksentralan 2026',
-        'Rapat teknis panitia dan seluruh pengurus komisariat.',
-        '2026-11-28',
-        'Sekretariat GenBI Komisariat PNL',
-        '2026-11-28T13:30:00+07:00',
-        '2026-11-28T17:00:00+07:00',
-        '2026-11-28T14:15:00+07:00',
-        false,
-        false,
-        false,
-        'active_members',
-        '2025-2026',
-        'closed',
-        '2026-11-28T13:00:00+07:00'
-      )
-      returning id into v_sess_closed_id;
-    end if;
+    drop table if exists pg_temp._tmp_sheet_agendas;
+    create temp table _tmp_sheet_agendas (
+      idx int, agenda_code text, sess_code text, event_date date, title text, start_ts timestamptz, end_ts timestamptz
+    ) on commit drop;
 
-    for v_mem in
-      select id, full_name, division_name, role_title
-      from public.members
-      where full_name in ('Bintang Ramadhan', 'Zaki Habibi Akbar Gurandhi', 'Raisha Fathia', 'Adam Fahmi Aulia')
-        and cohort_period = '2025-2026'
-    loop
-      insert into public.attendance_records (
-        session_id, member_id, participant_key, participant_name, division_name, role_title,
-        status, notes, is_late, edited_by_admin, created_at, updated_at
-      ) values (
-        v_sess_open_id,
-        v_mem.id,
-        'member:' || v_mem.id::text,
-        v_mem.full_name,
-        v_mem.division_name,
-        v_mem.role_title,
-        case
-          when v_mem.full_name = 'Raisha Fathia' then 'izin'
-          when v_mem.full_name = 'Adam Fahmi Aulia' then 'sakit'
-          else 'hadir'
-        end,
-        case
-          when v_mem.full_name = 'Raisha Fathia' then 'Sedang mengikuti praktikum laboratorium terjadwal'
-          when v_mem.full_name = 'Adam Fahmi Aulia' then 'Demam dan istirahat di rumah'
-          else ''
-        end,
-        false,
-        false,
-        '2026-12-04T08:10:00+07:00',
-        '2026-12-04T08:10:00+07:00'
-      )
-      on conflict (session_id, participant_key) do nothing;
-    end loop;
+    insert into _tmp_sheet_agendas (idx, agenda_code, sess_code, event_date, title, start_ts, end_ts) values
+      (1, 'U1', 'GENBI26U1', '2026-06-24', 'Rapat Perdana dan Pemilihan Struktural', '2026-06-24T09:00:00+07:00', '2026-06-24T12:00:00+07:00'),
+      (2, 'U2', 'GENBI26U2', '2026-08-17', 'Upacara Perayaan HUT RI Ke 81', '2026-08-17T09:00:00+07:00', '2026-08-17T12:00:00+07:00'),
+      (3, 'U3', 'GENBI26U3', '2026-08-30', 'Rapat Kerja GenBI Komisariat PNL 2026', '2026-08-30T09:00:00+07:00', '2026-08-30T12:00:00+07:00'),
+      (4, 'D1', 'GENBI26D1', '2026-09-13', 'Kegiatan One Minute With GenBI (Divisi Pendidikan + 2 Divisi Publikasi dan Dokumentasi)', '2026-09-13T09:00:00+07:00', '2026-09-13T12:00:00+07:00'),
+      (5, 'D2', 'GENBI26D2', '2026-09-26', 'Kegiatan Explore with GenBI (Divisi Pendidikan + 2 Anggota Divisi Lain)', '2026-09-26T09:00:00+07:00', '2026-09-26T12:00:00+07:00'),
+      (6, 'U4', 'GENBI26U4', '2026-10-10', 'Capacity Building semua GenBI Komisariat Lhokseumawe', '2026-10-10T09:00:00+07:00', '2026-10-10T12:00:00+07:00'),
+      (7, 'D3', 'GENBI26D3', '2026-11-07', 'Kegiatan GenBI EduPlay (Divisi Pendidikan + 3 Anggota Divisi Lain)', '2026-11-07T09:00:00+07:00', '2026-11-07T12:00:00+07:00'),
+      (8, 'U5', 'GENBI26U5', '2026-11-09', 'Rapat Pembentukan Panitia Kuliah Umum Kebanksentralan', '2026-11-09T09:00:00+07:00', '2026-11-09T12:00:00+07:00'),
+      (9, 'D4', 'GENBI26D4', '2026-11-19', 'Kegiatan GenMarket (Divisi Kewirausahaan + 2 Divisi Publikasi dan Dokumentasi)', '2026-11-19T09:00:00+07:00', '2026-11-19T12:00:00+07:00'),
+      (10, 'D5', 'GENBI26D5', '2026-11-27', 'Kegiatan Green School (Divisi Lingkungan Hidup + 2 Anggota Divisi Lain)', '2026-11-27T09:00:00+07:00', '2026-11-27T12:00:00+07:00'),
+      (11, 'U6', 'GENBI26U6', '2026-12-02', 'Kuliah Umum Kebanksentralan 2026', '2026-12-02T09:00:00+07:00', '2026-12-02T12:00:00+07:00'),
+      (12, 'U7', 'GENBI26U7', '2026-12-02', 'Rapat Evaluasi Kepengurusan GenBI Komisariat PNL', '2026-12-02T14:00:00+07:00', '2026-12-02T17:00:00+07:00');
 
-    for v_mem in
-      select id, full_name, division_name, role_title
-      from public.members
-      where full_name in ('Bintang Ramadhan', 'Abrar Astafaraiz')
-        and cohort_period = '2025-2026'
-    loop
-      insert into public.attendance_records (
-        session_id, member_id, participant_key, participant_name, division_name, role_title,
-        status, notes, is_late, edited_by_admin, created_at, updated_at
-      ) values (
-        v_sess_closed_id,
-        v_mem.id,
-        'member:' || v_mem.id::text,
-        v_mem.full_name,
-        v_mem.division_name,
-        v_mem.role_title,
-        'hadir',
-        '',
-        (v_mem.full_name = 'Abrar Astafaraiz'),
-        false,
-        case when v_mem.full_name = 'Abrar Astafaraiz' then '2026-11-28T14:22:00+07:00'::timestamptz else '2026-11-28T13:40:00+07:00'::timestamptz end,
-        case when v_mem.full_name = 'Abrar Astafaraiz' then '2026-11-28T14:22:00+07:00'::timestamptz else '2026-11-28T13:40:00+07:00'::timestamptz end
-      )
-      on conflict (session_id, participant_key) do nothing;
-    end loop;
+    drop table if exists pg_temp._tmp_sheet_rows;
+    create temp table _tmp_sheet_rows (
+      row_no int, full_name text, statuses text[]
+    ) on commit drop;
+
+    insert into _tmp_sheet_rows (row_no, full_name, statuses) values
+      (1, 'Bintang Ramadhan', array['H','H','H','H','H','H','H','H','H','I','H','H']::text[]),
+      (2, 'Zaki Habibi Akbar Gurandhi', array['H','H','H','I','I','H','H','H','H','I','H','H']::text[]),
+      (3, 'Abrar Astafaraiz', array['H','H','H','H','H','H','I','H','H','H','H','H']::text[]),
+      (4, 'Cut Thalia Adzikra', array['H','S','H','I','H','H','H','H','H','H','H','H']::text[]),
+      (5, 'Raisha Fathia', array['I','H','H','H','H','H','H','H',null,null,'H','H']::text[]),
+      (6, 'Adam Fahmi Aulia', array['H','H','H','S','H','H','H','H','H',null,'H','H']::text[]),
+      (7, 'Aisya Chintia', array['H','H','H','H','H','H','H','H',null,null,'H','H']::text[]),
+      (8, 'Alhadi Rafsanjani', array['H','H','H','H','H','H','H','H',null,'H','H','H']::text[]),
+      (9, 'Alya Zahra Thursyna', array['H','H','H','H','H','H','H','H','H','H','H',null]::text[]),
+      (10, 'Ardiansyah Perdana', array['H','H','H','H','H','H','H','H','H','A','H','H']::text[]),
+      (11, 'Cut Audya Satifa', array['H','H','H','I','H','H','H','H',null,null,'H','H']::text[]),
+      (12, 'Gina Putri Nanyanti', array['H','H','H','H','H','H','H','H',null,null,'H','H']::text[]),
+      (13, 'Muthiah Rahma Pasaribu', array['H','A','I','H','H','H','H','H',null,null,'I',null]::text[]),
+      (14, 'Mutyara Assyifa', array['H','I','H','H','H','H','H','H',null,null,'H','H']::text[]),
+      (15, 'Syifa Ramadhani Al-Fata', array['H','H','H','H','H','H','H','H',null,'H','H','H']::text[]),
+      (16, 'Ukirna', array['H','H','H',null,'H','H',null,'H','H',null,'H','H']::text[]),
+      (17, 'Aidilfansury', array['H','I','I',null,null,'H',null,'H','I',null,'I',null]::text[]),
+      (18, 'Aulia Syahrul Mubarak', array['H','I','I',null,null,'H',null,'A','A',null,'I',null]::text[]),
+      (19, 'Jidanur Rizki', array['H','I','H',null,null,'H','H','A','H',null,'H','H']::text[]),
+      (20, 'Muhammad Indra Kasyi', array['H','H','H',null,null,'H','H','H','H',null,'H','H']::text[]),
+      (21, 'Muhammad Shaqil Akeyla', array['H','I','H',null,null,'H','H','H','H',null,'H','H']::text[]),
+      (22, 'Nasywa Syahira', array['H','H','H',null,null,'H',null,'H','H',null,'H','H']::text[]),
+      (23, 'Rizkia Sabrina', array['H','H','H',null,'H','H',null,'H','H','H','H','H']::text[]),
+      (24, 'Sayyida Nafisa', array['H','A','I',null,null,'H',null,'H','I',null,'H','H']::text[]),
+      (25, 'Yulida Alvina', array['H','H','H',null,null,'I',null,'H','H',null,'H','H']::text[]),
+      (26, 'Syarifah Zahirah', array['H','H','H',null,'H','H',null,'H',null,'H','H','H']::text[]),
+      (27, 'Ahmad Syibran Malasy', array['H','I','H',null,null,'H','A','A',null,'A','A',null]::text[]),
+      (28, 'Faiz Rusdy', array['H','H','H',null,null,'H',null,'H',null,'H','H','H']::text[]),
+      (29, 'Haniffatu Azqa', array['H','I','H',null,'H',null,null,null,null,null,null,null]::text[]),
+      (30, 'Hiranyanargyana Bella Sahwahita', array['H','H','H',null,null,'I',null,'A',null,'I','I',null]::text[]),
+      (31, 'Ilham Syahdienar', array['H','I','I',null,null,'H','H','H',null,'H','H','H']::text[]),
+      (32, 'M. Haris Azmi', array['H','I','H',null,null,'H',null,'H',null,'H','H','H']::text[]),
+      (33, 'Nasywa Nazzala Qisty', array['H','I','H',null,null,'H',null,'H',null,'H','H',null]::text[]),
+      (34, 'Tania Ananda Sari', array[null,null,null,null,null,'H',null,'H',null,'H','H','H']::text[]),
+      (35, 'Tiara Arunissa', array['H','H','H',null,null,'H','H','H',null,'H','I',null]::text[]),
+      (36, 'Faiq Ghiffaril Auliansyah Simatupang', array['H','A','H',null,null,'H','A','H',null,null,'H','H']::text[]),
+      (37, 'Adinda Rifki Hidayati', array['H','I','H',null,null,'H',null,'H',null,null,'H','H']::text[]),
+      (38, 'April Yandi Pratama', array['H','I','I',null,null,'H',null,'H',null,null,'A',null]::text[]),
+      (39, 'M. Amharul Azhan', array['H','H','H',null,'H','H',null,'H',null,null,'H','H']::text[]),
+      (40, 'Makfira Ramadhani', array['H','H','I',null,null,'H','H','H',null,null,'H','H']::text[]),
+      (41, 'Muhammad Aufar', array['A','A','H',null,null,'H',null,'H',null,null,'H',null]::text[]),
+      (42, 'Nafisya Husna', array['H','A','I',null,null,'H',null,'H',null,null,'H','H']::text[]),
+      (43, 'Salsabila Putroe Ripasha', array['H','H','H',null,null,'H',null,'A',null,null,'S',null]::text[]),
+      (44, 'Siti Munziratuljannah', array['H','H','H',null,null,'H',null,'H',null,'I','H','H']::text[]),
+      (45, 'Tania Humaira', array['H','A','I',null,null,'H',null,'H',null,null,'H','H']::text[]),
+      (46, 'Tasya Salsabila Kisra', array['H','H','H',null,'H','H',null,'H',null,'S','H','H']::text[]),
+      (47, 'Abadan Syakira', array['H','H','H',null,null,'H','H','H',null,null,'H','H']::text[]),
+      (48, 'Firdhila Ananda Syahputri', array['H','H','H','H',null,'H','H','H',null,null,'H','H']::text[]),
+      (49, 'Ikhsan Salsabily', array['H','H','H',null,null,'H','H','H',null,null,'H','H']::text[]),
+      (50, 'Livia Safirani', array['H','I','I',null,null,'H',null,'H',null,null,'I',null]::text[]),
+      (51, 'Muhammad Faiz Al Rayyan', array['H','A','H',null,null,'H',null,'H','H',null,'H','H']::text[]),
+      (52, 'Muhammad Ramzi', array['H','H','H','H',null,'H',null,'H','H','H','H','H']::text[]),
+      (53, 'Najwa Ul Fikri', array['A','A','H',null,null,'H',null,'H',null,null,'H','H']::text[]),
+      (54, 'Nasywa Fitria Nasution', array['H','H','H',null,'H','H',null,'H',null,null,'H','H']::text[]),
+      (55, 'Natasya Azkia', array['H','A','I','H',null,'H',null,'H',null,null,'I',null]::text[]),
+      (56, 'Nikmal Wakil Aizza', array['H','H','H',null,'H','H',null,'H',null,'H','H','H']::text[]);
+
+    declare
+      v_ag record;
+      v_sess_id uuid;
+      v_part_id uuid;
+      v_row record;
+      v_code_char text;
+      v_mapped_status text;
+    begin
+      for v_ag in select * from _tmp_sheet_agendas order by idx loop
+        select id into v_sess_id from public.attendance_sessions where code = v_ag.sess_code limit 1;
+        if v_sess_id is null then
+          insert into public.attendance_sessions (
+            code, agenda_code, slug, title, description, event_date, location,
+            opens_at, closes_at, late_after, pin_enabled, require_proof,
+            allow_edit, participant_source, active_period, status, published_at, created_at, updated_at
+          ) values (
+            v_ag.sess_code, v_ag.agenda_code, v_ag.sess_code, v_ag.title,
+            case when v_ag.agenda_code like 'D%' then 'Kegiatan Divisi • Kode ' || v_ag.agenda_code else 'Kegiatan Umum • Kode ' || v_ag.agenda_code end,
+            v_ag.event_date, 'Politeknik Negeri Lhokseumawe',
+            v_ag.start_ts, v_ag.end_ts, null, false, false,
+            false, 'manual', '2025-2026', 'closed', v_ag.start_ts, v_ag.start_ts, v_ag.end_ts
+          ) returning id into v_sess_id;
+        else
+          update public.attendance_sessions set
+            agenda_code = v_ag.agenda_code,
+            title = v_ag.title,
+            event_date = v_ag.event_date,
+            participant_source = 'manual',
+            status = 'closed'
+          where id = v_sess_id;
+        end if;
+
+        for v_row in
+          select distinct on (r.row_no)
+            r.row_no, r.full_name, r.statuses[v_ag.idx] as st,
+            m.id as mem_id, m.division_name, m.role_title
+          from _tmp_sheet_rows r
+          join public.members m
+            on lower(trim(m.full_name)) = lower(trim(r.full_name))
+           and m.cohort_period = '2025-2026'
+          where r.statuses[v_ag.idx] is not null
+          order by r.row_no asc, m.sort_order asc
+        loop
+          v_code_char := v_row.st;
+          v_mapped_status := case v_code_char
+            when 'H' then 'hadir'
+            when 'S' then 'sakit'
+            when 'I' then 'izin'
+            else 'alpa'
+          end;
+
+          insert into public.attendance_participants (
+            session_id, member_id, participant_key, full_name, division_name, role_title, sort_order
+          ) values (
+            v_sess_id, v_row.mem_id, 'member:' || v_row.mem_id::text,
+            v_row.full_name, v_row.division_name, v_row.role_title, v_row.row_no
+          )
+          on conflict (session_id, participant_key) do update set
+            sort_order = excluded.sort_order,
+            full_name = excluded.full_name,
+            division_name = excluded.division_name,
+            role_title = excluded.role_title
+          returning id into v_part_id;
+
+          insert into public.attendance_records (
+            session_id, member_id, participant_id, participant_key, participant_name, division_name, role_title,
+            status, notes, is_late, edited_by_admin, created_at, updated_at
+          ) values (
+            v_sess_id, v_row.mem_id, v_part_id, 'member:' || v_row.mem_id::text,
+            v_row.full_name, v_row.division_name, v_row.role_title,
+            v_mapped_status,
+            case v_mapped_status
+              when 'sakit' then 'Sakit'
+              when 'izin' then 'Izin/Magang'
+              when 'alpa' then 'Tanpa Keterangan/Alpa'
+              else ''
+            end,
+            false, false, v_ag.start_ts, v_ag.start_ts
+          )
+          on conflict (session_id, participant_key) do update set
+            participant_id = excluded.participant_id,
+            status = excluded.status,
+            notes = excluded.notes;
+        end loop;
+      end loop;
+    end;
   end if;
 end $$;
 

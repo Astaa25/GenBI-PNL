@@ -624,7 +624,8 @@ export interface VoteMemberSuggestion {
 
 // ─────────── Attendance System ───────────
 export type AttendanceSessionStatus = "draft" | "published" | "closed";
-export type AttendanceStatus = "hadir" | "izin" | "sakit";
+export type AttendanceStatus = "hadir" | "sakit" | "izin" | "alpa";
+export type AttendanceWarningLevel = "Aman" | "SP 1" | "SP 2" | "SP 3";
 export type AttendanceParticipantSource = "active_members" | "divisions" | "manual";
 
 export interface AttendanceParticipantItem {
@@ -640,6 +641,7 @@ export interface AttendanceParticipantItem {
 export interface AttendanceSession {
   id: string;
   code?: string;
+  agendaCode?: string;
   slug: string;
   title: string;
   description?: string;

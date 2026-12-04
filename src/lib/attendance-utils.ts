@@ -4,7 +4,124 @@ import type {
   AttendanceRecord,
   AttendanceSession,
   AttendanceStatus,
+  AttendanceWarningLevel,
 } from "@/lib/types";
+
+export const ATTENDANCE_STATUS_WEIGHTS: Record<AttendanceStatus, number> = {
+  hadir: 1,
+  sakit: 0.5,
+  izin: 0.3,
+  alpa: 0,
+};
+
+export const ATTENDANCE_LOW_PERCENT_THRESHOLD = 70;
+
+export const ATTENDANCE_SPREADSHEET_COLORS = {
+  hadir: {
+    bg: "#93C47D",
+    argb: "FF93C47D",
+    text: "#0A1F4D",
+    label: "Hadir",
+    shortCode: "H",
+    weightLabel: "100%",
+  },
+  sakit: {
+    bg: "#FFD966",
+    argb: "FFFFD966",
+    text: "#713F12",
+    label: "Sakit",
+    shortCode: "S",
+    weightLabel: "50%",
+  },
+  izin: {
+    bg: "#CCCCCC",
+    argb: "FFCCCCCC",
+    text: "#1E293B",
+    label: "Izin/Magang",
+    shortCode: "I",
+    weightLabel: "30%",
+  },
+  alpa: {
+    bg: "#E06666",
+    argb: "FFE06666",
+    text: "#FFFFFF",
+    label: "Tanpa Keterangan/Alpa",
+    shortCode: "A",
+    weightLabel: "0%",
+  },
+  tidak_ada: {
+    bg: "#999999",
+    argb: "FF999999",
+    text: "#FFFFFF",
+    label: "Tidak ada",
+    shortCode: "",
+    weightLabel: "-",
+  },
+  non_batch: {
+    bg: "#434343",
+    argb: "FF434343",
+    text: "#FFFFFF",
+    label: "Tidak di Batch 1 / Tidak lanjut Batch 2",
+    shortCode: "",
+    weightLabel: "-",
+  },
+  belum: {
+    bg: "#F1F5F9",
+    argb: "FFF1F5F9",
+    text: "#475569",
+    label: "Belum Absen",
+    shortCode: "•",
+    weightLabel: "-",
+  },
+  nameStabilo: { bg: "#FFFF00", argb: "FFFFFF00", text: "#0A1F4D" },
+  pctPass: { bg: "#B6D7A8", argb: "FFB6D7A8", text: "#0A1F4D" },
+  pctLow: { bg: "#F9CB9C", argb: "FFF9CB9C", text: "#0A1F4D" },
+  headerPrimary: { bg: "#6D9EEB", argb: "FF6D9EEB", text: "#0A1F4D" },
+  headerSecondary: { bg: "#A4C2F4", argb: "FFA4C2F4", text: "#0A1F4D" },
+} as const;
+
+export function evaluateAttendanceWarning(alpaCount: number): AttendanceWarningLevel {
+  if (alpaCount >= 6) return "SP 3";
+  if (alpaCount >= 4) return "SP 2";
+  if (alpaCount >= 2) return "SP 1";
+  return "Aman";
+}
+
+export function calculateWeightedAttendanceMetrics(counts: {
+  hadirCount: number;
+  sakitCount: number;
+  izinCount: number;
+  alpaCount: number;
+}): {
+  total: number;
+  nilai: number;
+  persentase: number;
+  warning: AttendanceWarningLevel;
+  isLowAttendance: boolean;
+} {
+  const total =
+    counts.hadirCount + counts.sakitCount + counts.izinCount + counts.alpaCount;
+  const nilaiRaw =
+    counts.hadirCount * ATTENDANCE_STATUS_WEIGHTS.hadir +
+    counts.sakitCount * ATTENDANCE_STATUS_WEIGHTS.sakit +
+    counts.izinCount * ATTENDANCE_STATUS_WEIGHTS.izin +
+    counts.alpaCount * ATTENDANCE_STATUS_WEIGHTS.alpa;
+  const nilai = Math.round(nilaiRaw * 100) / 100;
+  const persentase = total > 0 ? Math.round((nilaiRaw / total) * 10000) / 100 : 0;
+  const warning = evaluateAttendanceWarning(counts.alpaCount);
+  const isLowAttendance = total > 0 && persentase < ATTENDANCE_LOW_PERCENT_THRESHOLD;
+  return { total, nilai, persentase, warning, isLowAttendance };
+}
+
+export function getAttendanceShortCode(
+  status: AttendanceStatus | "belum" | "tidak_ada" | "non_batch"
+): string {
+  return ATTENDANCE_SPREADSHEET_COLORS[status].shortCode;
+}
+
+export function formatPercentId(value: number): string {
+  return `${value.toFixed(2).replace(".", ",")}%`;
+}
 
 export interface AttendanceAvailability {
   open: boolean;
@@ -76,8 +193,9 @@ export function evaluateAttendanceAvailability(
 export interface AttendanceDivisionStat {
   divisionName: string;
   hadir: number;
-  izin: number;
   sakit: number;
+  izin: number;
+  alpa: number;
   belumAbsen: number;
   total: number;
   ratePercent: number;
@@ -86,15 +204,19 @@ export interface AttendanceDivisionStat {
 export interface AttendanceSummary {
   totalParticipants: number;
   hadirCount: number;
-  izinCount: number;
   sakitCount: number;
+  izinCount: number;
+  alpaCount: number;
   belumAbsenCount: number;
   lateCount: number;
   recordedCount: number;
+  weightedScore: number;
+  weightedRatePercent: number;
   attendanceRatePercent: number;
   hadirList: AttendanceRecord[];
-  izinList: AttendanceRecord[];
   sakitList: AttendanceRecord[];
+  izinList: AttendanceRecord[];
+  alpaList: AttendanceRecord[];
   belumAbsenList: AttendanceParticipantItem[];
   sharedDeviceWarnings: Map<string, number>;
   byDivision: AttendanceDivisionStat[];
@@ -122,22 +244,42 @@ export function aggregateAttendanceStats(
   }
 
   const hadirList: AttendanceRecord[] = [];
-  const izinList: AttendanceRecord[] = [];
   const sakitList: AttendanceRecord[] = [];
+  const izinList: AttendanceRecord[] = [];
+  const alpaList: AttendanceRecord[] = [];
   const belumAbsenList: AttendanceParticipantItem[] = [];
 
   const divMap = new Map<
     string,
-    { hadir: number; izin: number; sakit: number; belumAbsen: number }
+    { hadir: number; sakit: number; izin: number; alpa: number; belumAbsen: number }
   >();
   const ensureDiv = (name: string) => {
     const key = name || "Umum";
     let entry = divMap.get(key);
     if (!entry) {
-      entry = { hadir: 0, izin: 0, sakit: 0, belumAbsen: 0 };
+      entry = { hadir: 0, sakit: 0, izin: 0, alpa: 0, belumAbsen: 0 };
       divMap.set(key, entry);
     }
     return entry;
+  };
+
+  const pushRecord = (
+    r: AttendanceRecord,
+    divStat: { hadir: number; sakit: number; izin: number; alpa: number; belumAbsen: number }
+  ) => {
+    if (r.status === "hadir") {
+      hadirList.push(r);
+      divStat.hadir += 1;
+    } else if (r.status === "sakit") {
+      sakitList.push(r);
+      divStat.sakit += 1;
+    } else if (r.status === "izin") {
+      izinList.push(r);
+      divStat.izin += 1;
+    } else {
+      alpaList.push(r);
+      divStat.alpa += 1;
+    }
   };
 
   // Hitung peserta yang ada di daftar sesi
@@ -149,45 +291,38 @@ export function aggregateAttendanceStats(
     if (!rec) {
       belumAbsenList.push(p);
       divStat.belumAbsen += 1;
-    } else if (rec.status === "hadir") {
-      hadirList.push(rec);
-      divStat.hadir += 1;
-    } else if (rec.status === "izin") {
-      izinList.push(rec);
-      divStat.izin += 1;
     } else {
-      sakitList.push(rec);
-      divStat.sakit += 1;
+      pushRecord(rec, divStat);
     }
   }
 
   // Sertakan juga record lama/yatim bila peserta sudah tidak di daftar aktif
   for (const r of records) {
     if (seenKeys.has(r.participantKey)) continue;
-    const divStat = ensureDiv(r.divisionName);
-    if (r.status === "hadir") {
-      hadirList.push(r);
-      divStat.hadir += 1;
-    } else if (r.status === "izin") {
-      izinList.push(r);
-      divStat.izin += 1;
-    } else {
-      sakitList.push(r);
-      divStat.sakit += 1;
-    }
+    pushRecord(r, ensureDiv(r.divisionName));
   }
 
   const sortRecs = (list: AttendanceRecord[]) =>
     [...list].sort((a, b) => a.participantName.localeCompare(b.participantName, "id"));
 
   const totalParticipants =
-    hadirList.length + izinList.length + sakitList.length + belumAbsenList.length;
+    hadirList.length +
+    sakitList.length +
+    izinList.length +
+    alpaList.length +
+    belumAbsenList.length;
   const round1 = (n: number) => Math.round(n * 10) / 10;
+  const weightedMetrics = calculateWeightedAttendanceMetrics({
+    hadirCount: hadirList.length,
+    sakitCount: sakitList.length,
+    izinCount: izinList.length,
+    alpaCount: alpaList.length,
+  });
 
   const byDivision: AttendanceDivisionStat[] = Array.from(divMap.entries())
     .map(([divisionName, counts]) => {
       const total =
-        counts.hadir + counts.izin + counts.sakit + counts.belumAbsen;
+        counts.hadir + counts.sakit + counts.izin + counts.alpa + counts.belumAbsen;
       return {
         divisionName,
         ...counts,
@@ -200,16 +335,21 @@ export function aggregateAttendanceStats(
   return {
     totalParticipants,
     hadirCount: hadirList.length,
-    izinCount: izinList.length,
     sakitCount: sakitList.length,
+    izinCount: izinList.length,
+    alpaCount: alpaList.length,
     belumAbsenCount: belumAbsenList.length,
     lateCount: hadirList.filter((r) => r.isLate).length,
-    recordedCount: hadirList.length + izinList.length + sakitList.length,
+    recordedCount:
+      hadirList.length + sakitList.length + izinList.length + alpaList.length,
+    weightedScore: weightedMetrics.nilai,
+    weightedRatePercent: weightedMetrics.persentase,
     attendanceRatePercent:
       totalParticipants > 0 ? round1((hadirList.length / totalParticipants) * 100) : 0,
     hadirList: sortRecs(hadirList),
-    izinList: sortRecs(izinList),
     sakitList: sortRecs(sakitList),
+    izinList: sortRecs(izinList),
+    alpaList: sortRecs(alpaList),
     belumAbsenList: [...belumAbsenList].sort((a, b) =>
       a.fullName.localeCompare(b.fullName, "id")
     ),
@@ -235,16 +375,24 @@ export function formatAttendanceTimeWib(iso: string): string {
   return `${hour}:${map.minute ?? "00"} WIB`;
 }
 
-export function getAttendanceStatusLabel(status: AttendanceStatus | "belum"): string {
+export function getAttendanceStatusLabel(
+  status: AttendanceStatus | "belum" | "tidak_ada" | "non_batch"
+): string {
   switch (status) {
     case "hadir":
       return "Hadir";
-    case "izin":
-      return "Izin";
     case "sakit":
       return "Sakit";
+    case "izin":
+      return "Izin/Magang";
+    case "alpa":
+      return "Tanpa Keterangan/Alpa";
     case "belum":
       return "Belum Absen";
+    case "tidak_ada":
+      return "Tidak ada";
+    case "non_batch":
+      return "Tidak di Batch 1 / Tidak lanjut Batch 2";
   }
 }
 
@@ -260,14 +408,11 @@ export function formatWhatsappAttendanceSummary(
     lines.push(`Lokasi: ${session.location}`);
   }
   lines.push(
-    `Ringkasan: Hadir (${summary.hadirCount}) | Izin (${summary.izinCount}) | Sakit (${summary.sakitCount}) | Belum Absen (${summary.belumAbsenCount})`
+    `Ringkasan: Hadir (${summary.hadirCount}) | Sakit (${summary.sakitCount}) | Izin (${summary.izinCount}) | Alpa (${summary.alpaCount}) | Belum Absen (${summary.belumAbsenCount})`
   );
   lines.push("");
 
-  const pushGroup = (
-    heading: string,
-    items: string[]
-  ) => {
+  const pushGroup = (heading: string, items: string[]) => {
     lines.push(`*${heading} (${items.length}):*`);
     if (items.length === 0) {
       lines.push("- Tidak ada");
@@ -287,6 +432,16 @@ export function formatWhatsappAttendanceSummary(
     );
   }
 
+  if (targetFilter === "all" || targetFilter === "sakit") {
+    pushGroup(
+      "Sakit",
+      summary.sakitList.map(
+        (r) =>
+          `${r.participantName}${r.divisionName ? ` (${r.divisionName})` : ""}${r.notes ? ` — ${r.notes}` : ""}`
+      )
+    );
+  }
+
   if (targetFilter === "all" || targetFilter === "izin") {
     pushGroup(
       "Izin",
@@ -297,10 +452,10 @@ export function formatWhatsappAttendanceSummary(
     );
   }
 
-  if (targetFilter === "all" || targetFilter === "sakit") {
+  if (targetFilter === "all" || targetFilter === "alpa") {
     pushGroup(
-      "Sakit",
-      summary.sakitList.map(
+      "Tanpa Keterangan/Alpa",
+      summary.alpaList.map(
         (r) =>
           `${r.participantName}${r.divisionName ? ` (${r.divisionName})` : ""}${r.notes ? ` — ${r.notes}` : ""}`
       )
