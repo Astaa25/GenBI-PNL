@@ -17,7 +17,11 @@ interface LocalSessionPayload {
 }
 
 function getSessionSecret(): string {
-  return process.env.LOCAL_ADMIN_SESSION_SECRET || "genbi-pnl-local-cms-secret-2026";
+  return (
+    process.env.LOCAL_ADMIN_SESSION_SECRET ||
+    process.env.SUPABASE_SERVICE_ROLE_KEY ||
+    "genbi-pnl-local-cms-secret-2026"
+  );
 }
 
 function signPayload(payloadB64: string): string {

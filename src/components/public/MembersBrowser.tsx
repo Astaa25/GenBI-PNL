@@ -16,7 +16,12 @@ import {
 import { DivisionIcon, InstagramIcon } from "@/components/ui/BrandIcons";
 import { SlideLink } from "@/components/ui/PageTransition";
 import type { AdvisorItem, Division, Member, MemberPeriodConfig } from "@/lib/types";
-import { getInitials, sortAdvisors, sortMembersByHierarchy } from "@/lib/utils";
+import {
+  getInitials,
+  sanitizeSafeUrl,
+  sortAdvisors,
+  sortMembersByHierarchy,
+} from "@/lib/utils";
 
 interface OrgChartConfig {
   badge?: string;
@@ -590,9 +595,9 @@ export function MembersBrowser({
                     {selectedMember.member.bio}
                   </p>
                 )}
-                {selectedMember.member.instagramUrl && (
+                {sanitizeSafeUrl(selectedMember.member.instagramUrl) && (
                   <a
-                    href={selectedMember.member.instagramUrl}
+                    href={sanitizeSafeUrl(selectedMember.member.instagramUrl)}
                     target="_blank"
                     rel="noopener noreferrer"
                     className="inline-flex items-center gap-1.5 rounded-full bg-[#F1F5FB] px-4 py-2 text-xs font-bold text-[#0B4FA3] hover:bg-blue-100"
@@ -1151,9 +1156,9 @@ function MemberCard({
           </p>
         )}
 
-        {member.instagramUrl && (
+        {sanitizeSafeUrl(member.instagramUrl) && (
           <a
-            href={member.instagramUrl}
+            href={sanitizeSafeUrl(member.instagramUrl)}
             target="_blank"
             rel="noopener noreferrer"
             onClick={(e) => e.stopPropagation()}

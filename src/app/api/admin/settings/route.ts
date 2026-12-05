@@ -23,7 +23,13 @@ export async function PUT(request: Request) {
       value: SiteSettings[keyof SiteSettings];
     };
 
-    if (!body?.section || !ALLOWED_SECTIONS.has(body.section)) {
+    if (
+      !body?.section ||
+      !ALLOWED_SECTIONS.has(body.section) ||
+      typeof body.value !== "object" ||
+      body.value === null ||
+      Array.isArray(body.value)
+    ) {
       return NextResponse.json({ error: "Bagian pengaturan tidak valid." }, { status: 400 });
     }
 

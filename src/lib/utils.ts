@@ -116,17 +116,195 @@ export function getInitials(name: string): string {
 }
 
 /**
+ * Escapes HTML special characters to prevent HTML injection in emails or raw markup.
+ */
+export function escapeHtml(text: string): string {
+  return String(text ?? "")
+    .replace(/&/g, "&amp;")
+    .replace(/</g, "&lt;")
+    .replace(/>/g, "&gt;")
+    .replace(/"/g, "&quot;")
+    .replace(/'/g, "&#39;");
+}
+
+function decodeBasicHtmlEntities(value: string): string {
+  return value
+    .replace(/&#x([0-9a-f]+);?/gi, (_, hex) => {
+      const code = Number.parseInt(hex, 16);
+      return Number.isFinite(code) ? String.fromCodePoint(code) : "";
+    })
+    .replace(/&#(\d+);?/g, (_, dec) => {
+      const code = Number.parseInt(dec, 10);
+      return Number.isFinite(code) ? String.fromCodePoint(code) : "";
+    })
+    .replace(/&colon;/gi, ":");
+}
+
+function isDangerousUriValue(rawValue: string): boolean {
+  const decoded = decodeBasicHtmlEntities(rawValue);
+  const compact = decoded.replace(/[\u0000-\u0020\s]+/g, "").toLowerCase();
+  return (
+    compact.startsWith("javascript:") ||
+    compact.startsWith("vbscript:") ||
+    compact.startsWith("data:text/html") ||
+    compact.startsWith("data:image/svg+xml") ||
+    compact.startsWith("data:application/")
+  );
+}
+
+/**
+ * Validates that a redirect path is strictly internal to this origin (prevents open redirects like //evil.com).
+ */
+export function sanitizeInternalRedirectPath(
+  raw?: string | null,
+  fallback = "/admin"
+): string {
+  const trimmed = (raw ?? "").trim();
+  if (
+    !trimmed ||
+    !trimmed.startsWith("/") ||
+    trimmed.startsWith("//") ||
+    trimmed.startsWith("/\\") ||
+    /[\r\n\t\0]/.test(trimmed)
+  ) {
+    return fallback;
+  }
+  try {
+    const parsed = new URL(trimmed, "https://internal.local");
+    if (parsed.origin !== "https://internal.local") {
+      return fallback;
+    }
+    return `${parsed.pathname}${parsed.search}${parsed.hash}`;
+  } catch {
+    return fallback;
+  }
+}
+
+/**
+ * Validates a URL used in <a href> or similar links; permits relative paths and http/https/mailto/tel only.
+ */
+export function sanitizeSafeUrl(raw?: string | null): string | undefined {
+  const trimmed = (raw ?? "").trim();
+  if (!trimmed || /[\u0000-\u001F\u007F]/.test(trimmed)) return undefined;
+  if (trimmed.startsWith("/")) {
+    if (trimmed.startsWith("//") || trimmed.startsWith("/\\")) return undefined;
+    return trimmed;
+  }
+  try {
+    const parsed = new URL(trimmed);
+    if (
+      parsed.protocol === "https:" ||
+      parsed.protocol === "http:" ||
+      parsed.protocol === "mailto:" ||
+      parsed.protocol === "tel:"
+    ) {
+      return trimmed;
+    }
+    return undefined;
+  } catch {
+    return undefined;
+  }
+}
+
+/**
+ * Validates uploaded attendance proof URLs (relative local upload path or HTTPS URL).
+ */
+export function isSafeProofUrl(raw?: string | null): boolean {
+  const trimmed = (raw ?? "").trim();
+  if (!trimmed) return true;
+  if (/[\u0000-\u001F\u007F]/.test(trimmed)) return false;
+  if (trimmed.startsWith("/uploads/attendance-proofs/") && !trimmed.includes("..")) {
+    return true;
+  }
+  try {
+    const parsed = new URL(trimmed);
+    if (parsed.protocol === "https:") return true;
+    if (
+      parsed.protocol === "http:" &&
+      (parsed.hostname === "localhost" || parsed.hostname === "127.0.0.1")
+    ) {
+      return true;
+    }
+    return false;
+  } catch {
+    return false;
+  }
+}
+
+/**
+ * Verifies raster image magic bytes for PNG, JPEG, WebP, and AVIF uploads.
+ */
+export function matchesRasterImageSignature(
+  bytes: Uint8Array,
+  mime: string
+): boolean {
+  if (bytes.length < 12) return false;
+  if (mime === "image/png") {
+    return (
+      bytes[0] === 0x89 &&
+      bytes[1] === 0x50 &&
+      bytes[2] === 0x4e &&
+      bytes[3] === 0x47
+    );
+  }
+  if (mime === "image/jpeg") {
+    return bytes[0] === 0xff && bytes[1] === 0xd8 && bytes[2] === 0xff;
+  }
+  if (mime === "image/webp") {
+    const riff = String.fromCharCode(bytes[0], bytes[1], bytes[2], bytes[3]);
+    const webp = String.fromCharCode(bytes[8], bytes[9], bytes[10], bytes[11]);
+    return riff === "RIFF" && webp === "WEBP";
+  }
+  if (mime === "image/avif") {
+    const ftyp = String.fromCharCode(bytes[4], bytes[5], bytes[6], bytes[7]);
+    if (ftyp !== "ftyp") return false;
+    const brandWindow = Array.from(bytes.subarray(8, Math.min(bytes.length, 32)))
+      .map((b) => String.fromCharCode(b))
+      .join("");
+    return /avif|avis|mif1/i.test(brandWindow);
+  }
+  return false;
+}
+
+/**
  * Sanitizes rich-text HTML authored via Tiptap before rendering in dangerouslySetInnerHTML.
- * Strips script/style/iframe/object/event-handlers and restricts href/src protocols.
+ * Strips dangerous elements, inline event handlers (including slash-separated), and unsafe URI schemes.
  */
 export function sanitizeRichHtml(html: string): string {
   if (!html) return "";
-  return html
-    .replace(/<(script|style|iframe|object|embed|form|input|button)[^>]*>[\s\S]*?<\/\1>/gi, "")
-    .replace(/<(script|style|iframe|object|embed|form|input|button)[^>]*\/?>/gi, "")
-    .replace(/\son[a-z]+\s*=\s*("[^"]*"|'[^']*'|[^\s>]+)/gi, "")
-    .replace(/(href|src)\s*=\s*(['"])\s*(javascript:|data:text\/html|vbscript:)[^'"]*\2/gi, '$1="#"')
-    .trim();
+  let cleaned = html
+    .replace(
+      /<(script|style|iframe|object|embed|form|input|button|textarea|select|svg|math|noscript)[^>]*>[\s\S]*?<\/\1>/gi,
+      ""
+    )
+    .replace(
+      /<(script|style|iframe|object|embed|form|input|button|textarea|select|svg|math|meta|base|link|noscript)[^>]*\/?>/gi,
+      ""
+    );
+
+  // Strip event handlers repeatedly to prevent nested bypasses (e.g. <img/onerror=...>)
+  let prev = "";
+  while (prev !== cleaned) {
+    prev = cleaned;
+    cleaned = cleaned.replace(
+      /([\s/]+)on[a-z0-9_-]+\s*=\s*(?:"[^"]*"|'[^']*'|[^\s>]+)/gi,
+      " "
+    );
+  }
+
+  // Strip dangerous schemes in quoted and unquoted URI attributes
+  cleaned = cleaned.replace(
+    /\b(href|src|xlink:href|poster|action|formaction)\s*=\s*(?:"([^"]*)"|'([^']*)'|([^\s>]+))/gi,
+    (_full, attr: string, q1?: string, q2?: string, q3?: string) => {
+      const val = q1 ?? q2 ?? q3 ?? "";
+      if (isDangerousUriValue(val)) {
+        return `${attr}="#"`;
+      }
+      return `${attr}="${val.replace(/"/g, "&quot;")}"`;
+    }
+  );
+
+  return cleaned.trim();
 }
 
 export function getRoleLabel(role: string): string {

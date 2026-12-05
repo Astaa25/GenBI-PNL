@@ -7,6 +7,7 @@ import { deleteEntityById, recordMediaAsset } from "@/lib/cms/store";
 import { handleApiError, revalidateSite } from "@/lib/cms/api-helpers";
 import { isSupabaseSchemaReady } from "@/lib/supabase/health";
 import { createSupabaseServerClient } from "@/lib/supabase/server";
+import { matchesRasterImageSignature } from "@/lib/utils";
 
 const ALLOWED_MIME: Record<string, string> = {
   "image/png": "png",
@@ -18,13 +19,44 @@ const ALLOWED_MIME: Record<string, string> = {
 
 const MAX_BYTES = 5 * 1024 * 1024; // 5MB
 
-function sanitizeSvgBuffer(input: Buffer): Buffer {
-  const cleaned = input
-    .toString("utf8")
-    .replace(/<script[\s\S]*?>[\s\S]*?<\/script>/gi, "")
-    .replace(/<foreignObject[\s\S]*?>[\s\S]*?<\/foreignObject>/gi, "")
-    .replace(/\son[a-z]+\s*=\s*("[^"]*"|'[^']*'|[^\s>]+)/gi, "")
-    .replace(/javascript:/gi, "");
+function sanitizeSvgBuffer(input: Buffer): Buffer | null {
+  let cleaned = input.toString("utf8");
+  if (!/<svg[\s>]/i.test(cleaned)) {
+    return null;
+  }
+  cleaned = cleaned
+    .replace(
+      /<(script|style|iframe|object|embed|foreignObject|animate|animateTransform|set)[^>]*>[\s\S]*?<\/\1>/gi,
+      ""
+    )
+    .replace(
+      /<(script|style|iframe|object|embed|foreignObject|animate|animateTransform|set)[^>]*\/?>/gi,
+      ""
+    );
+
+  let prev = "";
+  while (prev !== cleaned) {
+    prev = cleaned;
+    cleaned = cleaned.replace(
+      /([\s/]+)on[a-z0-9_-]+\s*=\s*(?:"[^"]*"|'[^']*'|[^\s>]+)/gi,
+      " "
+    );
+  }
+
+  cleaned = cleaned.replace(
+    /\b(?:href|xlink:href)\s*=\s*(?:"([^"]*)"|'([^']*)'|([^\s>]+))/gi,
+    (full, q1?: string, q2?: string, q3?: string) => {
+      const val = (q1 ?? q2 ?? q3 ?? "").replace(/[\s\0]+/g, "").toLowerCase();
+      if (
+        val.startsWith("javascript:") ||
+        val.startsWith("vbscript:") ||
+        val.startsWith("data:text/html")
+      ) {
+        return 'href="#"';
+      }
+      return full;
+    }
+  );
   return Buffer.from(cleaned, "utf8");
 }
 
@@ -61,7 +93,25 @@ export async function POST(request: Request) {
       .slice(0, 48);
     const uniqueName = `${Date.now()}-${crypto.randomBytes(4).toString("hex")}-${safeBase || "media"}.${ext}`;
     const rawBytes = Buffer.from(await file.arrayBuffer());
-    const bytes = ext === "svg" ? sanitizeSvgBuffer(rawBytes) : rawBytes;
+    let bytes: Buffer;
+    if (ext === "svg") {
+      const cleaned = sanitizeSvgBuffer(rawBytes);
+      if (!cleaned) {
+        return NextResponse.json(
+          { error: "Berkas SVG tidak valid." },
+          { status: 400 }
+        );
+      }
+      bytes = cleaned;
+    } else {
+      if (!matchesRasterImageSignature(rawBytes, file.type)) {
+        return NextResponse.json(
+          { error: "Isi berkas tidak cocok dengan format gambar PNG, JPG, WebP, atau AVIF." },
+          { status: 400 }
+        );
+      }
+      bytes = rawBytes;
+    }
 
     let publicUrl = "";
     if (await isSupabaseSchemaReady()) {

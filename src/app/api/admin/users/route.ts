@@ -90,6 +90,13 @@ export async function PATCH(request: Request) {
       return NextResponse.json({ error: "Data pengguna admin tidak valid." }, { status: 400 });
     }
 
+    if (body.id === admin.id && (body.role !== "super_admin" || !body.isActive)) {
+      return NextResponse.json(
+        { error: "Tidak dapat menurunkan peran atau menonaktifkan akun Anda sendiri." },
+        { status: 400 }
+      );
+    }
+
     await updateAdminProfileRole(body.id, body.role, body.isActive, admin);
     revalidateSite(["/admin/users"]);
     return NextResponse.json({ ok: true });

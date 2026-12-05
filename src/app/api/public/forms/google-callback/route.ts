@@ -1,7 +1,10 @@
+import { cookies } from "next/headers";
 import { NextResponse } from "next/server";
 import {
   createVerifiedEmailToken,
+  GOOGLE_OAUTH_NONCE_COOKIE,
   VERIFIED_EMAIL_COOKIE,
+  verifySignedOAuthState,
 } from "@/lib/cms/form-email-auth";
 
 export async function GET(request: Request) {
@@ -9,24 +12,29 @@ export async function GET(request: Request) {
   const code = searchParams.get("code");
   const stateParam = searchParams.get("state");
 
-  let nextPath = "/form";
-  if (stateParam) {
-    try {
-      const decoded = JSON.parse(
-        Buffer.from(stateParam, "base64url").toString("utf-8")
-      ) as { next?: string };
-      if (decoded.next && decoded.next.startsWith("/")) {
-        nextPath = decoded.next;
-      }
-    } catch {
-      // gunakan default
-    }
+  const cookieStore = await cookies();
+  const expectedNonce = cookieStore.get(GOOGLE_OAUTH_NONCE_COOKIE)?.value;
+  const verifiedState = stateParam
+    ? verifySignedOAuthState(stateParam, expectedNonce)
+    : null;
+  const nextPath = verifiedState?.next || "/form";
+
+  const redirectWithError = (errCode: string) => {
+    const errUrl = new URL(`${origin}${nextPath}`);
+    errUrl.searchParams.set("oauth_error", errCode);
+    const res = NextResponse.redirect(errUrl.toString());
+    res.cookies.delete(GOOGLE_OAUTH_NONCE_COOKIE);
+    return res;
+  };
+
+  if (!verifiedState) {
+    return redirectWithError("state_invalid");
   }
 
   const clientId = process.env.GOOGLE_OAUTH_CLIENT_ID;
   const clientSecret = process.env.GOOGLE_OAUTH_CLIENT_SECRET;
   if (!code || !clientId || !clientSecret) {
-    return NextResponse.redirect(`${origin}${nextPath}?oauth_error=1`);
+    return redirectWithError("1");
   }
 
   try {
@@ -43,19 +51,19 @@ export async function GET(request: Request) {
     });
 
     if (!tokenRes.ok) {
-      return NextResponse.redirect(`${origin}${nextPath}?oauth_error=1`);
+      return redirectWithError("1");
     }
 
     const tokenJson = (await tokenRes.json()) as { access_token?: string };
     if (!tokenJson.access_token) {
-      return NextResponse.redirect(`${origin}${nextPath}?oauth_error=1`);
+      return redirectWithError("1");
     }
 
     const userRes = await fetch("https://www.googleapis.com/oauth2/v3/userinfo", {
       headers: { Authorization: `Bearer ${tokenJson.access_token}` },
     });
     if (!userRes.ok) {
-      return NextResponse.redirect(`${origin}${nextPath}?oauth_error=1`);
+      return redirectWithError("1");
     }
 
     const userInfo = (await userRes.json()) as {
@@ -65,11 +73,12 @@ export async function GET(request: Request) {
     };
 
     if (!userInfo.email || !userInfo.email_verified) {
-      return NextResponse.redirect(`${origin}${nextPath}?oauth_error=unverified`);
+      return redirectWithError("unverified");
     }
 
     const signed = createVerifiedEmailToken(userInfo.email, userInfo.name);
     const res = NextResponse.redirect(`${origin}${nextPath}`);
+    res.cookies.delete(GOOGLE_OAUTH_NONCE_COOKIE);
     res.cookies.set(VERIFIED_EMAIL_COOKIE, signed, {
       httpOnly: true,
       sameSite: "lax",
@@ -79,7 +88,7 @@ export async function GET(request: Request) {
     });
     return res;
   } catch {
-    return NextResponse.redirect(`${origin}${nextPath}?oauth_error=1`);
+    return redirectWithError("1");
   }
 }
 

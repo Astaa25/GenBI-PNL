@@ -4,7 +4,7 @@ import { useEffect, useState } from "react";
 import { CalendarClock, MapPin, ArrowRight } from "lucide-react";
 import { motion } from "framer-motion";
 import type { EventItem } from "@/lib/types";
-import { formatDateId } from "@/lib/utils";
+import { formatDateId, sanitizeSafeUrl } from "@/lib/utils";
 import { SlideLink } from "@/components/ui/PageTransition";
 
 interface TimeLeft {
@@ -103,7 +103,7 @@ export function CountdownTimer({
           </div>
 
           <SlideLink
-            href={event.registrationUrl || "/agenda"}
+            href={sanitizeSafeUrl(event.registrationUrl) || "/agenda"}
             className="tap-scale inline-flex items-center justify-center gap-2 rounded-2xl bg-white text-[#0A1F4D] font-semibold px-4 sm:px-5 py-2.5 sm:py-3.5 text-xs sm:text-sm hover:bg-[#BAE6FD] transition-colors shrink-0"
           >
             {buttonLabel}

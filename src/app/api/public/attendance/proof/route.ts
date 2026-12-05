@@ -6,7 +6,11 @@ import { getClientIp } from "@/lib/cms/api-helpers";
 import { getPublicAttendanceByCode } from "@/lib/cms/attendance-store";
 import { checkRateLimit } from "@/lib/rate-limit";
 import { getAttendanceStorageMode } from "@/lib/supabase/health";
-import { createSupabaseServerClient } from "@/lib/supabase/server";
+import {
+  createSupabaseServerClient,
+  createSupabaseServiceClient,
+} from "@/lib/supabase/server";
+import { matchesRasterImageSignature } from "@/lib/utils";
 
 const ALLOWED_MIME: Record<string, string> = {
   "image/png": "png",
@@ -15,28 +19,6 @@ const ALLOWED_MIME: Record<string, string> = {
 };
 
 const MAX_BYTES = 3 * 1024 * 1024; // 3 MB
-
-function matchesImageSignature(bytes: Buffer, mime: string): boolean {
-  if (bytes.length < 12) return false;
-  if (mime === "image/png") {
-    return (
-      bytes[0] === 0x89 &&
-      bytes[1] === 0x50 &&
-      bytes[2] === 0x4e &&
-      bytes[3] === 0x47
-    );
-  }
-  if (mime === "image/jpeg") {
-    return bytes[0] === 0xff && bytes[1] === 0xd8 && bytes[2] === 0xff;
-  }
-  if (mime === "image/webp") {
-    return (
-      bytes.subarray(0, 4).toString("ascii") === "RIFF" &&
-      bytes.subarray(8, 12).toString("ascii") === "WEBP"
-    );
-  }
-  return false;
-}
 
 // POST /api/public/attendance/proof — unggah bukti izin/sakit (PNG/JPG/WebP maks. 3 MB)
 export async function POST(request: Request) {
@@ -94,7 +76,7 @@ export async function POST(request: Request) {
     }
 
     const bytes = Buffer.from(await file.arrayBuffer());
-    if (!matchesImageSignature(bytes, file.type)) {
+    if (!matchesRasterImageSignature(bytes, file.type)) {
       return NextResponse.json(
         { error: "Berkas bukan gambar PNG, JPG, atau WebP yang valid." },
         { status: 400 }
@@ -105,9 +87,10 @@ export async function POST(request: Request) {
     const mode = await getAttendanceStorageMode();
 
     if (mode === "supabase") {
-      const supabase = await createSupabaseServerClient();
+      const storageClient =
+        createSupabaseServiceClient() ?? (await createSupabaseServerClient());
       const storagePath = `attendance-proofs/${fileName}`;
-      const { error } = await supabase.storage
+      const { error } = await storageClient.storage
         .from("genbi-media")
         .upload(storagePath, bytes, {
           contentType: file.type,
@@ -116,7 +99,7 @@ export async function POST(request: Request) {
       if (error) {
         return NextResponse.json({ error: error.message }, { status: 400 });
       }
-      const { data: urlData } = supabase.storage
+      const { data: urlData } = storageClient.storage
         .from("genbi-media")
         .getPublicUrl(storagePath);
       return NextResponse.json({ ok: true, fileUrl: urlData.publicUrl });

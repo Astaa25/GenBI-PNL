@@ -13,7 +13,8 @@ import {
   type AttendanceAvailability,
   type AttendanceSummary,
 } from "@/lib/attendance-utils";
-import { normalizeVoterName, sanitizePlainText } from "@/lib/vote-utils";
+import { sanitizePlainText, normalizeVoterName } from "@/lib/vote-utils";
+import { isSafeProofUrl } from "@/lib/utils";
 import type {
   AdminProfile,
   AttendanceHistoryEntry,
@@ -467,6 +468,16 @@ export async function submitPublicAttendanceAtomic(input: {
     };
   }
 
+  const rawProof = input.status === "hadir" ? "" : (input.proofUrl ?? "").trim();
+  if (rawProof && !isSafeProofUrl(rawProof)) {
+    return {
+      ok: false,
+      status: 400,
+      error: "URL foto bukti tidak valid.",
+    };
+  }
+  const cleanProofUrl = rawProof || undefined;
+
   const pinHash = input.pin?.trim() ? hashAttendancePin(input.pin.trim()) : null;
 
   if (mode === "supabase") {
@@ -483,7 +494,7 @@ export async function submitPublicAttendanceAtomic(input: {
       p_participant_key: input.participantKey.trim(),
       p_status: input.status,
       p_notes: cleanNotes,
-      p_proof_url: input.status === "hadir" ? null : input.proofUrl?.trim() || null,
+      p_proof_url: cleanProofUrl ?? null,
       p_pin_hash: pinHash,
       p_device_hash: input.deviceHash ?? null,
     });
@@ -593,7 +604,7 @@ export async function submitPublicAttendanceAtomic(input: {
         proofUrl:
           input.status === "hadir"
             ? undefined
-            : input.proofUrl?.trim() || existing.proofUrl,
+            : cleanProofUrl || existing.proofUrl,
         isLate,
         deviceHash: input.deviceHash || existing.deviceHash,
         editedByAdmin: false,
@@ -640,7 +651,7 @@ export async function submitPublicAttendanceAtomic(input: {
       roleTitle: participant.roleTitle,
       status: input.status,
       notes: cleanNotes,
-      proofUrl: input.status === "hadir" ? undefined : input.proofUrl?.trim() || undefined,
+      proofUrl: cleanProofUrl,
       isLate,
       deviceHash: input.deviceHash,
       editedByAdmin: false,

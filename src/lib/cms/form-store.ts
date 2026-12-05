@@ -8,6 +8,7 @@ import {
   isValidEmailAddress,
   validateFormSubmission,
 } from "@/lib/form-validation";
+import { escapeHtml } from "@/lib/utils";
 import type {
   AdminProfile,
   AuditLog,
@@ -1282,9 +1283,11 @@ export async function sendResponseCopyEmail(
         : f.options && typeof val === "string"
           ? f.options.find((o) => o.id === val)?.label ?? val
           : String(val ?? "-");
-      return `<li><strong>${f.label}:</strong> ${textVal}</li>`;
+      return `<li><strong>${escapeHtml(f.label)}:</strong> ${escapeHtml(String(textVal ?? "-"))}</li>`;
     })
     .join("");
+
+  const safeFormTitle = escapeHtml(form.title);
 
   try {
     const res = await fetch("https://api.resend.com/emails", {
@@ -1299,7 +1302,7 @@ export async function sendResponseCopyEmail(
         subject: `Salinan Jawaban: ${form.title}`,
         html: `
           <div style="font-family:sans-serif;max-width:600px;margin:auto">
-            <h2 style="color:#0A1F4D">${form.title}</h2>
+            <h2 style="color:#0A1F4D">${safeFormTitle}</h2>
             <p>Terima kasih telah mengisi formulir. Berikut adalah salinan jawaban Anda:</p>
             <ul>${lines}</ul>
             <p style="font-size:12px;color:#64748b">Dikirim otomatis oleh GenBI Komisariat PNL.</p>

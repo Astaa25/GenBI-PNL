@@ -2,6 +2,7 @@ import Image from "next/image";
 import Link from "next/link";
 import { Building2, ExternalLink, Landmark } from "lucide-react";
 import type { PartnerItem } from "@/lib/types";
+import { sanitizeSafeUrl } from "@/lib/utils";
 
 export function PartnerLogoSlot({
   partner,
@@ -81,9 +82,9 @@ export function PartnerLogoSlot({
           >
             {partner.description}
           </p>
-          {partner.websiteUrl && (
+          {sanitizeSafeUrl(partner.websiteUrl) && (
             <Link
-              href={partner.websiteUrl}
+              href={sanitizeSafeUrl(partner.websiteUrl)!}
               target="_blank"
               rel="noopener noreferrer"
               className={`mt-2 inline-flex items-center gap-1 text-xs font-semibold ${

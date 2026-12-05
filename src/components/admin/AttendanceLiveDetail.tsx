@@ -36,7 +36,7 @@ import {
 } from "@/lib/attendance-utils";
 import { createSupabaseBrowserClient } from "@/lib/supabase/client";
 import { isSupabaseConfigured } from "@/lib/supabase/config";
-import { formatDateId, formatDateTimeId } from "@/lib/utils";
+import { formatDateId, formatDateTimeId, sanitizeSafeUrl } from "@/lib/utils";
 import type {
   AttendanceParticipantItem,
   AttendanceRecord,
@@ -1038,9 +1038,9 @@ export function AttendanceLiveDetail({
                                 1 Perangkat ({deviceCount} nama)
                               </span>
                             )}
-                            {r.proofUrl && (
+                            {sanitizeSafeUrl(r.proofUrl) && (
                               <a
-                                href={r.proofUrl}
+                                href={sanitizeSafeUrl(r.proofUrl)}
                                 target="_blank"
                                 rel="noopener noreferrer"
                                 className="inline-flex items-center gap-1 rounded-full bg-emerald-50 border border-emerald-200 px-2 py-0.5 text-[10px] font-bold text-emerald-700 hover:bg-emerald-100"

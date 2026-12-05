@@ -1,4 +1,5 @@
 import { z } from "zod";
+import { isSafeProofUrl } from "@/lib/utils";
 
 export const contactMessageSchema = z.object({
   senderName: z.string().min(2, "Nama minimal 2 karakter").max(100),
@@ -385,7 +386,13 @@ export const publicAttendanceSubmitSchema = z
     participantKey: z.string().min(1, "Pilih nama Anda dari daftar terlebih dahulu"),
     status: z.enum(["hadir", "izin", "sakit"]),
     notes: z.string().max(200, "Keterangan maksimal 200 karakter").optional().default(""),
-    proofUrl: z.string().max(500).optional().default(""),
+    proofUrl: z
+      .string()
+      .trim()
+      .max(500)
+      .refine((v) => isSafeProofUrl(v), "URL foto bukti tidak valid atau tidak aman.")
+      .optional()
+      .default(""),
     pin: z.string().max(12).optional().default(""),
     website: z.string().max(0, "Permintaan ditolak").optional().default(""), // honeypot
   })

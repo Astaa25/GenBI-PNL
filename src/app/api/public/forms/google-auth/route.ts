@@ -1,10 +1,16 @@
+import crypto from "node:crypto";
 import { NextResponse } from "next/server";
-import { getServerVerifiedGoogleEmail, VERIFIED_EMAIL_COOKIE } from "@/lib/cms/form-email-auth";
+import {
+  createSignedOAuthState,
+  getServerVerifiedGoogleEmail,
+  GOOGLE_OAUTH_NONCE_COOKIE,
+  VERIFIED_EMAIL_COOKIE,
+} from "@/lib/cms/form-email-auth";
+import { sanitizeInternalRedirectPath } from "@/lib/utils";
 
 export async function GET(request: Request) {
   const { searchParams, origin } = new URL(request.url);
-  const next = searchParams.get("next") || "/form";
-  const safeNext = next.startsWith("/") ? next : "/form";
+  const safeNext = sanitizeInternalRedirectPath(searchParams.get("next"), "/form");
 
   const clientId = process.env.GOOGLE_OAUTH_CLIENT_ID;
   if (!clientId) {
@@ -18,8 +24,9 @@ export async function GET(request: Request) {
     );
   }
 
+  const nonce = crypto.randomBytes(16).toString("hex");
   const redirectUri = `${origin}/api/public/forms/google-callback`;
-  const state = Buffer.from(JSON.stringify({ next: safeNext })).toString("base64url");
+  const state = createSignedOAuthState(safeNext, nonce);
 
   const authUrl = new URL("https://accounts.google.com/o/oauth2/v2/auth");
   authUrl.searchParams.set("client_id", clientId);
@@ -29,7 +36,15 @@ export async function GET(request: Request) {
   authUrl.searchParams.set("prompt", "consent");
   authUrl.searchParams.set("state", state);
 
-  return NextResponse.redirect(authUrl.toString());
+  const res = NextResponse.redirect(authUrl.toString());
+  res.cookies.set(GOOGLE_OAUTH_NONCE_COOKIE, nonce, {
+    httpOnly: true,
+    sameSite: "lax",
+    secure: process.env.NODE_ENV === "production",
+    path: "/",
+    maxAge: 60 * 10,
+  });
+  return res;
 }
 
 // POST /api/public/forms/google-auth?action=status|logout
